@@ -3763,6 +3763,42 @@ class KeilToCMakeTests(unittest.TestCase):
             self.assertIn("仓库树外", stderr.getvalue())
             self.assertIn("vendor 映射", stderr.getvalue())
 
+    def test_cmsis_core_uses_matching_header_from_referenced_device_tree(self):
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir).resolve()
+            cmsis = root / "Firmware" / "CMSIS"
+            device = cmsis / "GD" / "GD32F30x" / "Include"
+            device.mkdir(parents=True)
+            (cmsis / "core_cm4.h").touch()
+            other = root / "unrelated" / "CMSIS"
+            other.mkdir(parents=True)
+            (other / "core_cm4.h").touch()
+            parser = KeilProjectToCMake(str(root / "demo.uvprojx"), str(root))
+            parser.cpu = "Cortex-M4"
+            parser._add_include_path(str(device))
+            parser._add_cmsis_core_include()
+            self.assertEqual(parser.include_path_order, [str(device), str(cmsis)])
+
+    def test_cmsis_core_keeps_explicit_choice_and_rejects_wrong_cpu(self):
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir).resolve()
+            cmsis = root / "Firmware" / "CMSIS"
+            device = cmsis / "device"
+            device.mkdir(parents=True)
+            (cmsis / "core_cm4.h").touch()
+            explicit = root / "preferred"
+            explicit.mkdir()
+            (explicit / "core_cm4.h").touch()
+            parser = KeilProjectToCMake(str(root / "demo.uvprojx"), str(root))
+            parser.cpu = "Cortex-M3"
+            parser._add_include_path(str(device))
+            parser._add_cmsis_core_include()
+            self.assertNotIn(str(cmsis), parser.include_paths)
+            parser.cpu = "Cortex-M4"
+            parser._add_include_path(str(explicit))
+            parser._add_cmsis_core_include()
+            self.assertEqual(parser.include_path_order, [str(device), str(explicit)])
+
     def test_cmsis_core_include_uses_numeric_version_order(self):
         with TemporaryDirectory() as temp_dir, patch(
             "keil_to_cmake.find_keil_mdk_root", return_value=None

@@ -1820,6 +1820,33 @@ class KeilProjectToCMake:
         if "cortex-m" not in (self.cpu or "").lower():
             return
 
+        # 部分 SDK 的工程仅列出 CMSIS 下的器件目录，Keil 会从已安装的 PACK 补齐内核头。
+        # 只检查工程引用的 CMSIS 树，保留显式头文件顺序，避免混用相邻 SDK。
+        core = re.search(r"cortex-m(\d+)(\+|plus)?", self.cpu, re.IGNORECASE)
+        if core:
+            suffix = "plus" if core[2] else ""
+            header = f"core_cm{core[1]}{suffix}.h"
+            candidates: Set[Path] = set()
+            for directory in self._ordered_include_paths():
+                include = Path(directory)
+                if (include / header).is_file():
+                    return
+                for parent in include.parents:
+                    if parent.name.lower() == "cmsis":
+                        candidates.update((
+                            parent, parent / "Include", parent / "Core" / "Include"
+                        ))
+                        break
+            local = {
+                path.resolve(strict=False)
+                for path in candidates if (path / header).is_file()
+            }
+            if len(local) == 1:
+                self._add_include_path(str(next(iter(local))))
+                return
+            if len(local) > 1:
+                self.warnings.append(f"多个工程目录含 {header}，请显式指定 CMSIS 目录")
+
         direct_candidates: List[Path] = []
         pack_candidates: List[tuple[tuple[int, ...], Path]] = []
         mdk_roots: List[Path] = []
