@@ -223,6 +223,60 @@ class ConverterTests(unittest.TestCase):
         script.write_text("MEMORY {\n RAM (rx) : ORIGIN = 0x30000000, LENGTH = 256K - 512\n}\nSECTIONS {}\n")
         self.assertIsNone(p._guess_gcc_linker_script())
 
+    def test_other_board_cannot_supply_missing_application_partitions(self):
+        script = self.root / "another-board" / "app.ld"
+        script.parent.mkdir()
+        script.write_text("MEMORY {\n FLASH (rx) : ORIGIN = 0, LENGTH = 128K\n"
+                          " RAM (rw) : ORIGIN = 0x20000000, LENGTH = 32K\n}\nSECTIONS {}\n")
+        for name in ("nRF5340:Network", "LPC55S69:cm33_core1", "MIMXRT1062DVL6A",
+                     "M2351KIAAE", "ATSAME70Q21B", "GD32H759IM", "MSPM33C3219",
+                     "CY8C4588AZI-H675:Cortex-M0p", "STM32H563ZIT6"):
+            with self.subTest(device=name):
+                p = self.parse(name)
+                self.assertTrue(p.device_preset.core)
+                self.assertIsNone(p._guess_gcc_linker_script())
+        options = "<Cads><VariousControls><Define>SOFTDEVICE_PRESENT</Define></VariousControls></Cads>"
+        p = self.parse("nRF52840", options=options)
+        self.assertIsNone(p._guess_gcc_linker_script())
+        with self.assertRaisesRegex(FileNotFoundError, "IROM、IRAM"):
+            p._write_gcc_cmake_content(None, str(self.root), GenerationOptions(compiler="gcc"))
+
+    def test_automatic_partition_match_and_explicit_linker(self):
+        script = self.root / "app.ld"
+        flash = "FLASH (rx) : ORIGIN = 0x4EC00, LENGTH = 0x4EC00"
+        ram = "RAM (rw) : ORIGIN = 0x20020000, LENGTH = 128K"
+        cpu = "<Cpu>IROM(0x4ec00,0x4ec00) IRAM(0x20020000,0x20000)</Cpu>"
+        name = "LPC55S69:cm33_core1"
+        p = self.parse(name, cpu)
+        for region in (flash, ram, flash + "\n" + ram.replace("128K", "64K"),
+                       flash + "\n" + ram.replace("128K", "128K - 64")):
+            with self.subTest(region=region):
+                script.write_text(f"MEMORY {{\n{region}\n}}\nSECTIONS {{}}\n")
+                self.assertIsNone(p._guess_gcc_linker_script())
+        script.write_text(f"MEMORY {{\n{flash}\n{ram}\n}}\nSECTIONS {{}}\n")
+        self.assertEqual(p._guess_gcc_linker_script(), str(script))
+        partial = self.parse(name, "<Cpu>IROM(0x4ec00,0x4ec00)</Cpu>")
+        self.assertIsNone(partial._guess_gcc_linker_script())
+        explicit = self.parse(name, options="<LDads><ScatterFile>app.ld</ScatterFile></LDads>")
+        self.assertEqual(explicit._guess_gcc_linker_script(), str(script))
+
+    def test_inferred_regions_also_filter_automatic_linker_candidates(self):
+        p = self.parse("STM32F103C8T6")
+        script = self.root / "app.ld"
+        flash = "FLASH (rx) : ORIGIN = 0x08000000, LENGTH = 64K"
+        ram = "RAM (rw) : ORIGIN = 0x20000000, LENGTH = 20K"
+        for region in (flash, flash + "\n" + ram.replace("20K", "128K"),
+                       flash.replace("08000000", "08010000") + "\n" + ram):
+            with self.subTest(region=region):
+                script.write_text(f"MEMORY {{\n{region}\n}}\nSECTIONS {{}}\n")
+                self.assertIsNone(p._guess_gcc_linker_script())
+        script.write_text(f"MEMORY {{\n{flash}\n{ram}\n}}\nSECTIONS {{}}\n")
+        self.assertEqual(p._guess_gcc_linker_script(), str(script))
+        # 工程指定 IROM，RAM 仍来自器件资料。
+        partial = self.parse("STM32F103C8T6", "<Cpu>IROM(0x08000000,0x10000)</Cpu>")
+        script.write_text(f"MEMORY {{\n{flash}\n{ram.replace('20K', '128K')}\n}}\nSECTIONS {{}}\n")
+        self.assertIsNone(partial._guess_gcc_linker_script())
+
     def test_load_headers_fit_the_partition_even_with_64k_linker_pages(self):
         for name, common, page in [
             ("XMC1100-Q040x0016", "", 4096),
