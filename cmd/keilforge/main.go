@@ -28,6 +28,7 @@ type Request struct {
 	Phase     string
 	Details   string
 	Agent     string
+	AgentPath string
 	Prompt    string
 }
 

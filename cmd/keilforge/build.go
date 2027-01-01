@@ -163,17 +163,19 @@ func build(ctx context.Context, r Request, name string) ([]artifact, error) {
 		progress(step.phase, step.label, 0, 0)
 		var buf strings.Builder
 		first := ""
+		linking := false
 		child, stop := context.WithTimeout(ctx, 15*time.Minute)
 		err := stream(child, r.Output, "cmake", step.args, nil, func(line string) {
 			buf.WriteString(line + "\n")
 			lower := strings.ToLower(line)
 			if strings.Contains(lower, "linking ") {
+				linking = true
 				progress("link", "链接固件", 0, 0)
-			} else if m := steps.FindStringSubmatch(line); m != nil {
+			} else if m := steps.FindStringSubmatch(line); !linking && m != nil {
 				current, _ := strconv.Atoi(m[1])
 				total, _ := strconv.Atoi(m[2])
 				progress("compile", "编译源文件", current, total)
-			} else if m := percent.FindStringSubmatch(line); m != nil {
+			} else if m := percent.FindStringSubmatch(line); !linking && m != nil {
 				current, _ := strconv.Atoi(m[1])
 				progress("compile", "编译源文件", current, 100)
 			}

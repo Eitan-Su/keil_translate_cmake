@@ -57,7 +57,14 @@ jobs:
         run: go test ./...
       - name: Build, verify embedded engine and record SHA-256
         working-directory: desktop
+        # macOS 只使用本机临时签名。此任务不读取发行证书或仓库密钥。
+        env:
+          CSC_FOR_PULL_REQUEST: ${{ runner.os == 'macOS' && 'true' || 'false' }}
         run: npm run package
+      - name: Launch packaged application and convert the sample
+        if: runner.os != 'Linux'
+        working-directory: desktop
+        run: node tests/packaged.cjs
       - name: Exercise packaged Linux desktop and Arm build
         if: runner.os == 'Linux'
         working-directory: desktop

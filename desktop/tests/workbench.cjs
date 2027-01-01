@@ -157,6 +157,20 @@ async function checkApp() {
     await button('深色').click()
     await button('切换浅色').waitFor()
     await shot('settings')
+    // 工程读取失败时尚无 CMake 输出目录，也应支持两种求助方式。
+    const invalid = path.join(root, 'Incomplete.uvproj')
+    await fs.writeFile(invalid, '<Project/>')
+    await app.evaluate(({ dialog }, file) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] })
+    }, invalid)
+    await page.keyboard.press('Control+o')
+    await heading('工程转换失败').waitFor()
+    await button('请求 Agent 帮助').click()
+    await page.waitForFunction(() => document.querySelector('textarea')?.value.includes('Target'))
+    assert.match(await editor.inputValue(), /Incomplete.uvproj/)
+    await button('关闭').click()
+    await button('返回配置').click()
+    await button('体验示例').waitFor()
     assert.deepEqual(errors, [])
     console.log('Electron • 示例转换、编译、诊断、模拟 Agent、导出、重试与设置通过')
   } finally {

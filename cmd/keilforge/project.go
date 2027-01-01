@@ -70,7 +70,7 @@ func inspect(path string) (Project, error) {
 			t.Artifact = strings.TrimSuffix(p.Name, filepath.Ext(p.Name))
 		}
 		for _, file := range raw.Files {
-			if file.Path != "" && file.Include != "0" {
+			if strings.TrimSpace(file.Path) != "" && strings.TrimSpace(file.Include) != "0" {
 				t.Files++
 			}
 		}
@@ -131,6 +131,9 @@ func claimOutput(r Request) error {
 	if err = os.MkdirAll(r.Output, 0755); err != nil {
 		return err
 	}
+	if info, e := os.Lstat(r.Output); e != nil || !info.IsDir() {
+		return errors.New("输出目录应为本机目录，请勿使用符号链接")
+	}
 	out, err := filepath.EvalSymlinks(r.Output)
 	if err != nil {
 		return err
@@ -152,14 +155,17 @@ func claimOutput(r Request) error {
 		closeErr := f.Close()
 		return errors.Join(e, closeErr)
 	}
-	original, err := os.ReadFile(marker)
-	if err != nil || string(original) != input {
-		return errors.New("该目录已有其他文件，请选择空目录或新建输出目录")
-	}
 	for _, n := range entries {
 		if n.Type()&os.ModeSymlink != 0 {
 			return fmt.Errorf("输出目录含符号链接 %s，请改用空目录", n.Name())
 		}
+	}
+	if info, e := os.Lstat(marker); e != nil || !info.Mode().IsRegular() || info.Size() != int64(len(input)) {
+		return errors.New("该目录已有其他文件，请选择空目录或新建输出目录")
+	}
+	original, err := os.ReadFile(marker)
+	if err != nil || string(original) != input {
+		return errors.New("输出目录属于另一工程，请改用独立目录")
 	}
 	return nil
 }

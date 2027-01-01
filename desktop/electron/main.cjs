@@ -17,6 +17,7 @@ const docs = 'https://github.com/Eitan-Su/keil_translate_cmake'
 const sampleDir = app.isPackaged ? path.join(resources, 'sample') : path.resolve(base, '../tests/samples/pulse')
 const projects = new Set()
 const folders = new Set()
+const agents = new Map()
 const running = new Set()
 let mainWindow
 let busy
@@ -141,7 +142,14 @@ register('preview', async name => {
     await handle.close()
   }
 })
-register('agents', () => invoke('agents'))
+register('agents', async () => {
+  agents.clear()
+  const result = await invoke('agents')
+  if (result.type === 'result') {
+    for (const entry of result.data) if (entry.available) agents.set(entry.id, entry.path)
+  }
+  return result
+})
 register('prompt', () => {
   if (!failure) throw Error('当前没有待分析的错误')
   return invoke('prompt', failure)
@@ -151,7 +159,8 @@ function checkPrompt(text) {
 }
 register('assist', (agent, prompt) => {
   checkPrompt(prompt)
-  return stream('assist', { project: failure.project, agent, prompt })
+  if (!agents.has(agent)) throw Error('请重新检测本机的 Agent')
+  return stream('assist', { project: failure.project, agent, agentPath: agents.get(agent), prompt })
 })
 register('savePrompt', async text => {
   checkPrompt(text)
@@ -189,6 +198,7 @@ function createWindow() {
     mainWindow = undefined
     projects.clear()
     folders.clear()
+    agents.clear()
     failure = lastResult = undefined
   })
   window.loadFile(index)

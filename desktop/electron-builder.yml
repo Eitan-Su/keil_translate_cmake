@@ -29,6 +29,7 @@ linux:
   target: [AppImage, tar.gz]
   category: Development
   executableName: keilforge
+  syncDesktopName: true
 mac:
   target: [dmg, zip]
   category: public.app-category.developer-tools
