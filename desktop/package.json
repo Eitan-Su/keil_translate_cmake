@@ -19,7 +19,7 @@
     "build": "npm run check && npm run core && vite build",
     "test": "node --test tests/*.test.cjs",
     "test:e2e": "node tests/workbench.cjs",
-    "package": "npm run build && node scripts/freeze.cjs && electron-builder --publish never"
+    "package": "npm run build && node scripts/freeze.cjs && electron-builder --publish never && node scripts/check-package.cjs"
   },
   "dependencies": {
     "react": "^19.2.0",

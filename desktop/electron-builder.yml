@@ -32,5 +32,6 @@ linux:
 mac:
   target: [dmg, zip]
   category: public.app-category.developer-tools
-  identity: null
+  identity: "-"
+  hardenedRuntime: false
 publish: null
