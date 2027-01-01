@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from batch_validation import Commands, Snapshots, diagnose, discover, reusable, run_batch, summarize
+from batch_validation import Commands, Snapshots, diagnose, discover, reusable, run_batch, summarize, runtime_fingerprint
 from sdk_sources import BatchError, Workspace, digest, identity, snapshot
 from tools.run_regression import parser
 
@@ -40,6 +40,20 @@ class BatchValidationTests(unittest.TestCase):
         self.root = Path(self.temporary.name).resolve()
         self.workspace = Workspace(self.root)
         self.entry = {"id": "demo", "version": "1"}
+
+    @unittest.skipIf(sys.platform == "win32", "POSIX toolchain links")
+    def test_toolchain_links_follow_content_without_relaxing_sdk_policy(self):
+        runtime = self.root / "runtime"
+        runtime.mkdir()
+        real = self.root / "plugin.so.1"
+        real.write_bytes(b"old")
+        (runtime / "plugin.so").symlink_to(Path("..") / real.name)
+        (runtime / "loop").symlink_to(runtime, target_is_directory=True)
+        old = runtime_fingerprint(runtime)
+        with self.assertRaises(BatchError):
+            snapshot(runtime)
+        real.write_bytes(b"new")
+        self.assertNotEqual(old, runtime_fingerprint(runtime))
 
     def test_discovery_all_targets_legacy_format_and_filters(self):
         sdk = self.root / "sdk"

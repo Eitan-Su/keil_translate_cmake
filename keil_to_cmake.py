@@ -23,7 +23,7 @@ import subprocess
 import threading
 import time
 from dataclasses import asdict, dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 from get_keil_mdk_info import find_keil_mdk_root, get_keil_mdk_info
 
@@ -7210,9 +7210,13 @@ SECTIONS
             f.write("# Include directories\n")
             f.write("add_compile_options(\n")
             for include_path in self._ordered_include_paths():
-                absolute_include = Path(include_path).resolve(
-                    strict=False
-                ).as_posix()
+                # 在非 Windows 主机上保留带盘符和 UNC 的目标系统绝对目录。
+                windows_path = PureWindowsPath(include_path)
+                absolute_include = (
+                    windows_path.as_posix()
+                    if options.host_os == "windows" and windows_path.is_absolute()
+                    else Path(include_path).resolve(strict=False).as_posix()
+                )
                 escaped = self._cmake_escape_argument(f"-I{absolute_include}")
                 f.write(f'    "{escaped}"\n')
             f.write(")\n\n")

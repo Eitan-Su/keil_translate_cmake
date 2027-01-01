@@ -85,3 +85,19 @@ AT32F415 ADC 目标，共三个工程、五个目标，全部通过；随后再�
 完整运行耗时 122.910 秒，复用运行耗时 31.712 秒。
 证据为 `.cache/batch-20261109/final-smoke/`、`smoke-timing.json` 和 `final-audit.json`。
 最终检查确认当前代码及原始 SDK 内容一致，输出均位于本项目内，临时目录无残留。
+
+## 2027-01-01 Linux 桌面迁移基线
+
+环境为 Debian 12、Python 3.11.2、GCC 12.2.1、CMake 3.25.1 和 Ninja 1.11.1。
+原版 205 项测试有 1 项失败，3 项 Windows 专用测试跳过。修复跨系统的
+ArmClang 头文件目录和工具链运行库指纹后，206 项测试中 203 项通过，3 项跳过。
+SDK 输入仍拒绝软链接。运行库测试覆盖链接目标变更和目录循环。
+
+| 输入 | 目标 | 构建结果 |
+| --- | --- | --- |
+| GD32E23x V2.5.0 官方模板 | GD32E230C8 | 1/1，ELF 结构检查通过 |
+| 仓库内 Pulse 合成样本 | STM32F103C8 | 1/1，ELF 结构检查通过 |
+
+运行命令为 `python -B tools/run_regression.py run --sdk gd32e23x` 和
+`python -B tools/run_regression.py run --catalog tests/samples/catalog.json --out .cache/pulse-check`。
+官方模板为重复验证。合成样本用于检查构建流程，两者均未增加官方验证清单计数。
