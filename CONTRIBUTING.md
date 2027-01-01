@@ -1,0 +1,51 @@
+# 参与 KeilForge 开发
+
+## 开发环境
+
+先阅读 [工程规范](AGENTS.md)、[验证清单](docs/verified_keil_projects.md) 和 [GCC 兼容性规划](docs/keil_to_gcc_universal_plan.md)。建议使用 Go 1.25、Node.js 24、Python 3.12 和独立虚拟环境。桌面版启动和打包步骤见 [桌面开发说明](desktop/README.md)。
+
+## 本机检查
+
+在仓库根目录执行以下命令。旧界面测试使用 PySide6 Essentials。桌面生成器的运行环境独立于旧界面。
+
+```sh
+python -m pip install PySide6-Essentials==6.12.1
+python -B -m unittest discover -s tests
+gofmt -l cmd
+go vet ./...
+go test -race ./...
+npm ci --prefix desktop
+npm run build --prefix desktop
+npm test --prefix desktop
+```
+
+Linux 的完整桌面测试需要 Xvfb、CMake、Ninja、GNU Arm Embedded GCC 和 newlib。测试会创建临时示例、编译固件，并使用模拟命令行程序检查 Agent 交互。Windows 或 macOS 打包完成后可运行 `node desktop/tests/packaged.cjs`。
+
+```sh
+xvfb-run -a -s "-screen 0 1440x1000x24" npm run test:e2e --prefix desktop
+python tools/run_regression.py run --catalog tests/samples/catalog.json --out .cache/pulse
+```
+
+官方 GD32F30x、GD32E23x 的 27 个工程回归另需 7-Zip。工具从 [固定版本目录](tools/sdk_catalog.json) 获取 SDK，先校验下载结果，再运行原始工程。第二条命令使用桌面核心从同一批原始输入重新生成和编译。
+
+```sh
+python tools/run_regression.py run --sdk gd32f30x --sdk gd32e23x --jobs 2
+node desktop/tests/sdk.cjs
+```
+
+## 工程兼容性变更
+
+1. 提供最小可公开的输入，标出器件、工具链、目标与首条有效错误。优先采用可重复下载的官方工程或自有合成样例。
+2. 将规则放到通用生成器或器件适配模块，并为正例和边界情况补充测试。请保留原始工程和业务源码。
+3. 从原始输入重新生成，记录配置、编译、链接及固件检查结果。只完成生成的工程单独说明。新增通过工程按仓库规范更新清单并去重。
+4. 分开报告编译验证和开发板验证。提交通用修改前移除 SDK、构建输出、凭据和个人目录。使用 Agent 时，先审阅拟公开的内容并逐次确认。
+
+## GitHub Actions
+
+| 任务 | 内容 |
+| --- | --- |
+| CI | Go 格式、静态检查和竞态测试，React 类型检查，Actionlint，Windows 和 Linux 兼容测试，真实 Arm 编译与 Electron 交互 |
+| Desktop packages | 相关 PR、版本标签或手动触发，在三种系统原生打包、启动并验证，生成 SHA-256 清单 |
+| SDK regression | 相关 PR、每周一及手动触发，分别通过批量工具和桌面核心验证 31 个 GD32 目标，保留摘要 |
+
+GitHub Actions 使用只读仓库权限和固定的 Action 提交。测试包保留 14 天。安装包未使用发行证书，生成测试包不会创建 Release。

@@ -1,8 +1,23 @@
-# Keil 转 CMake 工具
+# KeilForge · Keil 转 CMake
 
-当前项目用于读取 Keil `uvprojx` 工程文件，提取目标芯片、源文件、头文件目录、宏定义、编译参数、链接参数与 RTE 组件信息，并生成可供 CMake 与 VS Code 使用的工程文件。
+KeilForge 将 Keil µVision 的 `.uvprojx` 和 `.uvproj` 工程转换为 CMake，支持 GNU Arm Embedded GCC 和 Keil MDK ArmClang，可生成 VS Code 构建任务和调试配置。
 
-当前仓库同时提供图形界面与命令行入口，二者共用 `keil_to_cmake.py` 中的解析与生成核心。生成结果既支持 Keil MDK ArmClang，也支持 GNU Arm Embedded GCC，并可按配置输出 VS Code 的构建任务与调试配置。
+![KeilForge 桌面版工程转换界面](docs/images/keilforge-desktop.png)
+
+## 快速开始
+
+1. 从 [Desktop packages](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/desktop.yml) 最近一次成功运行的 Artifacts 选择对应系统，解压并核对 `SHA256SUMS.txt`。测试包保留 14 天，未使用发行证书。
+2. 拖入可信的 Keil 工程，或用“体验示例”检查工具链。选择目标后点击“开始转换”。新文件默认写入工程旁的独立目录。
+3. 编译验证需要本机的 CMake、对应的生成器和 Arm 编译器。关闭验证即可单独生成工程。跨系统导出时请在对应系统编译。测试包内含生成器，使用桌面版无需另装 Python 或 Qt。
+4. 失败时可重试或请求 Agent 帮助。先审阅可编辑的诊断提示词，再选择本机 Agent，或保存 Markdown 并在文件管理器中定位。外部 Agent 可能连接云端，提交 Issue 和 PR 须另行确认。
+
+| 构建环境 | 测试包 |
+| --- | --- |
+| Windows x64 | 安装程序和 ZIP |
+| Linux x64 | AppImage 和 tar.gz |
+| macOS Apple Silicon | DMG 和 ZIP |
+
+当前桌面版采用 Electron、React 和 TypeScript，Go 负责任务调度、构建验证和诊断，现有 Python 生成器保留器件适配规则。原有 Qt 界面和命令行入口继续保留。详见 [桌面版使用与开发](desktop/README.md)、[参与开发](CONTRIBUTING.md) 和 [已验证工程](docs/verified_keil_projects.md)。
 
 ## 主要能力
 
@@ -33,6 +48,9 @@
 
 | 文件 | 作用 |
 | --- | --- |
+| `desktop/` | Electron 与 React 桌面应用、测试与三平台打包 |
+| `cmd/keilforge/` | Go 工程识别、编译验证、诊断与 Agent 调用 |
+| `tools/desktop_engine.py` | 桌面版生成适配层 |
 | `main.py` | PySide6 图形界面入口 |
 | `keil_to_cmake.py` | 工程解析与 CMake 生成核心 |
 | `get_keil_mdk_info.py` | Keil MDK 安装目录与 `TOOLS.INI` 信息读取 |
@@ -42,7 +60,16 @@
 
 ## 运行方式
 
-### 图形界面
+### Electron 桌面版
+
+源码模式建议使用 Node.js 24、Go 1.25 和 Python 3.12，在仓库根目录执行以下命令。
+
+```sh
+npm ci --prefix desktop
+npm run dev --prefix desktop
+```
+
+### 原有 Qt 图形界面
 
 安装界面依赖并执行：
 
@@ -210,9 +237,9 @@ GCC 模式会针对常见的 AC5/armclang 迁移差异执行检查和安全适�
 
 | 工具 | 用途 |
 | --- | --- |
-| Python 3 | 运行图形界面与命令行程序 |
-| PySide6 | 图形界面 |
-| CMake | 工程生成与编译 |
+| Python 3 | 源码开发、原有界面和命令行入口 |
+| PySide6 | 原有 Qt 界面及其测试 |
+| CMake | 配置与编译验证 |
 | Ninja 或其他 Generator 对应工具 | 构建后端 |
 | Keil MDK | ArmClang 模式、RTE 组件信息、Keil 调试任务 |
 | GNU Arm Embedded GCC | GCC 模式编译 |
