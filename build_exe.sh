@@ -22,6 +22,7 @@ rm -f dist/KeilForge.exe
   --windowed \
   --onefile \
   --add-data "assets;assets" \
+  --add-data "devices/catalog.json;devices" \
   --icon "assets/keilforge-app-icon.ico" \
   --version-file "assets/keilforge-version.txt" \
   --name KeilForge \

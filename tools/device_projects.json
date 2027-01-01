@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "sdks": [
+    {
+      "id": "hc32f460",
+      "version": "1.0.11",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_HC32F460"
+      },
+      "include": [
+        "Examples/EmptyMain/ARM/EmptyMain.uvprojx"
+      ]
+    },
+    {
+      "id": "mm32f103",
+      "version": "1.4.8",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_MM32F103"
+      },
+      "include": [
+        "Boards/MBF103R_Boardreg/RegSample/GPIO_LED/KEILPRJ/BLINK.uvprojx"
+      ]
+    },
+    {
+      "id": "mm32f031",
+      "version": "1.4.3",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_MM32F031"
+      },
+      "include": [
+        "Boards/MBF031_Boardreg/RegSample/GPIO_LED/KEIL_PRJ/IOToggle.uvprojx"
+      ]
+    },
+    {
+      "id": "ht32",
+      "version": "1.0.82",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_HT32"
+      },
+      "include": [
+        "ARM/Boards/Holtek/ESK32-30501_HT32F52352/LED_Blinky/MDK_ARMv5/Project.uvprojx"
+      ]
+    },
+    {
+      "id": "tm4c",
+      "version": "1.1.0",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_TM4C"
+      },
+      "include": [
+        "Boards/TI/EK-TM4C1294XL/Blinky/Blinky.uvprojx"
+      ]
+    },
+    {
+      "id": "apm32f030",
+      "version": "1.1.5",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_APM32F030"
+      },
+      "include": [
+        "Boards/Geehy/APM32F030MINI/Blinky/APM32F030MINI-Blinky.uvprojx"
+      ]
+    },
+    {
+      "id": "apm32f407",
+      "version": "1.0.12",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_APM32F407"
+      },
+      "include": [
+        "Boards/Geehy/APM32F407MINI/Blinky/APM32F407MINI-Blinky.uvprojx"
+      ]
+    },
+    {
+      "id": "m031",
+      "version": "ccc1db445193",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_M031"
+      },
+      "include": [
+        "SampleCode/StdDriver/GPIO_INT/KEIL/GPIO_INT.uvprojx",
+        "SampleCode/Template/Keil/Template.uvprojx"
+      ]
+    },
+    {
+      "id": "py32f030",
+      "version": "ae83041d2ed8",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_PY32F030"
+      },
+      "include": [
+        "Projects/PY32F030-STK/Example/GPIO/GPIO_Toggle/MDK-ARM/Project.uvprojx"
+      ]
+    },
+    {
+      "id": "stm32f1",
+      "version": "00d2a981b489",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_STM32F1"
+      },
+      "include": [
+        "Projects/STM32F103RB-Nucleo/Examples/GPIO/GPIO_IOToggle/MDK-ARM/Project.uvprojx"
+      ]
+    },
+    {
+      "id": "nrf5",
+      "version": "bd4841e2e9b4",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_NRF5"
+      },
+      "include": [
+        "examples/peripheral/blinky/pca10040/blank/arm5_no_packs/blinky_pca10040.uvprojx",
+        "examples/peripheral/blinky/pca10056/blank/arm5_no_packs/blinky_pca10056.uvprojx"
+      ]
+    },
+    {
+      "id": "n32g45x",
+      "version": "69597af15f99",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_N32G45X"
+      },
+      "include": [
+        "projects/n32g45x_EVAL/examples/GPIO/LedBlink/MDK-ARM/LedBlink.uvprojx"
+      ]
+    },
+    {
+      "id": "xmc1100",
+      "version": "2.12.0",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_XMC1100"
+      },
+      "include": [
+        "Boards/Infineon/XMC_2Go/Blinky/ARM/Blinky.uvprojx"
+      ]
+    },
+    {
+      "id": "lpc1768",
+      "version": "892976ecba89",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_LPC1768"
+      },
+      "include": [
+        "1.TestProject/prj/arm/TestProject.uvprojx",
+        "2.BlinkLED/prj/arm/FirstGPIO_Blink.uvprojx"
+      ]
+    },
+    {
+      "id": "same70",
+      "targets": [
+        "flash"
+      ],
+      "version": "9a1bef9d2c4a",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_SAME70"
+      },
+      "include": [
+        "examples/getting-started/build/mdk/getting-started.uvprojx"
+      ]
+    }
+  ]
+}

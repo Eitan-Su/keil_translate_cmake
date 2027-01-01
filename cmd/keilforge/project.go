@@ -8,11 +8,14 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/Eitan-Su/keil_translate_cmake/devices"
 )
 
 type Target struct {
 	Name     string `json:"name"`
 	Device   string `json:"device"`
+	Preset   string `json:"preset,omitempty"`
 	Vendor   string `json:"vendor"`
 	CPU      string `json:"cpu"`
 	Pack     string `json:"pack"`
@@ -26,6 +29,7 @@ type Project struct {
 	Targets []Target `json:"targets"`
 }
 type keilTarget struct {
+	AdsCPU  string                                                   `xml:"TargetOption>TargetArmAds>ArmAdsMisc>AdsCpuType"`
 	Name    string                                                   `xml:"TargetName"`
 	Options struct{ Device, Vendor, Cpu, PackID, OutputName string } `xml:"TargetOption>TargetCommonOption"`
 	Files   []struct {
@@ -62,6 +66,17 @@ func inspect(path string) (Project, error) {
 		t := Target{Name: strings.TrimSpace(raw.Name), Device: strings.TrimSpace(o.Device), Vendor: strings.TrimSpace(o.Vendor), Pack: strings.TrimSpace(o.PackID), Artifact: strings.TrimSpace(o.OutputName)}
 		if m := cpuPattern.FindStringSubmatch(o.Cpu); len(m) > 1 {
 			t.CPU = m[1]
+		} else {
+			t.CPU = strings.Trim(strings.TrimSpace(raw.AdsCPU), "\"")
+		}
+		if info := devices.Lookup(t.Device); info.Model != "" {
+			t.Preset = info.Model
+			if t.CPU == "" {
+				t.CPU = info.CPU
+			}
+			if t.Vendor == "" {
+				t.Vendor = info.Vendor
+			}
 		}
 		if t.Artifact == "" {
 			t.Artifact = t.Name

@@ -11,7 +11,7 @@
 ```sh
 python -m pip install PySide6-Essentials==6.12.1
 python -B -m unittest discover -s tests
-gofmt -l cmd
+gofmt -l cmd devices
 go vet ./...
 go test -race ./...
 npm ci --prefix desktop
@@ -24,14 +24,21 @@ Linux 的完整桌面测试需要 Xvfb、CMake、Ninja、GNU Arm Embedded GCC �
 ```sh
 xvfb-run -a -s "-screen 0 1440x1000x24" npm run test:e2e --prefix desktop
 python tools/run_regression.py run --catalog tests/samples/catalog.json --out .cache/pulse
+python -B tools/check_device_presets.py
 ```
 
-官方 GD32F30x、GD32E23x 的 27 个工程回归另需 7-Zip。工具从 [固定版本目录](tools/sdk_catalog.json) 获取 SDK，先校验下载结果，再运行原始工程。第二条命令使用桌面核心从同一批原始输入重新生成和编译。
+官方 GD32F30x、GD32E23x、AT32F415 和 CH32F20x 的 32 个工程共 36 个目标。回归需要 7-Zip。工具从[固定版本目录](tools/sdk_catalog.json)获取 SDK 并校验 SHA-256。第二条命令使用桌面核心从同一批原始输入重新生成和编译。
 
 ```sh
-python tools/run_regression.py run --sdk gd32f30x --sdk gd32e23x --jobs 2
+python tools/run_regression.py run --sdk gd32f30x --sdk gd32e23x --sdk at32f415-gpio --sdk ch32f20x --jobs 2
 node desktop/tests/sdk.cjs
 ```
+
+## 器件资料变更
+
+日常构建使用仓库内的离线目录。更新资料时请在 `tools/device_sources.json` 中核对发布方、版本和每份输入的 SHA-256。首次重建使用 `python -B tools/build_device_catalog.py --download`，后续用 `python -B tools/build_device_catalog.py --check` 核对缓存和生成结果。请审阅差异，提交生成的 `devices/catalog.json`，将下载缓存保留在本机。
+
+用独立核对的内核、主区地址、容量及宏补充 `tests/samples/presets.csv`。运行 `python -B tools/check_device_presets.py` 检查固件。另有 19 个本地原始目标可通过[扩展样本清单](tools/device_projects.json)和[器件说明](docs/device_presets.md)复测。
 
 ## 工程兼容性变更
 
@@ -44,8 +51,8 @@ node desktop/tests/sdk.cjs
 
 | 任务 | 内容 |
 | --- | --- |
-| CI | Go 格式、静态检查和竞态测试，React 类型检查，Actionlint，Windows 和 Linux 兼容测试，真实 Arm 编译与 Electron 交互 |
-| Desktop packages | 相关 PR、版本标签或手动触发，在三种系统原生打包、启动并验证，生成 SHA-256 清单 |
-| SDK regression | 相关 PR、每周一及手动触发，分别通过批量工具和桌面核心验证 31 个 GD32 目标，保留摘要 |
+| CI | Go 格式、静态检查和竞态测试，React 类型检查，Actionlint，Windows 和 Linux 兼容测试，16 家厂商的 50 个最小工程编译与 ELF 检查、Electron 交互 |
+| Desktop packages | 相关 PR、版本标签或手动触发，在 Windows、Linux、macOS Apple Silicon 和 Intel Mac 上分别原生打包、启动并验证，生成 SHA-256 清单 |
+| SDK regression | 相关 PR、每周一及手动触发，分别通过批量工具和桌面核心验证 36 个 GD32、AT32、CH32 目标，保留摘要 |
 
 GitHub Actions 使用只读仓库权限和固定的 Action 提交。测试包保留 14 天。安装包未使用发行证书，生成测试包不会创建 Release。

@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "desktop/**"
+      - "devices/**"
       - "cmd/**"
       - "go.mod"
       - "*.py"
@@ -29,7 +30,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        # Each Mac needs native Go, Python, Electron and an application launch test.
+        os: [windows-latest, ubuntu-latest, macos-15, macos-15-intel]
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
       PYTHONUTF8: "1"

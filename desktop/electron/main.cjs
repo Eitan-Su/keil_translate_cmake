@@ -112,6 +112,7 @@ register('inspect', async project => {
   return result
 })
 register('doctor', () => invoke('doctor'))
+register('devices', () => invoke('devices'))
 register('convert', data => {
   if (busy || !projects.has(data.project)) throw Error('请先选择有效的 Keil 工程')
   if (data.output !== proposedOutput(data.project) && !folders.has(data.output)) throw Error('请重新选择输出目录')

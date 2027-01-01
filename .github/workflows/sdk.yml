@@ -10,9 +10,11 @@ on:
       - "tools/sdk_catalog.json"
       - "tools/run_regression.py"
       - "batch_validation.py"
+      - "firmware_validation.py"
       - "sdk_sources.py"
       - "gd32_assets.py"
       - "keil_to_cmake.py"
+      - "devices/**"
       - "tools/desktop_engine.py"
       - "cmd/keilforge/**"
       - "desktop/tests/sdk.cjs"
@@ -21,7 +23,7 @@ permissions:
   contents: read
 
 jobs:
-  gd32:
+  firmware:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -44,7 +46,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - name: Verify SDK archives and compile official projects
-        run: python tools/run_regression.py run --sdk gd32f30x --sdk gd32e23x --jobs 2
+        run: python tools/run_regression.py run --sdk gd32f30x --sdk gd32e23x --sdk at32f415-gpio --sdk ch32f20x --jobs 2
       - name: Rebuild the same targets through the desktop engine
         run: |
           node desktop/scripts/build-core.cjs
@@ -53,7 +55,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: gd32-regression
+          name: sdk-regression
           path: |
             .cache/sdk-regression/summary.json
             .cache/sdk-regression/summary.md

@@ -10,22 +10,27 @@ from sdk_sources import BatchError
 
 def target_regions(target: ET.Element) -> list[dict]:
     regions = []
+
+    def add_memory(node, kind):
+        # CubeMX can leave empty XML tags for unused overrides.
+        size = (node.findtext("Size") or "").strip()
+        origin = (node.findtext("StartAddress") or "").strip()
+        if not size or not int(size, 0) or not origin:
+            return False
+        regions.append({"kind": kind, "origin": int(origin, 0), "length": int(size, 0)})
+        return True
+
     memories = target.find(".//OnChipMemories")
     if memories is not None:
         for kind, nodes in (("flash", ("OCR_RVCT4", "IROM")), ("ram", ("OCR_RVCT9", "IRAM"))):
             for name in nodes:
                 node = memories.find(name)
-                if node is not None:
-                    origin, size = int(node.findtext("StartAddress", "0"), 0), int(node.findtext("Size", "0"), 0)
-                    if size:
-                        regions.append({"kind": kind, "origin": origin, "length": size})
-                        break
+                if node is not None and add_memory(node, kind):
+                    break
         for name, kind in (("IROM2", "flash"), ("IRAM2", "ram")):
             node = memories.find(name)
             if node is not None:
-                origin, size = int(node.findtext("StartAddress", "0"), 0), int(node.findtext("Size", "0"), 0)
-                if size:
-                    regions.append({"kind": kind, "origin": origin, "length": size})
+                add_memory(node, kind)
     cpu = target.findtext("TargetOption/TargetCommonOption/Cpu", "")
     for prefix, kind in (("IROM", "flash"), ("IRAM", "ram")):
         if any(r["kind"] == kind for r in regions):
@@ -35,6 +40,13 @@ def target_regions(target: ET.Element) -> list[dict]:
             regions.append({"kind": kind, "origin": origin, "length": value if match[2] == "," else value - origin + 1})
     if any(r["length"] <= 0 or r["origin"] < 0 or r["origin"] + r["length"] > 2 ** 32 for r in regions):
         raise BatchError("Invalid target memory region")
+    # XMC1100 reserves the final word for SystemCoreClock in both the ARM
+    # scatter and GNU scripts. It is not general-purpose SRAM or stack space.
+    common = "TargetOption/TargetCommonOption/"
+    if (re.fullmatch(r"XMC1100-[A-Z]\d{3}x0064", target.findtext(common + "Device", ""), re.I)
+            and target.findtext(common + "PackID", "").startswith("Infineon.XMC1000_DFP.")
+            and {"kind": "ram", "origin": 0x20000000, "length": 0x3FFC} in regions):
+        regions.append({"kind": "reserved", "origin": 0x20003FFC, "length": 4, "symbol": "SystemCoreClock"})
     return regions
 
 
@@ -68,6 +80,7 @@ def inspect_elf(path: Path, regions: list[dict]) -> dict:
 
     named = {string(names, s[0]): s for s in sections}
     symbols = {}
+    symbol_sizes = {}
     if ".symtab" in named:
         symtab = named[".symtab"]
         require(symtab[6] < len(sections) and symtab[9] == 16 and symtab[5] % 16 == 0, "invalid symbol table")
@@ -76,7 +89,9 @@ def inspect_elf(path: Path, regions: list[dict]) -> dict:
         for offset in range(symtab[4], symtab[4] + symtab[5], 16):
             name, value, size, info, other, index = read("<IIIBBH", offset)
             if name and index:
-                symbols[string(strings, name)] = value
+                key = string(strings, name)
+                symbols[key] = value
+                symbol_sizes[key] = size
     segments = [read("<IIIIIIII", header[5] + i * header[9]) for i in range(header[10])]
     loads = [s for s in segments if s[0] == 1 and s[5]]
     require(bool(loads), "missing loadable segments")
@@ -86,13 +101,22 @@ def inspect_elf(path: Path, regions: list[dict]) -> dict:
         require(segment[1] + segment[4] <= len(data) and segment[4] <= segment[5], "invalid load segment")
 
     def contains(address, size, kind=None):
-        return any((kind is None or region["kind"] == kind) and region["origin"] <= address
+        return any(region["kind"] != "reserved" and (kind is None or region["kind"] == kind) and region["origin"] <= address
                    and address + size <= region["origin"] + region["length"] for region in regions)
+
+    def reserved_word(segment):
+        section = named.get(".no_init")
+        if not section or section[1] != 8 or segment[4] or segment[6] != 6:
+            return False
+        return any(r["kind"] == "reserved"
+                   and segment[2] == r["origin"] == section[3] == symbols.get(r["symbol"])
+                   and segment[5] == r["length"] == section[5] == symbol_sizes.get(r["symbol"])
+                   for r in regions)
 
     complete = all(any(r["kind"] == kind for r in regions) for kind in ("flash", "ram"))
     if complete:
         for segment in loads:
-            require(contains(segment[2], segment[5]), "load segment exceeds target memory")
+            require(contains(segment[2], segment[5]) or reserved_word(segment), "load segment exceeds target memory")
             if segment[4]:
                 require(contains(segment[3], segment[4]), "load image exceeds target memory")
     vector = next((named[name] for name in (".isr_vector", ".vectors", ".vector_table")

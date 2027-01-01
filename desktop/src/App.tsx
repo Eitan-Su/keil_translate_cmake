@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import {
-  ArrowLeftRight, ArrowUpRight, ChevronRight, CircleHelp, Clock3, FileCode2, Github, History,
+  ArrowLeftRight, ArrowUpRight, ChevronRight, CircleHelp, Clock3, Cpu, FileCode2, Github, History,
   LoaderCircle, Moon, Settings2, ShieldCheck, Sun, Wrench, X,
 } from 'lucide-react'
 import { Conversion } from './Conversion'
+import { Devices } from './Devices'
 import { AgentHelp } from './AgentHelp'
 import { Run } from './Run'
 import { HistoryPage, SettingsPage, ToolsPage, type Preferences } from './Pages'
@@ -15,6 +16,7 @@ import {
 
 const nav = {
   convert: { icon: ArrowLeftRight, title: '工程转换' },
+  devices: { icon: Cpu, title: '芯片库' },
   history: { icon: History, title: '转换记录' },
   tools: { icon: Wrench, title: '工具链' },
   settings: { icon: Settings2, title: '偏好设置' },
@@ -219,7 +221,7 @@ export function App() {
       onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDrag(false) }}>
       <aside>
         <div className="brand"><img src="./mark.svg" alt="" />KeilForge</div>
-        <nav>{(['convert', 'history', 'tools'] as const).map(navigation)}</nav>
+        <nav>{(['convert', 'devices', 'history', 'tools'] as const).map(navigation)}</nav>
         {recent.length > 0 && <div className="recent">
           <div>最近工程</div>
           {recent.map(item => (
@@ -255,13 +257,14 @@ export function App() {
           ? <Conversion project={project} reading={status === 'reading'} target={target} setTarget={setTarget}
               drag={drag} settings={settings} setSettings={setSettings} choose={choose} clear={clear}
               output={output} setOutput={folder => { setOutput(folder); setCustomOutput(folder !== project?.output && !!folder) }}
-              convert={convert} notify={notify}/>
+              convert={convert} notify={notify} viewDevice={() => changePage('devices')}/>
           : <Run key={status === 'running' ? 'running' : 'result'} config={config} result={result} target={target}
               logs={logs} progress={progress} status={status} error={error} notify={notify}
               back={project ? () => setStatus('idle') : clear} retry={project ? convert : () => load(source)}
               help={() => setModal('help')}/>)}
         {page === 'history' && <HistoryPage records={records} load={item => load(item.path, item)}
           clear={() => setRecords([])} notify={notify} enabled={prefs.history}/>}
+        {page === 'devices' && <Devices target={target} back={() => changePage('convert')}/>}
         {page === 'tools' && <ToolsPage required={required} tools={tools} checking={checking} refresh={refreshTools}/>}
         {page === 'settings' && <SettingsPage preferences={prefs} update={updatePreferences}/>}
       </main>

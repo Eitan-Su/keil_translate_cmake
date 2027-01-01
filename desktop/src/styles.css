@@ -1,6 +1,7 @@
 @import './workspace.css';
 @import './tasks.css';
 @import './dialogs.css';
+@import './devices.css';
 
 :root {
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "Liberation Sans", "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif;

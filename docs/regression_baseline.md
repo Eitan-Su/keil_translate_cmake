@@ -1,5 +1,18 @@
 # 批量验证基线
 
+## 2027-01-02 十六家厂商最小工程
+
+在 Debian 12 x86-64、Python 3.11.2、CMake 3.25.1、Ninja 1.11.1、
+GNU Arm GCC 12.2.1 上执行 `python -B tools/check_device_presets.py`。
+[独立预期表](../tests/samples/presets.csv)涵盖 16 家厂商的 50 种输入。
+工具只在 Keil 的设备配置中填写 Device，另外提供最小 C 向量表与 Reset_Handler。
+每个输入均由命令行生成器生成工程，执行 CMake、Ninja、GNU Arm GCC 和链接，
+并核对器件宏、浮点 ABI、ELF 可加载段、复位入口、向量和栈的范围。
+50 项全部通过。摘要位于 `.cache/device-checks/summary.json`，CI 随构建上传摘要。
+
+此批次仅检查默认配置。原始 SDK 工程、开发板调试与外设行为单独统计。
+同日两种入口通过的 50 个原始工程、55 个目标见[工程清单](verified_keil_projects.md)。
+
 ## 2026-11-09 工具验收
 
 入口为 `tools/run_regression.py`，清单为 `tools/sdk_catalog.json`。

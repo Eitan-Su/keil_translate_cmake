@@ -30,6 +30,9 @@ async function checkPackage() {
     const reply = await startCore(core, 'convert', { project, output, vscode: true }).done
     assert.equal(reply.type, 'result', reply.message)
     assert.equal(reply.data.target.device, 'STM32F103C8')
+    const report = JSON.parse(await fs.readFile(path.join(output, 'conversion-report.json'), 'utf8'))
+    assert.equal(report.device_preset.model, reply.data.target.preset)
+    assert.equal(report.device_preset.vendor, 'STMicroelectronics')
     for (const file of ['CMakeLists.txt', 'conversion-report.json', '.vscode/tasks.json']) {
       await fs.access(path.join(output, file))
     }

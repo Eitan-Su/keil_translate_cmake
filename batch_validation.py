@@ -368,6 +368,12 @@ def tool_facts(workspace: Workspace, output: Path, options: dict) -> dict:
     return facts
 
 
+def generator_inputs(root: Path) -> dict:
+    paths = [*root.glob("*.py"), *root.glob("devices/*.py"), *root.glob("devices/catalog.json"),
+             root / "tools" / "run_regression.py"]
+    return {p.relative_to(root).as_posix(): digest(p) for p in sorted(paths)}
+
+
 def run_batch(args, root: Path) -> int:
     workspace = Workspace(root)
     output, cache = workspace.output(root / args.out), workspace.output(root / args.cache)
@@ -448,8 +454,7 @@ def run_batch(args, root: Path) -> int:
             workspace.json(output / "plan.json", plan)
             summarize(workspace, output, plan, [])
             return 2
-        core = {p.name: digest(p) for p in sorted(root.glob("*.py"))}
-        core["tools/run_regression.py"] = digest(root / "tools" / "run_regression.py")
+        core = generator_inputs(root)
         environment = {k: os.environ.get(k, "") for k in ("ARM_GCC_TOOLCHAIN", "KEIL_MDK_ROOT", "UV4_ROOT", "KEIL_ROOT", "CMSIS_PACK_ROOT", "CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "LIBRARY_PATH", "CFLAGS", "CXXFLAGS", "LDFLAGS")}
         fingerprint = identity({"core": core, "tools": tools, "options": options, "environment": environment,
                                 "python": sys.version, "executable": sys.executable})
@@ -500,8 +505,7 @@ def run_batch(args, root: Path) -> int:
                     changed.append(location)
             except (OSError, ValueError):
                 changed.append(location)
-        current_core = {p.name: digest(p) for p in sorted(root.glob("*.py"))}
-        current_core["tools/run_regression.py"] = digest(root / "tools" / "run_regression.py")
+        current_core = generator_inputs(root)
         if current_core != core:
             changed.append(str(root / "keil_to_cmake.py"))
         if changed:

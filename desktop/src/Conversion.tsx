@@ -24,10 +24,11 @@ interface Props {
   choose: (sample?: boolean) => void
   clear: () => void
   convert: () => void
+  viewDevice: () => void
   notify: (text: string) => void
 }
 
-function Source({ project, target, reading, choose, drag, setTarget, clear }: Props) {
+function Source({ project, target, reading, choose, drag, setTarget, clear, viewDevice }: Props) {
   return (
     <section className={'hero' + (drag ? ' dragging' : '') + (project ? ' loaded' : '')}>
       <Chip />
@@ -40,7 +41,8 @@ function Source({ project, target, reading, choose, drag, setTarget, clear }: Pr
             <div className="truncate">
               <h2 className="truncate" title={project.path}>{project.name}</h2>
               <div className="specs">
-                <span><Cpu/> {target.device || '未识别器件'}</span>
+                {target.preset ? <button className="text-btn" aria-label="查看芯片预设" title="查看芯片预设" onClick={viewDevice}>
+                  <Cpu/>{target.device}<ChevronRight/></button> : <span><Cpu/> {target.device || '未识别器件'}</span>}
                 {target.cpu && <span>{target.cpu}</span>}<span>{target.files} 个文件</span>
               </div>
             </div>

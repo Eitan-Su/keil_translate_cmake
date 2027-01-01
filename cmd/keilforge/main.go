@@ -10,6 +10,8 @@ import (
 	"os"
 	"runtime"
 	"strings"
+
+	"github.com/Eitan-Su/keil_translate_cmake/devices"
 )
 
 type Request struct {
@@ -51,6 +53,8 @@ func platform() string {
 }
 func dispatch(ctx context.Context, op string, req Request) (any, error) {
 	switch op {
+	case "devices":
+		return devices.Catalog(), nil
 	case "inspect":
 		return inspect(req.Project)
 	case "doctor":
@@ -69,7 +73,7 @@ func dispatch(ctx context.Context, op string, req Request) (any, error) {
 }
 func main() {
 	if len(os.Args) != 2 {
-		fmt.Fprintln(os.Stderr, "keilforge <inspect|doctor|convert|prompt|agents|assist>  (JSON via stdin)")
+		fmt.Fprintln(os.Stderr, "keilforge <inspect|devices|doctor|convert|prompt|agents|assist>  (JSON via stdin)")
 		os.Exit(2)
 	}
 	ctx, cancel := context.WithCancel(context.Background())

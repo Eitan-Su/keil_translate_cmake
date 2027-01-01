@@ -16,6 +16,7 @@ KeilForge 将 Keil µVision 的 `.uvprojx` 和 `.uvproj` 工程转换为 CMake�
 | Windows x64 | 安装程序和 ZIP |
 | Linux x64 | AppImage 和 tar.gz |
 | macOS Apple Silicon | DMG 和 ZIP |
+| macOS Intel x64 | DMG 和 ZIP |
 
 当前桌面版采用 Electron、React 和 TypeScript，Go 负责任务调度、构建验证和诊断，现有 Python 生成器保留器件适配规则。原有 Qt 界面和命令行入口继续保留。详见 [桌面版使用与开发](desktop/README.md)、[参与开发](CONTRIBUTING.md) 和 [已验证工程](docs/verified_keil_projects.md)。
 
@@ -30,19 +31,17 @@ KeilForge 将 Keil µVision 的 `.uvprojx` 和 `.uvproj` 工程转换为 CMake�
 7. 在 GCC 模式下将外部源文件暂存到输出目录的短 ASCII 路径，降低中文路径和长路径对 Ninja/GCC 构建的影响。
 8. 支持 OpenOCD、J-Link、PyOCD、Keil MDK 等调试后端枚举。
 
-## 当前支持情况
+## 离线芯片库
 
-当前代码对以下两类目标处理较完整：
+桌面版的“芯片库”支持按型号、封装名和厂商检索。导入工程后，点击识别出的型号即可查看内核、浮点单元、Flash、RAM、器件宏和资料版本。查看预设或切换内核只改变当前显示内容。
 
-| 目标系列 | 当前状态 | 说明 |
-| --- | --- | --- |
-| `STM32F103` | 支持较完整 | 包含 F1 宏推断、ARMASM 启动文件转 GNU 汇编、`core_cm3.c` 修补、回退链接脚本生成、OpenOCD 默认目标脚本 |
-| `STM32F407` | 已通过样本构建验证 | 支持文件级排除过滤、ARMASM 启动文件转 GNU 汇编、回退链接脚本生成、中文长路径源文件暂存 |
-| `AT32F415` | 支持较完整 | 包含 MDK 启动文件切换到 GCC 版本、`.ld` 文件推断、ArteryTek OpenOCD 默认目标脚本、J-Link 与 ST-Link 配置生成 |
+离线目录收录 **16 家厂商、5,855 个器件及封装名称**，包括 STM32、GD32、nRF51、nRF52、AT32 等 Cortex-M 系列。转换器优先读取工程和指定版本的本地器件包，缺少配置时参考离线资料。含引导程序、协议栈、多核、TrustZone 或外接存储的工程需核对实际分区。使用 RTE 组件的工程仍需配套文件。
 
-其他系列通常可以完成基础转换，但编译参数、启动文件、链接脚本、器件宏、OpenOCD 配置与 J-Link 设备名常需补充规则。
+![芯片库中的 STM32H743 内存分区](docs/images/keilforge-devices.png)
 
-实际完成 GCC 编译和链接的工程、器件规格及 AT32F415 官方例程覆盖情况见 [Keil 工程转换验证清单](docs/verified_keil_projects.md)。
+2027 年 1 月 2 日的 Linux 验证覆盖全部 16 家厂商。50 个原始 Keil 工程的 55 个目标经命令行与桌面核心分别编译通过。另有 50 个最小工程检查仅提供器件名称时的配置。构建验证尚未涵盖实板运行。
+
+查阅[各厂商收录范围与配置规则](docs/device_presets.md)、[原始工程验证清单](docs/verified_keil_projects.md)及[最小工程测试](docs/regression_baseline.md)。
 
 ## 目录说明
 
@@ -50,6 +49,8 @@ KeilForge 将 Keil µVision 的 `.uvprojx` 和 `.uvproj` 工程转换为 CMake�
 | --- | --- |
 | `desktop/` | Electron 与 React 桌面应用、测试与三平台打包 |
 | `cmd/keilforge/` | Go 工程识别、编译验证、诊断与 Agent 调用 |
+| `devices/` | Go 和 Python 共用的器件目录、PDSC 解析与厂商适配 |
+| `tools/device_sources.json` | 器件资料来源、版本与校验值 |
 | `tools/desktop_engine.py` | 桌面版生成适配层 |
 | `main.py` | PySide6 图形界面入口 |
 | `keil_to_cmake.py` | 工程解析与 CMake 生成核心 |
