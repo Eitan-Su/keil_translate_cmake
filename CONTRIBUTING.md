@@ -27,10 +27,11 @@ python tools/run_regression.py run --catalog tests/samples/catalog.json --out .c
 python -B tools/check_device_presets.py
 ```
 
-官方 GD32F30x、GD32E23x、AT32F415 和 CH32F20x 的 32 个工程共 36 个目标。回归需要 7-Zip。工具从[固定版本目录](tools/sdk_catalog.json)获取 SDK 并校验 SHA-256。第二条命令使用桌面核心从同一批原始输入重新生成和编译。
+GD32、AT32 和 CH32 的 55 个官方工程共 59 个目标。回归需要 7-Zip。工具从[固定版本目录](tools/sdk_catalog.json)获取 SDK 并校验 SHA-256。第二条命令使用桌面核心从同一批原始输入重新生成和编译。
 
 ```sh
-python tools/run_regression.py run --sdk gd32f30x --sdk gd32e23x --sdk at32f415-gpio --sdk ch32f20x --jobs 2
+python tools/run_regression.py run --jobs 2 --sdk gd32f30x --sdk gd32e23x --sdk ch32f20x \
+  --sdk at32f415-gpio --sdk at32f402-405 --sdk at32f423 --sdk at32l021 --sdk at32wb415
 node desktop/tests/sdk.cjs
 ```
 
@@ -38,7 +39,9 @@ node desktop/tests/sdk.cjs
 
 日常构建使用仓库内的离线目录。更新资料时请在 `tools/device_sources.json` 中核对发布方、版本和每份输入的 SHA-256。首次重建使用 `python -B tools/build_device_catalog.py --download`，后续用 `python -B tools/build_device_catalog.py --check` 核对缓存和生成结果。请审阅差异，提交生成的 `devices/catalog.json`，将下载缓存保留在本机。
 
-用独立核对的内核、主区地址、容量及宏补充 `tests/samples/presets.csv`。运行 `python -B tools/check_device_presets.py` 检查固件。另有 19 个本地原始目标可通过[扩展样本清单](tools/device_projects.json)和[器件说明](docs/device_presets.md)复测。
+用独立核对的内核、主区地址、容量及宏补充 `tests/samples/presets.csv`。运行 `python -B tools/check_device_presets.py` 检查固件。另有 45 个本地原始目标可通过[扩展样本清单](tools/device_projects.json)和[器件说明](docs/device_presets.md)复测。
+
+使用 `python -B tools/check_device_matrix.py` 检查目录中每个名称的全部内核。可用 `--device STM32H745ZITx` 指定单个目录名称，或者用 `--shards 8 --index 0` 运行第一组。多次运行可用 `--out` 指定独立的报告目录。专用分区仅用于测试，具体边界见[验证基线](docs/regression_baseline.md)。
 
 ## 工程兼容性变更
 
@@ -51,8 +54,9 @@ node desktop/tests/sdk.cjs
 
 | 任务 | 内容 |
 | --- | --- |
-| CI | Go 格式、静态检查和竞态测试，React 类型检查，Actionlint，Windows 和 Linux 兼容测试，16 家厂商的 50 个最小工程编译与 ELF 检查、Electron 交互 |
+| CI | Go 格式、静态检查和竞态测试，React 类型检查，Actionlint，Windows 和 Linux 兼容测试，16 家厂商的 60 个最小工程编译与 ELF 检查、Electron 交互 |
+| Device catalog | 相关 PR 和手动触发，分 8 组编译每个目录型号的全部内核并检查 ELF，保存逐项报告 |
 | Desktop packages | 相关 PR、版本标签或手动触发，在 Windows、Linux、macOS Apple Silicon 和 Intel Mac 上分别原生打包、启动并验证，生成 SHA-256 清单 |
-| SDK regression | 相关 PR、每周一及手动触发，分别通过批量工具和桌面核心验证 36 个 GD32、AT32、CH32 目标，保留摘要 |
+| SDK regression | 相关 PR、每周一及手动触发，分别通过批量工具和桌面核心验证 59 个 GD32、AT32、CH32 目标，保留摘要 |
 
 GitHub Actions 使用只读仓库权限和固定的 Action 提交。测试包保留 14 天。安装包未使用发行证书，生成测试包不会创建 Release。

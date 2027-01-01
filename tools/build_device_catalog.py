@@ -94,7 +94,7 @@ def read_source(source, cache, download):
 def openocd(name, cpu):
     # Script candidates, relative to OpenOCD's scripts directory. Availability
     # depends on the installed release and any board-specific overrides.
-    st = re.match(r"STM32(F[012347]|G[04]|H[57]|L[014]|U5|WB|WL|C0)", name)
+    st = re.match(r"STM32(F[012347]|G[04]|H[57](?![RS])|L[014]|U5|WB(?!A|0)|WL(?![34])|C0)", name)
     if st:
         family = st[1].lower()
         return "stm32" + family + ("" if family in ("l0", "l1") else "x")
@@ -125,6 +125,8 @@ def aliases(records):
                 for package in ("QF", "QI", "CA", "CK"):
                     for separator in ("_", "-", ""):
                         candidates[key[:8] + separator + package + key[-2:]].add(name)
+        elif key.startswith("AT32") and re.search(r"_\d$", key):
+            candidates[key.replace("_", "-")].add(name)
         elif key.startswith("ATSAM"):
             candidates[key[2:]].add(name)
         elif re.fullmatch(r"STM32\w{6}[A-Z]x\w*", name):
@@ -163,7 +165,10 @@ def generate(lock, cache, download=False):
             metadata = lock[source]
             for name, cores in batch:
                 key = name.upper()
-                if key.startswith("GENERIC") or (key.startswith("NRF") and not key.startswith(("NRF51", "NRF52"))):
+                if key.startswith(("GENERIC", "ARMCM")) or key.endswith("SIM"):
+                    continue
+                # 雅特力的 CMSIS 包含原厂 GNU 链接脚本名。重叠时保留此信息。
+                if key in records and lock[records[key][1]["source"]]["kind"] == "cmsis":
                     continue
                 profile = dict(source=source, cores=cores)
                 script = openocd(key, cores[0]["cpu"])

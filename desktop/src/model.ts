@@ -9,6 +9,8 @@ export interface Target {
   name: string
   device: string
   preset?: string
+  processor?: string
+  prebuilt?: boolean
   vendor: string
   cpu: string
   pack: string
@@ -75,12 +77,16 @@ export interface Agent { id: string; name: string; path: string; available: bool
 
 export interface Core {
   name?: string
+  dedicated?: boolean
+  mve?: string
+  dsp?: boolean
   cpu: string
   fpu: 'unknown' | 'none' | 'single' | 'double'
   header?: string
   defines?: string[]
   linker?: string
-  memory: { name: string; kind: 'flash' | 'ram'; start: number; size: number; startup?: boolean; default?: boolean }[]
+  memory: { name: string; kind: 'flash' | 'ram'; start: number; size: number; startup?: boolean; default?: boolean;
+            basis?: 'variants' | 'single-iram' }[]
 }
 export interface DeviceCatalog {
   sources: Record<string, { vendor: string; version: string; kind: string }>

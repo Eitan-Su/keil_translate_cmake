@@ -16,7 +16,7 @@ def _memory(attrs):
         return None
     if re.match(r"^(?:IROM|IFLASH|FLASH|MAIN_FLASH|PROGRAM_FLASH)", key):
         kind = "flash"
-    elif re.match(r"^(?:[DI]TCM|[ISHD]?RAM|HMCRAM|HSRAM)", key):
+    elif re.match(r"^(?:[DI]TCM|[ISHD]?RAM|HMCRAM|HSRAM|AXI_SRAM|AHB_SRAM|CCM_RAM)", key):
         kind = "ram"
     else:
         return None
@@ -77,8 +77,16 @@ def _core(nodes, pname):
     else:
         fpu = "unknown"
 
+    # 新唐此子系列缺少 Dfpu。仅对厂商明确标为 Cortex-M4F 的系列启用单精度。
+    if (fpu == "unknown" and cpu == "Cortex-M4" and header == "M471M_R1_S.h"
+            and any("Cortex-M4F" in n.findtext("description", "") for n in nodes)):
+        fpu = "single"
     memory = [region for attrs in regions.values() if (region := _memory(attrs))]
     core = dict(cpu=cpu, fpu=fpu, memory=memory)
+    if cpu == "Cortex-M33" and processor.get("Ddsp") == "NO_DSP":
+        core["dsp"] = False
+    if cpu == "Cortex-M55" and processor.get("Dmve") in ("INT_MVE", "FP_MVE"):
+        core["mve"] = processor["Dmve"]
     if pname:
         core["name"] = pname
     if defines:
@@ -87,7 +95,44 @@ def _core(nodes, pname):
         core["header"] = header
     if processor.get("Dtz") == "TZ" or any(r["name"].endswith("_NS") for r in memory):
         core["trustzone"] = True
+    # GD32F1x0_DFP 3.2.1 漏标唯一的 IRAM1。显式禁用、别名和多区均不能推断。
+    ram = [r for r in memory if r["kind"] == "ram"]
+    if (nodes[-1].get("Dname") == "GD32F190R6" and len(ram) == 1
+            and ram[0]["name"] == "IRAM1" and "default" not in regions["IRAM1"]):
+        ram[0].update(default=True, basis="single-iram")
+    # 有的器件只在各封装下声明 SRAM。要求所有封装给出完全相同的配置。
+    if not ram and nodes[-1].tag == "device" and not any("RAM" in k.upper() for k in regions if k):
+        variants = []
+        for variant in nodes[-1].findall("variant"):
+            child = _core(nodes + [variant], pname)
+            variants.append([r for r in child["memory"] if r["kind"] == "ram"] if child else [])
+        if (len(variants) >= 2 and all(v == variants[0] for v in variants)
+                and sum(bool(r.get("default")) for r in variants[0]) == 1):
+            memory.extend(dict(r, basis="variants") for r in variants[0])
     return core
+
+
+def _mark_dedicated_banks(cores):
+    # 仅处理 ST 明确为 CM7、CM4 指定独立 Flash Bank 和数据区的布局。
+    # 同址共享、内核缺失或分区名称不符时仍须读取工程分区。
+    if len(cores) != 2:
+        return
+    allocated = []
+    expected = {"CM7": ("FLASH_Bank1", "RAM_D1"), "CM4": ("FLASH_Bank2", "RAM_D2")}
+    for core in cores:
+        names = expected.pop(core.get("name"), None)
+        if not names or core.get("trustzone"):
+            return
+        for kind, name in zip(("flash", "ram"), names):
+            r = primary_region(core, kind)
+            if not r or r["name"] != name:
+                return
+            start, end = r["start"], r["start"] + r["size"]
+            if any(start < b and a < end for a, b in allocated):
+                return
+            allocated.append((start, end))
+    for core in cores:
+        core["dedicated"] = True
 
 
 def profiles(package: ET.Element):
@@ -99,14 +144,22 @@ def profiles(package: ET.Element):
             names = dict.fromkeys(p.get("Pname") for n in nodes for p in n.findall("processor")
                                   if p.get("Pname"))
             cores = [c for name in names or [""] if (c := _core(nodes, name))]
+            if model.startswith("STM32H7"):
+                _mark_dedicated_banks(cores)
             # NSING.N32G45x_DFP 1.0.7 repeats the N32G455 selector on
             # the N32G457 subfamily. Retain the shared N32G45X selector.
             if model.startswith("N32G457"):
                 for core in cores:
                     if "N32G455" in core.get("defines", []):
                         core["defines"].remove("N32G455")
-            if cores:
-                yield model.strip(), cores
+            # 旧版 Microchip 器件名在新版 DFP 中只剩 0xffffffff 占位符。
+            # 这些项目必须使用原版资料，不能套用后缀为 B 的新修订版。
+            placeholder = node.find("deprecated") is not None and not any(c["memory"] for c in cores)
+            if cores and not placeholder:
+                name = model.strip().lstrip("-")
+                if name.startswith("AT32") and name.replace("-", "_") in cores[0].get("defines", ()):
+                    name = name.replace("-", "_")
+                yield name, cores
         for child in node:
             if child.tag in {"family", "subFamily", "device", "variant"}:
                 yield from visit(child, nodes)
@@ -121,7 +174,8 @@ def primary_region(core, kind):
     if kind == "flash":
         startup = [r for r in choices if r.get("startup")]
         if startup:
-            return startup[0] if len(startup) == 1 else None
+            selected = [r for r in startup if r.get("default")] if len(startup) > 1 else startup
+            return selected[0] if len(selected) == 1 else None
     return next((r for r in choices if r.get("default")), None)
 
 
@@ -134,6 +188,6 @@ def layout_for(model, cores):
         return "multicore"
     if any(c.get("trustzone") for c in cores):
         return "trustzone"
-    if key.startswith(("ATSAME70", "ATSAMV70", "ATSAMV71")):
+    if key.startswith(("ATSAME70", "ATSAMS70", "ATSAMV70", "ATSAMV71")):
         return "tcm"
     return ""

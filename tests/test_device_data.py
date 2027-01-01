@@ -10,10 +10,12 @@ from xml.etree import ElementTree as ET
 
 import devices
 from devices.holtek import startup as holtek_startup
+from devices.nuvoton import M55_MAIN, m2351_linker, m2351_startup, m55m1_linker
 from devices.pdsc import profiles
 from devices.same70 import flash_layout, startup as same70_startup
 from firmware_validation import target_regions
 from keil_to_cmake import GenerationOptions, KeilProjectToCMake
+from tools.check_device_matrix import cases, fixture
 from tools.check_device_presets import CASES, ROOT, expected_regions, minimal_project
 
 
@@ -44,9 +46,36 @@ class CatalogTests(unittest.TestCase):
                 self.assertTrue(entry["url"].startswith("https://"))
         names = [model.upper() for p in data["profiles"] for model in p["models"]]
         self.assertEqual(len(names), len(set(names)))
-        self.assertGreaterEqual(len(names), 5800)
+        self.assertGreaterEqual(len(names), 8461)
         self.assertFalse(set(names).intersection(data["aliases"]))
         self.assertLessEqual({n.upper() for n in data["aliases"].values()}, set(names))
+        for alias, expected in data["aliases"].items():
+            self.assertEqual(devices.lookup(alias).model, expected, alias)
+
+    def test_matrix_has_one_case_per_model_and_processor(self):
+        data = json.loads((ROOT / "devices/catalog.json").read_text(encoding="utf-8"))
+        rows = list(cases(data))
+        keys = {(c["device"], c["processor"]) for c in rows}
+        self.assertEqual(len(keys), len(rows))
+        self.assertEqual(len(rows), sum(len(p["models"]) * len(p["cores"]) for p in data["profiles"]))
+        self.assertEqual({c["mode"] for c in rows}, {"device", "processor", "project"})
+        for case in rows:
+            flash, ram = case["regions"]
+            self.assertTrue(flash["origin"] + flash["length"] <= ram["origin"] or
+                            ram["origin"] + ram["length"] <= flash["origin"], case["device"])
+            self.assertEqual("<Cpu>" in fixture(case), case["mode"] == "project")
+            self.assertEqual("<Pname>" in fixture(case), bool(case["processor"]))
+
+    def test_variant_memory_requires_consensus(self):
+        xml = """<package><devices><family><processor Dcore="Cortex-M3"/>
+          <device Dname="TD"><variant Dvariant="TDA"><memory id="IRAM1" start="0x20000000"
+          size="0x2000" default="1"/></variant><variant Dvariant="TDB">
+          <memory id="IRAM1" start="0x20000000" size="0x2000" default="1"/></variant></device>
+          </family></devices></package>"""
+        self.assertEqual(dict(profiles(ET.fromstring(xml)))["TD"][0]["memory"][0]["basis"], "variants")
+        changed = xml.replace('size="0x2000"', 'size="0x1000"', 1)
+        self.assertEqual(dict(profiles(ET.fromstring(changed)))["TD"][0]["memory"], [])
+        self.assertEqual(devices.lookup("GD32F190R6").region("ram")["basis"], "single-iram")
 
     def test_exact_alias_and_out_of_scope_devices(self):
         self.assertEqual(devices.lookup(" STM32F103c8 ").match, "exact")
@@ -126,7 +155,7 @@ class ConverterTests(unittest.TestCase):
         vendors = set()
         with CASES.open(encoding="utf-8") as cases:
             rows = list(csv.DictReader(cases))
-        self.assertGreaterEqual(len(rows), 50)
+        self.assertGreaterEqual(len(rows), 60)
         for row in rows:
             with self.subTest(device=row["device"]):
                 p = self.parse(row["device"])
@@ -140,6 +169,59 @@ class ConverterTests(unittest.TestCase):
                     self.assertEqual(getattr(p, kind + "_origin"), region["origin"])
                     self.assertEqual(getattr(p, kind + "_length"), region["length"])
         self.assertEqual(len(vendors), 16)
+
+    def test_multicore_defaults_require_complete_core_partition(self):
+        p = self.parse("STM32H745ZIT6:CM4")
+        self.assertEqual((p.cpu, p.flash_origin, p.ram_origin, p.ram_length),
+                         ("Cortex-M4", 0x08100000, 0x10000000, 288 * 1024))
+        self.assertFalse(p._matches_linker_device(Path("STM32H745xx_flash_CM7.ld")))
+        p = self.parse("STM32H745ZIT6", "<Pname>CM7</Pname>")
+        self.assertEqual((p.cpu, p.flash_origin, p.ram_origin), ("Cortex-M7", 0x08000000, 0x24000000))
+        p = self.parse("STM32H745ZIT6:CM4", "<Cpu>IROM(0x8102000,0xfe000)</Cpu>")
+        self.assertIsNone(p.ram_length)
+        self.assertIn("IRAM", p._preset_review)
+        p = self.parse("STM32H745ZIT6")
+        self.assertFalse(p.device_preset.core)
+        with self.assertRaisesRegex(ValueError, "Pname"):
+            p._write_gcc_cmake_content(None, str(self.root), GenerationOptions(compiler="gcc"))
+
+    def test_core_extensions_and_partitions(self):
+        p = self.parse("nRF5340", options="<Cads><VariousControls><Define>NRF_NETWORK</Define></VariousControls></Cads>")
+        self.assertEqual(p.device_preset.core["name"], "Network")
+        self.assertIn("-mcpu=cortex-m33+nodsp", p._gcc_cpu_options())
+        self.assertIn("-mfloat-abi=soft", p._gcc_cpu_options())
+        self.assertIsNone(p.flash_length)
+        p = self.parse("nRF5340:Application")
+        self.assertIn("-mfloat-abi=hard", p._gcc_cpu_options())
+        self.assertIsNone(p.ram_length)
+        self.assertFalse(devices.lookup("nRF5340", cpu="Cortex-M33").core)
+        p = self.parse("M55M1H2LJAE")
+        self.assertIn("-mcpu=cortex-m55", p._gcc_cpu_options())
+        self.assertEqual(p.device_preset.core["mve"], "FP_MVE")
+        self.assertEqual(self.parse("M471R1E6AE").device_preset.core["fpu"], "single")
+
+    def test_excluded_group_and_nordic_flash_only_target(self):
+        excluded = """<Group><GroupOption><CommonProperty><IncludeInBuild>0</IncludeInBuild>
+          </CommonProperty></GroupOption><Files><File><FileName>main.c</FileName><FilePath>CM4/main.c</FilePath>
+          <FileType>1</FileType></File></Files></Group>"""
+        flash = r"""<Target><TargetName>flash_mbr</TargetName><TargetOption><TargetCommonOption>
+          <OutputDirectory>..\components\softdevice\mbr\hex\</OutputDirectory>
+          <OutputName>mbr.hex</OutputName></TargetCommonOption></TargetOption></Target>"""
+        xml = minimal_project("nRF52840").replace("<Groups>", "<Groups>" + excluded)
+        self.project.write_text(xml.replace("<Targets>", "<Targets>" + flash), encoding="utf-8")
+        p = KeilProjectToCMake(str(self.project))
+        self.assertTrue(p.parse(), p.last_error)
+        self.assertEqual(p.target_name, "Preset")
+        self.assertEqual([Path(s) for s in p.source_files], [self.root / "main.c"])
+        blocked = KeilProjectToCMake(str(self.project), target_name="flash_mbr")
+        self.assertFalse(blocked.parse())
+        self.assertIn("HEX", blocked.last_error)
+
+    def test_ram_only_gnu_script_is_not_valid_for_trustzone_flash_project(self):
+        p = self.parse("STM32U575ZITx", "<Cpu>IROM(0x8000000,0x200000) IRAM(0x20000000,0x30000)</Cpu>")
+        script = self.root / "STM32U575xx_RAM_s.ld"
+        script.write_text("MEMORY {\n RAM (rx) : ORIGIN = 0x30000000, LENGTH = 256K - 512\n}\nSECTIONS {}\n")
+        self.assertIsNone(p._guess_gcc_linker_script())
 
     def test_keil_overrides_and_empty_tags(self):
         common = "<Cpu>IROM(0x08000000,0x100000) IRAM(0x20000000-0x2001ffff)</Cpu>"
@@ -178,7 +260,7 @@ class ConverterTests(unittest.TestCase):
         def controls(value, undef=""):
             return f"""<Cads><VariousControls><Define>{value}</Define>
               <Undefine>{undef}</Undefine></VariousControls></Cads>"""
-        for macro in ("BOOTLOADER", "SOFTDEVICE_PRESENT", "S132", "USE_TRUSTZONE"):
+        for macro in ("BOOTLOADER", "SOFTDEVICE_PRESENT", "MBR_PRESENT", "S132", "USE_TRUSTZONE"):
             p = self.parse("nRF52840", options=controls(macro))
             self.assertIsNone(p.flash_length)
             self.assertTrue(p._preset_review)
@@ -300,6 +382,57 @@ class ConverterTests(unittest.TestCase):
 
 
 class StartupTests(unittest.TestCase):
+    def test_m2351_requires_matching_vectors_and_keeps_heap_and_stack(self):
+        arm = """.equ Stack_Size, 0x1000
+.equ Heap_Size, 0x2800
+__Vectors:
+.word __initial_sp
+.word Reset_Handler
+""" + ".word DEFAULT_IRQHandler\n" * 116 + """
+Reset_Handler:
+ LDR R0, =SystemInit
+ BLX R0
+ LDR R0, =__main
+ BX R0
+// end
+"""
+        gnu = (arm.replace(".word ", ".long ").replace("__initial_sp", "__StackTop")
+               .replace("DEFAULT_IRQHandler", "Default_Handler").replace("0x1000", "0x800")
+               .replace("0x2800", "0x100").replace("__main", "_start"))
+        adapted = m2351_startup(arm, gnu)
+        self.assertIn("Heap_Size, 0x2800", adapted)
+        self.assertIn("Stack_Size, 0x1000", adapted)
+        self.assertIn("_start", adapted)
+        with self.assertRaisesRegex(ValueError, "向量"):
+            m2351_startup(arm, gnu.replace("Default_Handler", "Wrong_Handler", 1))
+        with self.assertRaisesRegex(ValueError, "复位"):
+            m2351_startup(arm.replace("SystemInit", "CustomSetup"), gnu)
+
+    def test_nuvoton_scripts_reject_unconfirmed_regions(self):
+        script = """MEMORY {
+        FLASH (rx) : ORIGIN=0x0, LENGTH=0x80000
+        RAM (rwx) : ORIGIN=0x20000000, LENGTH=0x18000
+        }
+        ENTRY(Reset_Handler)
+        ASSERT(__StackLimit >= __HeapLimit, "overflow")"""
+        ram = (0x20000000, 0x8000)
+        result = m2351_linker(script, (0, 0x40000), ram)
+        self.assertIn("LENGTH = 0x40000", result)
+        self.assertIn("LENGTH = 0x8000", result)
+        for rom in [(0, 0x100000), (0x40000, 0x40000)]:
+            with self.assertRaises(ValueError):
+                m2351_linker(script, rom, ram)
+        with self.assertRaises(ValueError):
+            m2351_linker(script.replace("0x80000", "0x80000 - 512"), (0, 0x40000), ram)
+        with TemporaryDirectory() as temp:
+            scatter = Path(temp) / "ARM/M55M1.scf"
+            scatter.parent.mkdir()
+            scatter.write_text("#define DTCM_START 0x20000000\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "TCM"):
+                m55m1_linker(scatter, *M55_MAIN)
+            with self.assertRaisesRegex(ValueError, "主区"):
+                m55m1_linker(scatter, (0, 0x40000), ram)
+
     def test_holtek_selects_interrupts_and_keeps_boot_process(self):
         text = """USE_HT32_CHIP_SET EQU 1
 HT32F52342_52 EQU 1

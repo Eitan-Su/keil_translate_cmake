@@ -1,8 +1,9 @@
 # Keil 工程转换验证清单
 
 本文档记录经过实际转换和 GCC 构建验证的 Keil 工程。统计日期为 2027 年 1 月 2 日。
-累计通过 **206 个独立工程、42 种器件规格**。最近一次[十六家厂商原始工程验证](#2027-01-02-十六家厂商原始工程验证)
-覆盖 50 个原始工程、55 个目标，其中 23 个工程、15 种器件规格为新增记录。
+累计通过 **254 个独立工程、62 种器件规格**。最近一次[扩展工程验证](#2027-01-02-扩展工程验证)
+覆盖 16 家厂商的 98 个原始工程、104 个目标，共 47 种器件规格。两个入口均通过构建，
+其中新增 48 个独立工程、20 种器件规格。最小固件与实板验证分别统计。
 
 ## 历史批次
 
@@ -36,16 +37,23 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 
 | 项目 | 数量 |
 | --- | ---: |
-| 通过验证的独立 Keil 工程 | 206 |
-| 通过验证的器件规格 | 42 |
+| 通过验证的独立 Keil 工程 | 254 |
+| 通过验证的器件规格 | 62 |
 | AT32F415 官方 examples，含 2.1.9 的 3 个 GPIO 工程 | 121 |
 | GD32 官方例程和模板 | 27 |
-| 其他代表工程、utility 工程和模板 | 58 |
+| AT32F402、F405、F423、L021、WB415 的 GPIO 工程与模板 | 23 |
+| 本次新增的 STM32Cube、NuMicro BSP 与 nRF5 SDK 工程 | 25 |
+| 其余代表工程、utility 工程和模板 | 58 |
 
 ## 器件规格
 
 | 厂商 | 器件规格 | 通过工程数 | 验证范围 |
 | --- | --- | ---: | --- |
+| ArteryTek | `AT32F402RCT7` | 5 | 4 个 GPIO 工程及 1 个模板 |
+| ArteryTek | `AT32F405RCT7` | 5 | 4 个 GPIO 工程及 1 个模板 |
+| ArteryTek | `AT32F423VCT7` | 5 | 4 个 GPIO 工程及 1 个模板 |
+| ArteryTek | `AT32L021C8T7` | 4 | 3 个 GPIO 工程及 1 个模板 |
+| ArteryTek | `AT32WB415CCU7-7` | 4 | 3 个 GPIO 工程及 1 个模板 |
 | ArteryTek | `AT32F415RCT7` | 136 | 官方 examples 121 项、utility 12 项、模板 3 项 |
 | ArteryTek | `AT32F415CBT7` | 1 | EEPROM/FOC ESC 代表工程 |
 | ArteryTek | `AT32F421K8T7` | 1 | FOC 代表工程 |
@@ -61,15 +69,27 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 | Nationstech | `N32WB031` | 3 | HID、RF Test、WWDG |
 | Nationstech | `N32WB031KEQ6-2` | 1 | Beacon/TOTP 工程 |
 | Nationstech | `N32G457QEL7` | 1 | GPIO LedBlink |
-| Nordic Semiconductor | `nRF52810_xxAA` | 1 | ESB PTX |
-| Nordic Semiconductor | `nRF52811_xxAA` | 1 | ESB PTX |
-| Nordic Semiconductor | `nRF52820_xxAA` | 1 | ESB PTX |
-| Nordic Semiconductor | `nRF52832_xxAA` | 2 | Gazell 动态配对、PCA10040 Blinky |
+| Nordic Semiconductor | `nRF52810_xxAA` | 3 | ESB PTX、PCA10040E 的 blank 与 MBR 应用 |
+| Nordic Semiconductor | `nRF52811_xxAA` | 3 | ESB PTX、PCA10056E 的 blank 与 MBR 应用 |
+| Nordic Semiconductor | `nRF52820_xxAA` | 2 | ESB PTX、PCA10100E 的 blank 应用 |
+| Nordic Semiconductor | `nRF52832_xxAA` | 4 | Gazell 动态配对、PCA10040 的 blank、MBR 与 S132 应用 |
 | Nordic Semiconductor | `nRF52833_xxAA` | 1 | ESB PTX |
-| Nordic Semiconductor | `nRF52840_xxAA` | 2 | Gazell 动态配对、PCA10056 Blinky |
+| Nordic Semiconductor | `nRF52840_xxAA` | 4 | Gazell 动态配对、PCA10056 的 blank、MBR 与 PCA10059 的 MBR 应用 |
 | Puya | `PY32F002Bx5` | 1 | USART Idle 中断 |
 | Puya | `PY32F030x8` | 1 | STK GPIO Toggle |
 | Puya | `PY32MD320x8` | 2 | LL 模板和六步 BLDC |
+| STMicroelectronics | `STM32F303RE` | 1 | STM32F303RE-Nucleo · GPIO_IOToggle |
+| STMicroelectronics | `STM32F334C8` | 1 | STM32F3348-Discovery · GPIO_IOToggle |
+| STMicroelectronics | `STM32F334R8` | 1 | STM32F334R8-Nucleo · GPIO_IOToggle |
+| STMicroelectronics | `STM32H503RBTx` | 1 | NUCLEO-H503RB · GPIO_IOToggle |
+| STMicroelectronics | `STM32H563ZITx` | 1 | NUCLEO-H563ZI · GPIO_IOToggle |
+| STMicroelectronics | `STM32H743ZITx` | 1 | NUCLEO-H743ZI · GPIO_Demo |
+| STMicroelectronics | `STM32H745XIHx:CM4` | 1 | NUCLEO-H745ZI-Q · GPIO_Demo · CM4 |
+| STMicroelectronics | `STM32H745ZITx:CM7` | 1 | NUCLEO-H745ZI-Q · GPIO_Demo · CM7 |
+| STMicroelectronics | `STM32U031R8Tx` | 1 | NUCLEO-U031R8 · GPIO_IOToggle |
+| STMicroelectronics | `STM32U083RCTx` | 1 | NUCLEO-U083RC · GPIO_IOToggle |
+| STMicroelectronics | `STM32U545RETx` | 1 | NUCLEO-U545RE-Q · GPIO_IOToggle |
+| STMicroelectronics | `STM32U575ZITx` | 1 | NUCLEO-U575ZI-Q · GPIO_IOToggle |
 | STMicroelectronics | `STM32F100ZE` | 1 | 标准外设库模板 |
 | STMicroelectronics | `STM32F103C8` | 1 | PWM LED 工程 |
 | STMicroelectronics | `STM32F103RB` | 1 | Nucleo GPIO IOToggle |
@@ -84,12 +104,15 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 | Holtek | `HT32F52352` | 1 | ESK32-30501 LED Blinky |
 | Geehy | `APM32F030R8` | 1 | F030 MINI Blinky |
 | Geehy | `APM32F407IG` | 1 | F407 MINI Blinky |
+| Nuvoton | `M2351KIAAE` | 1 | GPIO_INT |
+| Nuvoton | `M471R1E6AE` | 2 | GPIO_INT、模板 |
+| Nuvoton | `M55M1H2LJAE` | 2 | GPIO_INT、模板 |
 | Nuvoton | `M032SE3AE` | 2 | Template、GPIO_INT |
 | Infineon | `XMC1100-Q024x0064` | 1 | XMC 2Go Blinky |
 | NXP | `LPC1768` | 2 | TestProject、BlinkLED |
 | Microchip | `ATSAME70Q21` | 1 | getting-started 的 flash 目标 |
 
-GD32F30x 的两个模板工程分别包含三种器件目标，因此器件表中的工程数量合计大于
+GD32F30x 的两个模板工程各含三种器件目标，STM32H745 的双核工程在两个目标中填写了两种封装名，因此器件表中的工程数量合计大于
 独立工程总数。独立工程按原始 Keil 文件去重，每种器件行内按该器件对应的工程文件去重。
 
 ## AT32F415 官方例程
@@ -721,3 +744,129 @@ TM4C 另用 Keil.TM4C_DFP 1.0.0，LPC1768 使用 Keil.LPC1700_DFP 2.4.0，XMC110
 2. SAME70 只验证内部 Flash 目标。SRAM、QSPI、TCM 和外部 SDRAM 初始化另需检查。nRF52 样本使用 blank 目标，未验证 SoftDevice。TM4C 目标名称沿用工程，尚未验证从 RAM 启动。
 3. XMC1100 检查专用中断跳转代码和 `.no_init` 中的 4 字节系统时钟变量。LPC1768 例程存在宽字符 ABI 链接警告，其中 TestProject 的 SDK 代码还有循环越界警告。启动校验字和开发板运行需另行验证。
 4. 本轮只验证构建与固件结构。烧录、上电启动、中断响应、外设、调试探针和 ArmClang 未在本轮测试。
+
+## 2027-01-02 扩展工程验证
+
+在 Debian 12 x86-64 上使用 Python 3.11.2、CMake 3.25.1、Ninja 1.11.1、
+GNU Arm GCC 12.2.1、Go 1.25.14 和 Node.js 24.24.0。
+本轮覆盖 16 家厂商、47 种器件规格。使用批量命令行、桌面 Go 核心和 Linux
+独立打包的生成器分别读取原始 Keil 工程。每轮 104 个目标均完成 CMake 配置、源文件编译、
+链接和 ELF、HEX、BIN 产物检查。命令行及独立打包的生成器产物另经 ELF
+入口、向量、初始栈、装载段与内存边界检查，均为 `verified`。全程未手工修改原始工程或生成源码。
+
+| 分类 | 原始工程 | 构建目标 | 新增工程 | 新增器件规格 |
+| --- | ---: | ---: | ---: | ---: |
+| 前次十六家厂商样本复测 | 50 | 55 | 0 | 0 |
+| 雅特力 F402、F405、F423、L021、WB415，18 个 GPIO 工程及 5 个模板 | 23 | 23 | 23 | 5 |
+| STM32Cube 的 F3、H5、H7、U0、U5，GPIO 示例 | 11 | 12 | 11 | 12 |
+| 新唐 M2351、M471、M55M1，3 个 GPIO 中断例程及 2 个模板 | 5 | 5 | 5 | 3 |
+| Nordic Blinky 新增 3 个 blank、5 个 MBR、1 个 S132 应用 | 9 | 9 | 9 | 0 |
+| 合计 | 98 | 104 | 48 | 20 |
+
+独立工程累计由 206 个增加至 254 个，器件规格由 42 种增加至 62 种。
+`NUCLEO-H745ZI-Q` 的 CM4 和 CM7 使用同一工程文件，工程内填写的 Device 有别，按原始字段记录。
+nRF5 SDK 的 6 个 `flash_*` 目标只烧录预编译 HEX，未作为应用固件计数。
+
+### 新增原始工程与构建目标
+
+之前的 50 个工程见[同日首轮清单](#2027-01-02-十六家厂商原始工程验证)。
+下表中的标识对应[固定版本目录](../tools/sdk_catalog.json)或[本地扩展目录](../tools/device_projects.json)。
+新增工程按原始文件的相对位置列出，双核目标分别列出。
+
+| 标识 | 工程中的器件 | 原始文件 | 构建目标 |
+| --- | --- | --- | --- |
+| `at32f402-405` | `AT32F402RCT7` | `project/at_start_f402/examples/gpio/io_toggle/mdk_v5/io_toggle.uvprojx` | `io_toggle` |
+| `at32f402-405` | `AT32F402RCT7` | `project/at_start_f402/examples/gpio/led_toggle/mdk_v5/led_toggle.uvprojx` | `led_toggle` |
+| `at32f402-405` | `AT32F402RCT7` | `project/at_start_f402/examples/gpio/operate_pc13/mdk_v5/operate_pc13.uvprojx` | `operate_pc13` |
+| `at32f402-405` | `AT32F402RCT7` | `project/at_start_f402/examples/gpio/swjtag_mux/mdk_v5/swjtag_mux.uvprojx` | `swjtag_remap` |
+| `at32f402-405` | `AT32F402RCT7` | `project/at_start_f402/templates/mdk_v5/template.uvprojx` | `template` |
+| `at32f402-405` | `AT32F405RCT7` | `project/at_start_f405/examples/gpio/io_toggle/mdk_v5/io_toggle.uvprojx` | `io_toggle` |
+| `at32f402-405` | `AT32F405RCT7` | `project/at_start_f405/examples/gpio/led_toggle/mdk_v5/led_toggle.uvprojx` | `led_toggle` |
+| `at32f402-405` | `AT32F405RCT7` | `project/at_start_f405/examples/gpio/operate_pc13/mdk_v5/operate_pc13.uvprojx` | `operate_pc13` |
+| `at32f402-405` | `AT32F405RCT7` | `project/at_start_f405/examples/gpio/swjtag_mux/mdk_v5/swjtag_mux.uvprojx` | `swjtag_remap` |
+| `at32f402-405` | `AT32F405RCT7` | `project/at_start_f405/templates/mdk_v5/template.uvprojx` | `template` |
+| `at32f423` | `-AT32F423VCT7` | `project/at_start_f423/examples/gpio/io_toggle/mdk_v5/io_toggle.uvprojx` | `io_toggle` |
+| `at32f423` | `-AT32F423VCT7` | `project/at_start_f423/examples/gpio/led_toggle/mdk_v5/led_toggle.uvprojx` | `led_toggle` |
+| `at32f423` | `-AT32F423VCT7` | `project/at_start_f423/examples/gpio/operate_pc13/mdk_v5/operate_pc13.uvprojx` | `operate_pc13` |
+| `at32f423` | `-AT32F423VCT7` | `project/at_start_f423/examples/gpio/swjtag_mux/mdk_v5/swjtag_mux.uvprojx` | `swjtag_remap` |
+| `at32f423` | `-AT32F423VCT7` | `project/at_start_f423/templates/mdk_v5/template.uvprojx` | `template` |
+| `at32l021` | `AT32L021C8T7` | `project/at_start_l021/examples/gpio/io_toggle/mdk_v5/io_toggle.uvprojx` | `io_toggle` |
+| `at32l021` | `AT32L021C8T7` | `project/at_start_l021/examples/gpio/led_toggle/mdk_v5/led_toggle.uvprojx` | `led_toggle` |
+| `at32l021` | `AT32L021C8T7` | `project/at_start_l021/examples/gpio/swd_mux/mdk_v5/swd_mux.uvprojx` | `swd_mux` |
+| `at32l021` | `AT32L021C8T7` | `project/at_start_l021/templates/mdk_v5/template.uvprojx` | `template` |
+| `at32wb415` | `-AT32WB415CCU7-7` | `project/at_start_wb415/examples/gpio/io_toggle/mdk_v5/io_toggle.uvprojx` | `io_toggle` |
+| `at32wb415` | `-AT32WB415CCU7-7` | `project/at_start_wb415/examples/gpio/led_toggle/mdk_v5/led_toggle.uvprojx` | `led_toggle` |
+| `at32wb415` | `-AT32WB415CCU7-7` | `project/at_start_wb415/examples/gpio/swjtag_remap/mdk_v5/swjtag_remap.uvprojx` | `swjtag_remap` |
+| `at32wb415` | `-AT32WB415CCU7-7` | `project/at_start_wb415/templates/mdk_v5/template.uvprojx` | `template` |
+| `m2351bsp` | `M2351KIAAE` | `SampleCode/StdDriver/GPIO_INT/Keil/GPIO_INT.uvprojx` | `GPIO_INT` |
+| `m471m-r1-s-bsp` | `M471R1E6AE` | `SampleCode/StdDriver/GPIO_INT/KEIL/GPIO_INT.uvprojx` | `GPIO_INT` |
+| `m471m-r1-s-bsp` | `M471R1E6AE` | `SampleCode/Template/Keil/Template.uvprojx` | `Template` |
+| `m55m1bsp` | `M55M1H2LJAE` | `SampleCode/StdDriver/GPIO_INT/Keil/GPIO_INT.uvprojx` | `GPIO_INT` |
+| `m55m1bsp` | `M55M1H2LJAE` | `SampleCode/Template/Project/Keil/Project.uvprojx` | `Project` |
+| `nrf5` | `nRF52832_xxAA` | `examples/peripheral/blinky/pca10040/mbr/arm5_no_packs/blinky_pca10040_mbr.uvprojx` | `nrf52832_xxaa` |
+| `nrf5` | `nRF52832_xxAA` | `examples/peripheral/blinky/pca10040/s132/arm5_no_packs/blinky_pca10040_s132.uvprojx` | `nrf52832_xxaa` |
+| `nrf5` | `nRF52810_xxAA` | `examples/peripheral/blinky/pca10040e/blank/arm5_no_packs/blinky_pca10040e.uvprojx` | `nrf52810_xxaa` |
+| `nrf5` | `nRF52810_xxAA` | `examples/peripheral/blinky/pca10040e/mbr/arm5_no_packs/blinky_pca10040e_mbr.uvprojx` | `nrf52810_xxaa` |
+| `nrf5` | `nRF52840_xxAA` | `examples/peripheral/blinky/pca10056/mbr/arm5_no_packs/blinky_pca10056_mbr.uvprojx` | `nrf52840_xxaa` |
+| `nrf5` | `nRF52811_xxAA` | `examples/peripheral/blinky/pca10056e/blank/arm5_no_packs/blinky_pca10056e.uvprojx` | `nrf52811_xxaa` |
+| `nrf5` | `nRF52811_xxAA` | `examples/peripheral/blinky/pca10056e/mbr/arm5_no_packs/blinky_pca10056e_mbr.uvprojx` | `nrf52811_xxaa` |
+| `nrf5` | `nRF52840_xxAA` | `examples/peripheral/blinky/pca10059/mbr/arm5_no_packs/blinky_pca10059_mbr.uvprojx` | `nrf52840_xxaa` |
+| `nrf5` | `nRF52820_xxAA` | `examples/peripheral/blinky/pca10100e/blank/arm5_no_packs/blinky_pca10100e.uvprojx` | `nrf52820_xxaa` |
+| `stm32cubef3` | `STM32F303RE` | `Projects/STM32F303RE-Nucleo/Examples/GPIO/GPIO_IOToggle/MDK-ARM/Project.uvprojx` | `STM32F303RE-Nucleo` |
+| `stm32cubef3` | `STM32F334C8` | `Projects/STM32F3348-Discovery/Examples/GPIO/GPIO_IOToggle/MDK-ARM/Project.uvprojx` | `STM32F3348-Discovery` |
+| `stm32cubef3` | `STM32F334R8` | `Projects/STM32F334R8-Nucleo/Examples/GPIO/GPIO_IOToggle/MDK-ARM/Project.uvprojx` | `STM32F334R8-Nucleo` |
+| `stm32cubeh5` | `STM32H503RBTx` | `Projects/NUCLEO-H503RB/Examples/GPIO/GPIO_IOToggle/MDK-ARM/GPIO_IOToggle.uvprojx` | `GPIO_IOToggle` |
+| `stm32cubeh5` | `STM32H563ZITx` | `Projects/NUCLEO-H563ZI/Examples/GPIO/GPIO_IOToggle/MDK-ARM/GPIO_IOToggle.uvprojx` | `GPIO_IOToggle` |
+| `stm32cubeh7` | `STM32H743ZITx` | `Projects/NUCLEO-H743ZI/Examples/GPIO/GPIO_Demo/MDK-ARM/Project.uvprojx` | `STM32H743ZI_Nucleo` |
+| `stm32cubeh7` | `STM32H745XIHx:CM4` | `Projects/NUCLEO-H745ZI-Q/Examples/GPIO/GPIO_Demo/MDK-ARM/Project.uvprojx` | `STM32H745ZI_Nucleo_CM4` |
+| `stm32cubeh7` | `STM32H745ZITx:CM7` | `Projects/NUCLEO-H745ZI-Q/Examples/GPIO/GPIO_Demo/MDK-ARM/Project.uvprojx` | `STM32H745ZI_Nucleo_CM7` |
+| `stm32cubeu0` | `STM32U031R8Tx` | `Projects/NUCLEO-U031R8/Examples/GPIO/GPIO_IOToggle/MDK-ARM/GPIO_IOToggle.uvprojx` | `GPIO_IOToggle` |
+| `stm32cubeu0` | `STM32U083RCTx` | `Projects/NUCLEO-U083RC/Examples/GPIO/GPIO_IOToggle/MDK-ARM/GPIO_IOToggle.uvprojx` | `GPIO_IOToggle` |
+| `stm32cubeu5` | `STM32U545RETx` | `Projects/NUCLEO-U545RE-Q/Examples/GPIO/GPIO_IOToggle/MDK-ARM/GPIO_IOToggle.uvprojx` | `GPIO_IOToggle` |
+| `stm32cubeu5` | `STM32U575ZITx` | `Projects/NUCLEO-U575ZI-Q/Examples/GPIO/GPIO_IOToggle/MDK-ARM/GPIO_IOToggle.uvprojx` | `GPIO_IOToggle` |
+
+### 本轮新增工程所用版本
+
+| 标识 | 仓库及提交 |
+| --- | --- |
+| `at32f402-405` | [ArteryTek/AT32F402_405_Firmware_Library `b7892df432e2`](https://github.com/ArteryTek/AT32F402_405_Firmware_Library/tree/b7892df432e2fded996626a4c9363a7ffba62171) |
+| `at32f423` | [ArteryTek/AT32F423_Firmware_Library `a18f83a5e69f`](https://github.com/ArteryTek/AT32F423_Firmware_Library/tree/a18f83a5e69f8c140ac75e694359c08e2973de85) |
+| `at32l021` | [ArteryTek/AT32L021_Firmware_Library `14bcd992ee2d`](https://github.com/ArteryTek/AT32L021_Firmware_Library/tree/14bcd992ee2dde1a2218e5e33f132a45a0c6abaf) |
+| `at32wb415` | [ArteryTek/AT32WB415_Firmware_Library `491fe6b757a8`](https://github.com/ArteryTek/AT32WB415_Firmware_Library/tree/491fe6b757a8af7b3a646c897361580487d8b96d) |
+| `m2351bsp` | [OpenNuvoton/M2351BSP `5aa8ff415c48`](https://github.com/OpenNuvoton/M2351BSP/tree/5aa8ff415c48954369b4275659e94553fcdcce1d) |
+| `m471m-r1-s-bsp` | [OpenNuvoton/M471M_R1_S_BSP `9689d425e998`](https://github.com/OpenNuvoton/M471M_R1_S_BSP/tree/9689d425e998b65fd6048d3ca530d63db633da23) |
+| `m55m1bsp` | [OpenNuvoton/M55M1BSP `066a66f97d5e`](https://github.com/OpenNuvoton/M55M1BSP/tree/066a66f97d5e7e20b8b4e4faf650db631dd02615) |
+| `nrf5` | [greenlsi/nrf5-sdk `bd4841e2e9b4`](https://github.com/greenlsi/nrf5-sdk/tree/bd4841e2e9b459b1ac45781807db5cedad2ce633) |
+| `stm32cubef3` | [STMicroelectronics/STM32CubeF3 `928cd199ed63`](https://github.com/STMicroelectronics/STM32CubeF3/tree/928cd199ed63e79a26130fc5fb4c4bfc69bac9ba) |
+| `stm32cubeh5` | [STMicroelectronics/STM32CubeH5 `395a1e8865bc`](https://github.com/STMicroelectronics/STM32CubeH5/tree/395a1e8865bcb6af27cab9d33832a39c23942316) |
+| `stm32cubeh7` | [STMicroelectronics/STM32CubeH7 `0d7d86cca26e`](https://github.com/STMicroelectronics/STM32CubeH7/tree/0d7d86cca26eac6c4f575d070d6030359f66fadc) |
+| `stm32cubeu0` | [STMicroelectronics/STM32CubeU0 `c87491e6bd00`](https://github.com/STMicroelectronics/STM32CubeU0/tree/c87491e6bd00f64fbaca68471ec5cf4563c870d8) |
+| `stm32cubeu5` | [STMicroelectronics/STM32CubeU5 `91d576d48e92`](https://github.com/STMicroelectronics/STM32CubeU5/tree/91d576d48e92e7b02c9c30bf98f4788301b31e71) |
+
+STM32Cube 依赖所选版本记录的子模块。下表仅列出验证工程需要的子模块。
+
+| SDK | 目录 | 子模块版本 |
+| --- | --- | --- |
+| STM32CubeF3 | `Drivers/BSP/STM32F3348-Discovery` | [STMicroelectronics/32f3348discovery-bsp `c0dce7604b23`](https://github.com/STMicroelectronics/32f3348discovery-bsp/tree/c0dce7604b23b0cfac8065da07df388d97b8c8e2) |
+| STM32CubeF3 | `Drivers/BSP/STM32F3xx-Nucleo` | [STMicroelectronics/stm32f3xx-nucleo-bsp `ef96efd2b057`](https://github.com/STMicroelectronics/stm32f3xx-nucleo-bsp/tree/ef96efd2b0579881bdcdb3172310e0b2b57c94f9) |
+| STM32CubeF3 | `Drivers/CMSIS/Device/ST/STM32F3xx` | [STMicroelectronics/cmsis_device_f3 `402c039a0a6d`](https://github.com/STMicroelectronics/cmsis_device_f3/tree/402c039a0a6d73c31303a05e6a1d6b8b59474fa1) |
+| STM32CubeF3 | `Drivers/STM32F3xx_HAL_Driver` | [STMicroelectronics/stm32f3xx_hal_driver `664a3bd898dc`](https://github.com/STMicroelectronics/stm32f3xx_hal_driver/tree/664a3bd898dc001d253a47c3e058d4f053cc4da5) |
+| STM32CubeH5 | `Drivers/BSP/STM32H5xx_Nucleo` | [STMicroelectronics/stm32h5xx-nucleo-bsp `7122a2c59e3d`](https://github.com/STMicroelectronics/stm32h5xx-nucleo-bsp/tree/7122a2c59e3da6fafc7c7c50b492dca26794d275) |
+| STM32CubeH5 | `Drivers/CMSIS/Device/ST/STM32H5xx` | [STMicroelectronics/cmsis_device_h5 `884b8dc78e41`](https://github.com/STMicroelectronics/cmsis_device_h5/tree/884b8dc78e41cbfca008363342b17f4a9e8641f7) |
+| STM32CubeH5 | `Drivers/STM32H5xx_HAL_Driver` | [STMicroelectronics/stm32h5xx_hal_driver `0970b7c20097`](https://github.com/STMicroelectronics/stm32h5xx_hal_driver/tree/0970b7c200974f52948b2e8b84f219726a748fef) |
+| STM32CubeH7 | `Drivers/BSP/STM32H7xx_Nucleo` | [STMicroelectronics/stm32h7xx-nucleo-bsp `5186a1cd73ef`](https://github.com/STMicroelectronics/stm32h7xx-nucleo-bsp/tree/5186a1cd73efcf92f78b098961ff098fb87e5eef) |
+| STM32CubeH7 | `Drivers/CMSIS/Device/ST/STM32H7xx` | [STMicroelectronics/cmsis_device_h7 `693f8f0a37e7`](https://github.com/STMicroelectronics/cmsis_device_h7/tree/693f8f0a37e7396b234e177f7570b818de0f45bd) |
+| STM32CubeH7 | `Drivers/STM32H7xx_HAL_Driver` | [STMicroelectronics/stm32h7xx_hal_driver `0e1c15ad881c`](https://github.com/STMicroelectronics/stm32h7xx_hal_driver/tree/0e1c15ad881cb6515c4553f74c7a80f55d3b1624) |
+| STM32CubeU0 | `Drivers/BSP/STM32U0xx_Nucleo` | [STMicroelectronics/stm32u0xx-nucleo-bsp `ce127316cf97`](https://github.com/STMicroelectronics/stm32u0xx-nucleo-bsp/tree/ce127316cf97af57e53de85f9d4e956c893da884) |
+| STM32CubeU0 | `Drivers/CMSIS/Device/ST/STM32U0xx` | [STMicroelectronics/cmsis_device_u0 `e3a627c6a5bc`](https://github.com/STMicroelectronics/cmsis_device_u0/tree/e3a627c6a5bc4eb2388e1885a95cc155e1672253) |
+| STM32CubeU0 | `Drivers/STM32U0xx_HAL_Driver` | [STMicroelectronics/stm32u0xx_hal_driver `ebaa194ccaaf`](https://github.com/STMicroelectronics/stm32u0xx_hal_driver/tree/ebaa194ccaaf3668e1f95294affc62fcc1563ef2) |
+| STM32CubeU5 | `Drivers/BSP/STM32U5xx_Nucleo` | [STMicroelectronics/stm32u5xx-nucleo-bsp `ed50f1d2d494`](https://github.com/STMicroelectronics/stm32u5xx-nucleo-bsp/tree/ed50f1d2d4940e4efe23104027b8008ce79037f5) |
+| STM32CubeU5 | `Drivers/CMSIS/Device/ST/STM32U5xx` | [STMicroelectronics/cmsis_device_u5 `624374fa1e21`](https://github.com/STMicroelectronics/cmsis_device_u5/tree/624374fa1e21ca195d6f2102ac0caaa50d0ea4c8) |
+| STM32CubeU5 | `Drivers/STM32U5xx_HAL_Driver` | [STMicroelectronics/stm32u5xx_hal_driver `e2007e33cad1`](https://github.com/STMicroelectronics/stm32u5xx_hal_driver/tree/e2007e33cad187ed599a483d63c9b0299e944b73) |
+
+### 检查内容与限制
+
+1. 雅特力部分 SDK 将栈顶设在 RAM 结束前 4 字节处。仅对匹配目标容量及分区的厂商脚本副本向下调整到 8 字节边界。STM32H745 按内核过滤 Keil 排除的文件组，STM32U575 在匹配 GNU 脚本时核对 Flash 和 RAM 两个主区。
+2. 新唐 M2351 核对配套启动文件的 118 项向量，保留工程的 256 KiB Flash、32 KiB RAM、4 KiB 栈和 10 KiB 堆。M55M1 核对配套的 SCF 和 GNU 脚本后检查 ITCM、DTCM 和低功耗 SRAM，初始栈指针为 `0x20020000`。
+3. nRF52 的 blank、MBR 和 S132 应用向量表分别位于 `0x00000000`、`0x00001000` 和 `0x00026000`。验证范围仅包括应用的编译、链接及保留区边界。无线协议、引导程序和芯片实际运行尚待实板检查。
+4. 本机记录存于 `.cache/coverage/public59` 与 `.cache/coverage/local45`，各目录包含 `plan.json`、`summary.json`、`integrity.json`、`desktop-results.json` 及分目标日志。打包引擎的测试记录为 `.cache/coverage/packaged-104.json` 与 `.cache/coverage/frozen-elf.json`。首次失败的构建和日志保留在本机。批量工具检查了输入完整性，重复构建和最小工程均单独统计。

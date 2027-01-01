@@ -236,10 +236,13 @@ func convert(ctx context.Context, r Request) (Event, error) {
 	}
 	var target *Target
 	for i, t := range project.Targets {
-		if r.Target == "" || r.Target == t.Name {
+		if (r.Target == "" && !t.Prebuilt) || r.Target == t.Name {
 			target = &project.Targets[i]
 			break
 		}
+	}
+	if (target == nil && r.Target == "") || (target != nil && target.Prebuilt) {
+		return nil, errors.New("Nordic 预编译 HEX 仅用于烧录，请选择应用程序目标")
 	}
 	if target == nil {
 		return nil, errors.New("原始工程中找不到所选目标")

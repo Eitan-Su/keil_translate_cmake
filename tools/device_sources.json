@@ -1,4 +1,52 @@
 {
+  "ArteryTek.AT32A403A_DFP": {
+    "vendor": "ArteryTek",
+    "version": "2.1.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "ArteryTek.AT32A403A_DFP.pdsc",
+        "sha256": "f5ebd9f398f17ccd66ddccec58ccee26c04a0d91779d825c5d542f7b00e83276",
+        "url": "https://raw.githubusercontent.com/ArteryTek/Open-CMSIS-Pack/b7fafe9d2b195d2e56656a102638d1c2d483ed41/ArteryTek.AT32A403A_DFP.pdsc"
+      }
+    ]
+  },
+  "ArteryTek.AT32A423_DFP": {
+    "vendor": "ArteryTek",
+    "version": "2.0.7",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "ArteryTek.AT32A423_DFP.pdsc",
+        "sha256": "f3962ed1e93e412773b939fca22eeaa152976e5cd0b4e4a3afa40766a9ef6957",
+        "url": "https://raw.githubusercontent.com/ArteryTek/Open-CMSIS-Pack/b7fafe9d2b195d2e56656a102638d1c2d483ed41/ArteryTek.AT32A423_DFP.pdsc"
+      }
+    ]
+  },
+  "ArteryTek.AT32F011_DFP": {
+    "vendor": "ArteryTek",
+    "version": "2.0.3",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "ArteryTek.AT32F011_DFP.pdsc",
+        "sha256": "e571abf5c08f2582d298a8d0cea35f27f401f78dcfd2cdf09f8885127bd15764",
+        "url": "https://raw.githubusercontent.com/ArteryTek/Open-CMSIS-Pack/b7fafe9d2b195d2e56656a102638d1c2d483ed41/ArteryTek.AT32F011_DFP.pdsc"
+      }
+    ]
+  },
+  "ArteryTek.AT32F402_405_DFP": {
+    "vendor": "ArteryTek",
+    "version": "2.1.7",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "ArteryTek.AT32F402_405_DFP.pdsc",
+        "sha256": "47d5e009806a9835f55f0d92fb051883f0f00288a499b4860c03252f01c465e4",
+        "url": "https://raw.githubusercontent.com/ArteryTek/Open-CMSIS-Pack/b7fafe9d2b195d2e56656a102638d1c2d483ed41/ArteryTek.AT32F402_405_DFP.pdsc"
+      }
+    ]
+  },
   "ArteryTek.AT32F403A_407_CMSIS_Driver": {
     "vendor": "ArteryTek",
     "version": "139f071508e1",
@@ -41,6 +89,42 @@
       }
     ]
   },
+  "ArteryTek.AT32F403E_407E_DFP": {
+    "vendor": "ArteryTek",
+    "version": "2.0.3",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "ArteryTek.AT32F403E_407E_DFP.pdsc",
+        "sha256": "c7890f790bb7f2c6dd6ea7cf222998adb958f3ae1e1c803ebe7bf2aafb53d532",
+        "url": "https://raw.githubusercontent.com/ArteryTek/Open-CMSIS-Pack/b7fafe9d2b195d2e56656a102638d1c2d483ed41/ArteryTek.AT32F403E_407E_DFP.pdsc"
+      }
+    ]
+  },
+  "ArteryTek.AT32F403_DFP": {
+    "vendor": "ArteryTek",
+    "version": "2.1.6",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "ArteryTek.AT32F403_DFP.pdsc",
+        "sha256": "cd010194901083c2c335995bd3a2ef4b85061ec85a69eb0dae25a9b3df71ed2f",
+        "url": "https://raw.githubusercontent.com/ArteryTek/Open-CMSIS-Pack/b7fafe9d2b195d2e56656a102638d1c2d483ed41/ArteryTek.AT32F403_DFP.pdsc"
+      }
+    ]
+  },
+  "ArteryTek.AT32F406_408_DFP": {
+    "vendor": "ArteryTek",
+    "version": "2.0.3",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "ArteryTek.AT32F406_408_DFP.pdsc",
+        "sha256": "7fb4b1ed70a292b1c45c923d2769477c35963dcd359468d8d1683ed0982a7d50",
+        "url": "https://raw.githubusercontent.com/ArteryTek/Open-CMSIS-Pack/b7fafe9d2b195d2e56656a102638d1c2d483ed41/ArteryTek.AT32F406_408_DFP.pdsc"
+      }
+    ]
+  },
   "ArteryTek.AT32F413_CMSIS_Driver": {
     "vendor": "ArteryTek",
     "version": "40af4de86846",
@@ -65,6 +149,18 @@
         "file": "at32f413.h",
         "url": "https://raw.githubusercontent.com/ArteryTek/AT32F413_CMSIS_Driver/40af4de8684621e6846220741d169ee3b9e45348/at32f413.h",
         "sha256": "005a5929199d06610fe9125324cb0e00a9293e5e7c88ee7bff0392da25d6deb1"
+      }
+    ]
+  },
+  "ArteryTek.AT32F413_DFP": {
+    "vendor": "ArteryTek",
+    "version": "2.2.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "ArteryTek.AT32F413_DFP.pdsc",
+        "sha256": "93a1b16db5e075393846c22df3336117f91d01119bc9da7a7412c30e55a54232",
+        "url": "https://raw.githubusercontent.com/ArteryTek/Open-CMSIS-Pack/b7fafe9d2b195d2e56656a102638d1c2d483ed41/ArteryTek.AT32F413_DFP.pdsc"
       }
     ]
   },
@@ -119,6 +215,42 @@
         "file": "at32f421.h",
         "url": "https://raw.githubusercontent.com/ArteryTek/AT32F421_CMSIS_Driver/0f16f0c9122f618f1f0fcd673a5348fc14702143/at32f421.h",
         "sha256": "2f74955cc5d104d05539b360102e1cfdaba40c997509abe96fc28164cf0f6141"
+      }
+    ]
+  },
+  "ArteryTek.AT32F421_DFP": {
+    "vendor": "ArteryTek",
+    "version": "2.2.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "ArteryTek.AT32F421_DFP.pdsc",
+        "sha256": "3a51b8fcd5390509f267087b66d318fe087729261b23682170668e314bfd64c0",
+        "url": "https://raw.githubusercontent.com/ArteryTek/Open-CMSIS-Pack/b7fafe9d2b195d2e56656a102638d1c2d483ed41/ArteryTek.AT32F421_DFP.pdsc"
+      }
+    ]
+  },
+  "ArteryTek.AT32F422_426_DFP": {
+    "vendor": "ArteryTek",
+    "version": "2.0.3",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "ArteryTek.AT32F422_426_DFP.pdsc",
+        "sha256": "7d68fd30a63266e0a2eea1d22fdf6cfa999e951788a5f0be4940b949a5f89adf",
+        "url": "https://raw.githubusercontent.com/ArteryTek/Open-CMSIS-Pack/b7fafe9d2b195d2e56656a102638d1c2d483ed41/ArteryTek.AT32F422_426_DFP.pdsc"
+      }
+    ]
+  },
+  "ArteryTek.AT32F423_DFP": {
+    "vendor": "ArteryTek",
+    "version": "2.1.5",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "ArteryTek.AT32F423_DFP.pdsc",
+        "sha256": "f6e16c690ac37038cd5e577392e6f15a751367ced10c4e37776823186828157a",
+        "url": "https://raw.githubusercontent.com/ArteryTek/Open-CMSIS-Pack/b7fafe9d2b195d2e56656a102638d1c2d483ed41/ArteryTek.AT32F423_DFP.pdsc"
       }
     ]
   },
@@ -201,6 +333,126 @@
       }
     ]
   },
+  "ArteryTek.AT32F435_437_DFP": {
+    "vendor": "ArteryTek",
+    "version": "2.2.9",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "ArteryTek.AT32F435_437_DFP.pdsc",
+        "sha256": "d638d22aa4d171607e1b48ecbb74554607207b71e5472c15988c18242d83afa3",
+        "url": "https://raw.githubusercontent.com/ArteryTek/Open-CMSIS-Pack/b7fafe9d2b195d2e56656a102638d1c2d483ed41/ArteryTek.AT32F435_437_DFP.pdsc"
+      }
+    ]
+  },
+  "ArteryTek.AT32F45x_DFP": {
+    "vendor": "ArteryTek",
+    "version": "2.0.3",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "ArteryTek.AT32F45x_DFP.pdsc",
+        "sha256": "6dacc8e87fe51027557ba7cc0a1121b6a7ad5b6fae70be435093157f39424872",
+        "url": "https://raw.githubusercontent.com/ArteryTek/Open-CMSIS-Pack/b7fafe9d2b195d2e56656a102638d1c2d483ed41/ArteryTek.AT32F45x_DFP.pdsc"
+      }
+    ]
+  },
+  "ArteryTek.AT32F490_DFP": {
+    "vendor": "ArteryTek",
+    "version": "2.0.7",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "ArteryTek.AT32F490_DFP.pdsc",
+        "sha256": "d655968155cf57f8d54ac70470fc2a2b6aa23f475c78586818517c0b622abf88",
+        "url": "https://raw.githubusercontent.com/ArteryTek/Open-CMSIS-Pack/b7fafe9d2b195d2e56656a102638d1c2d483ed41/ArteryTek.AT32F490_DFP.pdsc"
+      }
+    ]
+  },
+  "ArteryTek.AT32F6221_DFP": {
+    "vendor": "ArteryTek",
+    "version": "2.0.2",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "ArteryTek.AT32F6221_DFP.pdsc",
+        "sha256": "dc74dfec3e2bb0235386bb523788179ac4d3b0d66177ebe767ae4d1c2860a5c5",
+        "url": "https://raw.githubusercontent.com/ArteryTek/Open-CMSIS-Pack/b7fafe9d2b195d2e56656a102638d1c2d483ed41/ArteryTek.AT32F6221_DFP.pdsc"
+      }
+    ]
+  },
+  "ArteryTek.AT32L021_DFP": {
+    "vendor": "ArteryTek",
+    "version": "2.0.9",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "ArteryTek.AT32L021_DFP.pdsc",
+        "sha256": "eb03246ff4e7e92b065c86dc99684bd4e35424c487409bad36cbc2f7779d1c7e",
+        "url": "https://raw.githubusercontent.com/ArteryTek/Open-CMSIS-Pack/b7fafe9d2b195d2e56656a102638d1c2d483ed41/ArteryTek.AT32L021_DFP.pdsc"
+      }
+    ]
+  },
+  "ArteryTek.AT32M412_416_DFP": {
+    "vendor": "ArteryTek",
+    "version": "2.0.7",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "ArteryTek.AT32M412_416_DFP.pdsc",
+        "sha256": "e318ce2e49c104491494b1e56201e9c4cf390e9cd2fd46b0e9277dde3b6d8e74",
+        "url": "https://raw.githubusercontent.com/ArteryTek/Open-CMSIS-Pack/b7fafe9d2b195d2e56656a102638d1c2d483ed41/ArteryTek.AT32M412_416_DFP.pdsc"
+      }
+    ]
+  },
+  "ArteryTek.AT32WB415_DFP": {
+    "vendor": "ArteryTek",
+    "version": "2.1.5",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "ArteryTek.AT32WB415_DFP.pdsc",
+        "sha256": "92e2eb5b4c166c795037decdea310a807d0c67f26ce327c66ec286bd6b58bd56",
+        "url": "https://raw.githubusercontent.com/ArteryTek/Open-CMSIS-Pack/b7fafe9d2b195d2e56656a102638d1c2d483ed41/ArteryTek.AT32WB415_DFP.pdsc"
+      }
+    ]
+  },
+  "Geehy.APM32E030_DFP": {
+    "vendor": "Geehy",
+    "version": "1.0.5",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Geehy.APM32E030_DFP.pdsc",
+        "sha256": "a2823fe9c96a427a79be0fd7159841311db987aca750a96f0550ad7dcd7f2c26",
+        "url": "https://global.geehy.com/uploads/tool/Geehy.APM32E030_DFP.pdsc"
+      }
+    ]
+  },
+  "Geehy.APM32E1xx_DFP": {
+    "vendor": "Geehy",
+    "version": "1.0.5",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Geehy.APM32E1xx_DFP.pdsc",
+        "sha256": "14ac0f8c10dbd0461fa13233ca48d61d681b4082f0fda4f4893ea231c01eb071",
+        "url": "https://global.geehy.com/uploads/tool/Geehy.APM32E1xx_DFP.pdsc"
+      }
+    ]
+  },
+  "Geehy.APM32F035_DFP": {
+    "vendor": "Geehy",
+    "version": "1.0.4",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Geehy.APM32F035_DFP.pdsc",
+        "sha256": "5a753b0357016d0c9362513bf257212e4ef6e8cbbbd897a4fdf9e5ee898fa4bd",
+        "url": "https://global.geehy.com/uploads/tool/Geehy.APM32F035_DFP.pdsc"
+      }
+    ]
+  },
   "Geehy.APM32F0xx_DFP": {
     "vendor": "Geehy",
     "version": "1.1.5",
@@ -225,6 +477,18 @@
       }
     ]
   },
+  "Geehy.APM32F445_446_DFP": {
+    "vendor": "Geehy",
+    "version": "1.0.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Geehy.APM32F445_446_DFP.pdsc",
+        "sha256": "31dcaa12b48d641843765c9153a39c57b5d9a466089bc7d057709ce0e02bd21c",
+        "url": "https://global.geehy.com/uploads/tool/Geehy.APM32F445_446_DFP.pdsc"
+      }
+    ]
+  },
   "Geehy.APM32F4xx_DFP": {
     "vendor": "Geehy",
     "version": "1.0.12",
@@ -234,6 +498,102 @@
         "file": "Geehy.APM32F4xx_DFP.pdsc",
         "url": "https://global.geehy.com/uploads/tool/Geehy.APM32F4xx_DFP.pdsc",
         "sha256": "753034a148756bab2ee05a738f994aaff91785d82354390b1c5c4c9873b3053a"
+      }
+    ]
+  },
+  "Geehy.APM32M35XX_DFP": {
+    "vendor": "Geehy",
+    "version": "1.0.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Geehy.APM32M35XX_DFP.pdsc",
+        "sha256": "6c660be691371951b4e1300e877ef7cfd52e03093ab644b8a84542f93a95e000",
+        "url": "https://global.geehy.com/uploads/tool/Geehy.APM32M35XX_DFP.pdsc"
+      }
+    ]
+  },
+  "Geehy.APM32S1xx_DFP": {
+    "vendor": "Geehy",
+    "version": "1.0.2",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Geehy.APM32S1xx_DFP.pdsc",
+        "sha256": "327ff61249a2b560d676764ec31f22745f147577e0cbba6773dffffaad2e6a36",
+        "url": "https://global.geehy.com/uploads/tool/Geehy.APM32S1xx_DFP.pdsc"
+      }
+    ]
+  },
+  "Geehy.G32F002_DFP": {
+    "vendor": "Geehy",
+    "version": "1.0.2",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Geehy.G32F002_DFP.pdsc",
+        "sha256": "9eff6ffd6bce45fa9ead67649ee8e0e2d116df1747717b18711d46d8ac0df29d",
+        "url": "https://global.geehy.com/uploads/tool/Geehy.G32F002_DFP.pdsc"
+      }
+    ]
+  },
+  "Geehy.G32F031_DFP": {
+    "vendor": "Geehy",
+    "version": "1.0.4",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Geehy.G32F031_DFP.pdsc",
+        "sha256": "ff5d7dea521c2112f1d260152e6e8fad58a2822276328d1520e1fcf8d55acd44",
+        "url": "https://global.geehy.com/uploads/tool/Geehy.G32F031_DFP.pdsc"
+      }
+    ]
+  },
+  "Geehy.G32F037_DFP": {
+    "vendor": "Geehy",
+    "version": "1.0.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Geehy.G32F037_DFP.pdsc",
+        "sha256": "7fc8890c62d792758a79c68c7e25393cc47862a9c0138fdbd0f16d2f070bd8a0",
+        "url": "https://global.geehy.com/uploads/tool/Geehy.G32F037_DFP.pdsc"
+      }
+    ]
+  },
+  "Geehy.G32F401_DFP": {
+    "vendor": "Geehy",
+    "version": "1.0.2",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Geehy.G32F401_DFP.pdsc",
+        "sha256": "7445a504bff8bcfa66f14c8c1cd980b34fb2d68e0c2f06398be037011ce0f9fe",
+        "url": "https://global.geehy.com/uploads/tool/Geehy.G32F401_DFP.pdsc"
+      }
+    ]
+  },
+  "Geehy.G32F462_463_464_DFP": {
+    "vendor": "Geehy",
+    "version": "1.0.7",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Geehy.G32F462_463_464_DFP.pdsc",
+        "sha256": "9332eefee6a1c3ccea1a50ed8c2752e52678c5cfc8b746d3ea2ee32b4071fd4a",
+        "url": "https://global.geehy.com/uploads/tool/Geehy.G32F462_463_464_DFP.pdsc"
+      }
+    ]
+  },
+  "GigaDevice.GD32C10x_DFP": {
+    "vendor": "GigaDevice",
+    "version": "1.0.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "GigaDevice.GD32C10x_DFP.pdsc",
+        "sha256": "fa4fdc8fc8cc75dd1bd011ad13d38a91c8993c3ea65245d892ea91fd7fd6e926",
+        "url": "https://gd32mcu.com/data/documents/pack/GigaDevice.GD32C10x_DFP.pdsc"
       }
     ]
   },
@@ -367,6 +727,30 @@
       }
     ]
   },
+  "GigaDevice.GD32L23x_DFP": {
+    "vendor": "GigaDevice",
+    "version": "1.0.3",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "GigaDevice.GD32L23x_DFP.pdsc",
+        "sha256": "24a6d5cc44da3c687865c518430e870a20174be47ef015feaf1346be23e03926",
+        "url": "https://gd32mcu.com/data/documents/pack/GigaDevice.GD32L23x_DFP.pdsc"
+      }
+    ]
+  },
+  "GigaDevice.GD32W51x_DFP": {
+    "vendor": "GigaDevice",
+    "version": "1.0.3",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "GigaDevice.GD32W51x_DFP.pdsc",
+        "sha256": "7c81df061bdd7d6ba0d58d3b4a2e2c5b7ecd251a9e12c6180b7552cb5d61644c",
+        "url": "https://gd32mcu.com/data/documents/pack/GigaDevice.GD32W51x_DFP.pdsc"
+      }
+    ]
+  },
   "HDSC.HC32F003": {
     "vendor": "HDSC",
     "version": "1.0.1",
@@ -403,6 +787,114 @@
       }
     ]
   },
+  "HDSC.HC32F072": {
+    "vendor": "HDSC",
+    "version": "1.1.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "HDSC.HC32F072.pdsc",
+        "sha256": "d449252f47e83f709e7e7fa83cca1f81f23dbe631e293784f5c55d8ac56ffce1",
+        "url": "https://raw.githubusercontent.com/hdscmcu/pack/master/HDSC.HC32F072.pdsc"
+      }
+    ]
+  },
+  "HDSC.HC32F115": {
+    "vendor": "HDSC",
+    "version": "1.0.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "HDSC.HC32F115.pdsc",
+        "sha256": "e11db14f0494f94f4601943d38f90117201b4ed39bac0f87cbc3dab4b0b7bb01",
+        "url": "https://raw.githubusercontent.com/hdscmcu/pack/master/HDSC.HC32F115.pdsc"
+      }
+    ]
+  },
+  "HDSC.HC32F120": {
+    "vendor": "HDSC",
+    "version": "1.0.8",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "HDSC.HC32F120.pdsc",
+        "sha256": "940aa397349e1d336ee80bba3281f1fa1d27424a67793ed30b2d9ef8b56c9347",
+        "url": "https://raw.githubusercontent.com/hdscmcu/pack/master/HDSC.HC32F120.pdsc"
+      }
+    ]
+  },
+  "HDSC.HC32F17X": {
+    "vendor": "HDSC",
+    "version": "1.0.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "HDSC.HC32F17X.pdsc",
+        "sha256": "614513d3aec58d4337e4f1d25d649c986bd26f9381dc556fc0eb0e54e14fe84e",
+        "url": "https://raw.githubusercontent.com/hdscmcu/pack/master/HDSC.HC32F17X.pdsc"
+      }
+    ]
+  },
+  "HDSC.HC32F19X": {
+    "vendor": "HDSC",
+    "version": "1.0.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "HDSC.HC32F19X.pdsc",
+        "sha256": "3d1e437209f384309695f06af0aba4b273572dc6862e40c5045718f7b07ae4e4",
+        "url": "https://raw.githubusercontent.com/hdscmcu/pack/master/HDSC.HC32F19X.pdsc"
+      }
+    ]
+  },
+  "HDSC.HC32F334": {
+    "vendor": "HDSC",
+    "version": "1.0.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "HDSC.HC32F334.pdsc",
+        "sha256": "5446be39beb21c6520dc19642aa5f2f12b89be9cf9ff5db06b5dba9a836e1069",
+        "url": "https://raw.githubusercontent.com/hdscmcu/pack/master/HDSC.HC32F334.pdsc"
+      }
+    ]
+  },
+  "HDSC.HC32F448": {
+    "vendor": "HDSC",
+    "version": "1.0.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "HDSC.HC32F448.pdsc",
+        "sha256": "1b00614ba9d62315cff48d3fda60b9ca90fcbd939a3bae3f27d26a95431d3298",
+        "url": "https://raw.githubusercontent.com/hdscmcu/pack/master/HDSC.HC32F448.pdsc"
+      }
+    ]
+  },
+  "HDSC.HC32F451": {
+    "vendor": "HDSC",
+    "version": "1.0.2",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "HDSC.HC32F451.pdsc",
+        "sha256": "40fdf696ebaf21a71b3b108fe0b1cec763b95e57c083bafa52616c63b236a172",
+        "url": "https://raw.githubusercontent.com/hdscmcu/pack/master/HDSC.HC32F451.pdsc"
+      }
+    ]
+  },
+  "HDSC.HC32F452": {
+    "vendor": "HDSC",
+    "version": "1.0.2",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "HDSC.HC32F452.pdsc",
+        "sha256": "5650f66f67f2565bc5678d28cd052c1ca8c649fbe31365eff21782d74958cdce",
+        "url": "https://raw.githubusercontent.com/hdscmcu/pack/master/HDSC.HC32F452.pdsc"
+      }
+    ]
+  },
   "HDSC.HC32F460": {
     "vendor": "HDSC",
     "version": "1.0.11",
@@ -415,6 +907,18 @@
       }
     ]
   },
+  "HDSC.HC32F472": {
+    "vendor": "HDSC",
+    "version": "1.1.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "HDSC.HC32F472.pdsc",
+        "sha256": "f61c33eb7a0921ce3522f8ffb952a38ecfc089b3eca661fb9627ec68cb97a2bc",
+        "url": "https://raw.githubusercontent.com/hdscmcu/pack/master/HDSC.HC32F472.pdsc"
+      }
+    ]
+  },
   "HDSC.HC32F4A0": {
     "vendor": "HDSC",
     "version": "1.0.8",
@@ -424,6 +928,42 @@
         "file": "HDSC.HC32F4A0.pdsc",
         "url": "https://raw.githubusercontent.com/hdscmcu/pack/master/HDSC.HC32F4A0.pdsc",
         "sha256": "d04393f1b92216e331d41bb8d7dd507907042a7de6c735e2192bfa5a8fdb2e18"
+      }
+    ]
+  },
+  "HDSC.HC32F_M14": {
+    "vendor": "HDSC",
+    "version": "1.0.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "HDSC.HC32F_M14.pdsc",
+        "sha256": "c5b299b0aebdb7af1e7d176972688146abc5df7a40fe06da22a1fa28226c0033",
+        "url": "https://raw.githubusercontent.com/hdscmcu/pack/master/HDSC.HC32F_M14.pdsc"
+      }
+    ]
+  },
+  "HDSC.HC32L07X": {
+    "vendor": "HDSC",
+    "version": "1.1.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "HDSC.HC32L07X.pdsc",
+        "sha256": "6655094b71fa64026c3a205f350ab96a55b46ec451b9e7cb5b15b35e35628b20",
+        "url": "https://raw.githubusercontent.com/hdscmcu/pack/master/HDSC.HC32L07X.pdsc"
+      }
+    ]
+  },
+  "HDSC.HC32L110": {
+    "vendor": "HDSC",
+    "version": "1.0.3",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "HDSC.HC32L110.pdsc",
+        "sha256": "985badae13c4017882b9a006652462b053a58dd37b4d48c8951be0008c87af48",
+        "url": "https://raw.githubusercontent.com/hdscmcu/pack/master/HDSC.HC32L110.pdsc"
       }
     ]
   },
@@ -451,6 +991,102 @@
       }
     ]
   },
+  "HDSC.HC32L15": {
+    "vendor": "HDSC",
+    "version": "1.0.4",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "HDSC.HC32L15.pdsc",
+        "sha256": "a4cb1c39c5e7510895676e427bf59bde2075ce4662631d4f24e37eb8c3869ba8",
+        "url": "https://raw.githubusercontent.com/hdscmcu/pack/master/HDSC.HC32L15.pdsc"
+      }
+    ]
+  },
+  "HDSC.HC32L17X": {
+    "vendor": "HDSC",
+    "version": "1.0.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "HDSC.HC32L17X.pdsc",
+        "sha256": "5655e20e3997e5eef8efc2986ad6e9d7ffd386b13806a0ba7a68cb26fed693c5",
+        "url": "https://raw.githubusercontent.com/hdscmcu/pack/master/HDSC.HC32L17X.pdsc"
+      }
+    ]
+  },
+  "HDSC.HC32L19X": {
+    "vendor": "HDSC",
+    "version": "1.0.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "HDSC.HC32L19X.pdsc",
+        "sha256": "27398524bc9f1e4572f4226a2b300ca374827487ffeadf9fc872eba467414fe3",
+        "url": "https://raw.githubusercontent.com/hdscmcu/pack/master/HDSC.HC32L19X.pdsc"
+      }
+    ]
+  },
+  "HDSC.HC32M120": {
+    "vendor": "HDSC",
+    "version": "1.0.10",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "HDSC.HC32M120.pdsc",
+        "sha256": "5952d993586cff0468e6f8f2051a3c54608f7a768d496c9d4119c816295291e6",
+        "url": "https://raw.githubusercontent.com/hdscmcu/pack/master/HDSC.HC32M120.pdsc"
+      }
+    ]
+  },
+  "Holtek.HT32F490x1_DFP": {
+    "vendor": "Holtek",
+    "version": "1.0.3",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Holtek.HT32F490x1_DFP.pdsc",
+        "sha256": "3cf8c7b7bd0845860b93c300d0c311cda3b631d21f4ebfca5b43ea830cf5bc6a",
+        "url": "https://www.holtek.com.tw/pack/Holtek.HT32F490x1_DFP.pdsc"
+      }
+    ]
+  },
+  "Holtek.HT32F491x3_DFP": {
+    "vendor": "Holtek",
+    "version": "1.0.6",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Holtek.HT32F491x3_DFP.pdsc",
+        "sha256": "6e439697b8e152c1efa6be055601562770f8bc0f182294c500cec6106d5c4e42",
+        "url": "https://www.holtek.com.tw/pack/Holtek.HT32F491x3_DFP.pdsc"
+      }
+    ]
+  },
+  "Holtek.HT32F493x5_DFP": {
+    "vendor": "Holtek",
+    "version": "1.0.8",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Holtek.HT32F493x5_DFP.pdsc",
+        "sha256": "1c43ae87f4a2f84b6112f8fda4939b4adf4fb4a8af3943515b54d15aea8b5e1a",
+        "url": "https://www.holtek.com.tw/pack/Holtek.HT32F493x5_DFP.pdsc"
+      }
+    ]
+  },
+  "Holtek.HT32F675x5_DFP": {
+    "vendor": "Holtek",
+    "version": "1.0.7",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Holtek.HT32F675x5_DFP.pdsc",
+        "sha256": "0a9f3da05747d32a697af731d4227d174a27c435818c2666b8e956dc22350f32",
+        "url": "https://www.holtek.com.tw/pack/Holtek.HT32F675x5_DFP.pdsc"
+      }
+    ]
+  },
   "Holtek.HT32_DFP": {
     "vendor": "Holtek",
     "version": "1.0.82",
@@ -475,6 +1111,42 @@
       }
     ]
   },
+  "Infineon.CAT2_DFP": {
+    "vendor": "Infineon",
+    "version": "1.7.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Infineon.CAT2_DFP.pdsc",
+        "sha256": "f31720fa594fbfd1a1d888abe96a23f864c0d6cee95d4c6e3f405d56ae4646cf",
+        "url": "https://itools.infineon.com/cmsis_packs/CAT2_DFP/Infineon.CAT2_DFP.pdsc"
+      }
+    ]
+  },
+  "Infineon.IMC300A_DFP": {
+    "vendor": "Infineon",
+    "version": "2.0.6",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Infineon.IMC300A_DFP.pdsc",
+        "sha256": "c0ea28bba0f4eddb702231f621c2d0a84ad8456befa57bcde23d8b3991e22618",
+        "url": "https://itools.infineon.com/cmsis_packs/IMC300A/Infineon.IMC300A_DFP.pdsc"
+      }
+    ]
+  },
+  "Infineon.IMM100A_DFP": {
+    "vendor": "Infineon",
+    "version": "1.0.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Infineon.IMM100A_DFP.pdsc",
+        "sha256": "410bdbcf8fa72084fc4815aa7e90cddd18e76b3afa4fc74cb9c58682d1640e59",
+        "url": "https://itools.infineon.com/cmsis_packs/IMM100A/Infineon.IMM100A_DFP.pdsc"
+      }
+    ]
+  },
   "Infineon.PSoC6_DFP": {
     "vendor": "Infineon",
     "version": "1.4.1",
@@ -484,6 +1156,54 @@
         "file": "Infineon.PSoC6_DFP.pdsc",
         "url": "https://raw.githubusercontent.com/Infineon/cmsis-packs/master/PSoC6_DFP/Infineon.PSoC6_DFP.pdsc",
         "sha256": "69bf7d3d3e51d7236d472113dfc858ee6fa2781541e028a145fdc423ee1f8935"
+      }
+    ]
+  },
+  "Infineon.TLE984x_DFP": {
+    "vendor": "Infineon",
+    "version": "1.3.4",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Infineon.TLE984x_DFP.pdsc",
+        "sha256": "f0fab0cb225c5f9f341928141d7cce699b36c0603ab56283ccd720f12c7f7fea",
+        "url": "https://itools.infineon.com/cmsis_packs/TLE984x/Infineon.TLE984x_DFP.pdsc"
+      }
+    ]
+  },
+  "Infineon.TLE985x_DFP": {
+    "vendor": "Infineon",
+    "version": "1.2.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Infineon.TLE985x_DFP.pdsc",
+        "sha256": "0474f5dd23014ae9c0a556dc2a55e2e2d590fea8a0a98c7700c03f551ba67176",
+        "url": "https://itools.infineon.com/cmsis_packs/TLE985x/Infineon.TLE985x_DFP.pdsc"
+      }
+    ]
+  },
+  "Infineon.TLE986x_DFP": {
+    "vendor": "Infineon",
+    "version": "1.5.2",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Infineon.TLE986x_DFP.pdsc",
+        "sha256": "7b7d97274cec07ebeccdca7bcd492ce253eabe247334e0155e89720b7a7cf5cd",
+        "url": "https://itools.infineon.com/cmsis_packs/TLE986x/Infineon.TLE986x_DFP.pdsc"
+      }
+    ]
+  },
+  "Infineon.TLE987x_DFP": {
+    "vendor": "Infineon",
+    "version": "1.7.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Infineon.TLE987x_DFP.pdsc",
+        "sha256": "3dfa4fc40ea9a0a39e69c65407f1ed679cb3618c29a6e9174073c58d8f98133a",
+        "url": "https://itools.infineon.com/cmsis_packs/TLE987x/Infineon.TLE987x_DFP.pdsc"
       }
     ]
   },
@@ -523,6 +1243,42 @@
       }
     ]
   },
+  "Keil.LPC1200_DFP": {
+    "vendor": "NXP",
+    "version": "1.0.2",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Keil.LPC1200_DFP.pdsc",
+        "sha256": "21ee09801c117bd382193b210fde0eac95467c39d19e724d823a8bbdbe7398b2",
+        "url": "https://www.keil.com/pack/Keil.LPC1200_DFP.pdsc"
+      }
+    ]
+  },
+  "Keil.LPC1300_DFP": {
+    "vendor": "NXP",
+    "version": "1.1.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Keil.LPC1300_DFP.pdsc",
+        "sha256": "ceaee6def74c22ff2b027b49e921ffe8977759daadd9cae47decfbf512f598ca",
+        "url": "https://www.keil.com/pack/Keil.LPC1300_DFP.pdsc"
+      }
+    ]
+  },
+  "Keil.LPC1500_DFP": {
+    "vendor": "NXP",
+    "version": "1.2.2",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Keil.LPC1500_DFP.pdsc",
+        "sha256": "8471b36014a0ee8f43d1d1216bb96621dc551c39e163b7cc0f9d0b335fd02afa",
+        "url": "https://www.keil.com/pack/Keil.LPC1500_DFP.pdsc"
+      }
+    ]
+  },
   "Keil.LPC1700_DFP": {
     "vendor": "NXP",
     "version": "2.7.2",
@@ -532,6 +1288,66 @@
         "file": "Keil.LPC1700_DFP.pdsc",
         "url": "https://www.keil.com/pack/Keil.LPC1700_DFP.pdsc",
         "sha256": "095145b4ef101b00253bc7635953fff7c41f707e164a00f2151255280da61091"
+      }
+    ]
+  },
+  "Keil.LPC4000_DFP": {
+    "vendor": "NXP",
+    "version": "2.2.2",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Keil.LPC4000_DFP.pdsc",
+        "sha256": "0cc10bc8a1e3a98d3bbb3511f7d60934840f54216da4267227b2e0c9fc30ec6e",
+        "url": "https://www.keil.com/pack/Keil.LPC4000_DFP.pdsc"
+      }
+    ]
+  },
+  "Keil.LPC800_DFP": {
+    "vendor": "NXP",
+    "version": "1.10.2",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Keil.LPC800_DFP.pdsc",
+        "sha256": "b5c8a113d1bd88387e21643c05de18ac7413a88be2a9859ac258a9cec02e53d1",
+        "url": "https://www.keil.com/pack/Keil.LPC800_DFP.pdsc"
+      }
+    ]
+  },
+  "Keil.SAM-E_DFP": {
+    "vendor": "Microchip",
+    "version": "2.1.4",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Keil.SAM-E_DFP.pdsc",
+        "sha256": "6a3c5984116601c80e4cfef79aff9beb4d8a997254d34e288660ca4be439d6c7",
+        "url": "https://www.keil.com/pack/Keil.SAM-E_DFP.pdsc"
+      }
+    ]
+  },
+  "Keil.SAM-S_DFP": {
+    "vendor": "Microchip",
+    "version": "2.1.5",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Keil.SAM-S_DFP.pdsc",
+        "sha256": "787da4b9410c9c171bc9eaa178be750d4d1adfb41dbe7eff582d3cd1d2fdd33f",
+        "url": "https://www.keil.com/pack/Keil.SAM-S_DFP.pdsc"
+      }
+    ]
+  },
+  "Keil.SAM-V_DFP": {
+    "vendor": "Microchip",
+    "version": "2.4.3",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Keil.SAM-V_DFP.pdsc",
+        "sha256": "bc7800122c93d0eefe2998cc21e5f1d52bc92483abc5f3ea051f33b3b1ab03be",
+        "url": "https://www.keil.com/pack/Keil.SAM-V_DFP.pdsc"
       }
     ]
   },
@@ -655,6 +1471,18 @@
       }
     ]
   },
+  "Keil.STM32H7RSxx_DFP": {
+    "vendor": "STMicroelectronics",
+    "version": "1.1.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Keil.STM32H7RSxx_DFP.pdsc",
+        "sha256": "6ba2d30ddc5f1c89d7dd38d23117cd46d711ccf886d0776133a4a3074efaa56e",
+        "url": "https://www.keil.com/pack/Keil.STM32H7RSxx_DFP.pdsc"
+      }
+    ]
+  },
   "Keil.STM32H7xx_DFP": {
     "vendor": "STMicroelectronics",
     "version": "4.1.3",
@@ -703,6 +1531,42 @@
       }
     ]
   },
+  "Keil.STM32L5xx_DFP": {
+    "vendor": "STMicroelectronics",
+    "version": "2.1.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Keil.STM32L5xx_DFP.pdsc",
+        "sha256": "5e4a1bf58237906b983940abadee948c4eebd86844d10644b96adca5d1cb3d58",
+        "url": "https://www.keil.com/pack/Keil.STM32L5xx_DFP.pdsc"
+      }
+    ]
+  },
+  "Keil.STM32U0xx_DFP": {
+    "vendor": "STMicroelectronics",
+    "version": "2.2.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Keil.STM32U0xx_DFP.pdsc",
+        "sha256": "d5bbc0de68f290c8e08ea4eee8c53cb3aaf2ea8273b16cb0235380b73adbb5e7",
+        "url": "https://www.keil.com/pack/Keil.STM32U0xx_DFP.pdsc"
+      }
+    ]
+  },
+  "Keil.STM32U3xx_DFP": {
+    "vendor": "STMicroelectronics",
+    "version": "1.3.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Keil.STM32U3xx_DFP.pdsc",
+        "sha256": "bf94e2a7fc835c6fe4b93317acce3797796139b48e271c76f5604fa20f4cdb2b",
+        "url": "https://www.keil.com/pack/Keil.STM32U3xx_DFP.pdsc"
+      }
+    ]
+  },
   "Keil.STM32U5xx_DFP": {
     "vendor": "STMicroelectronics",
     "version": "3.2.0",
@@ -715,6 +1579,30 @@
       }
     ]
   },
+  "Keil.STM32WB0x_DFP": {
+    "vendor": "STMicroelectronics",
+    "version": "1.0.2",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Keil.STM32WB0x_DFP.pdsc",
+        "sha256": "1dedd44dae52c3fbacc2fa9c0243872c264b4926f518fcb3592eab93d90a6baf",
+        "url": "https://www.keil.com/pack/Keil.STM32WB0x_DFP.pdsc"
+      }
+    ]
+  },
+  "Keil.STM32WBAxx_DFP": {
+    "vendor": "STMicroelectronics",
+    "version": "2.2.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Keil.STM32WBAxx_DFP.pdsc",
+        "sha256": "944bdaacae5161bcfd15069c57ea48d86717e3169d71aa6835c4be3ee4779b78",
+        "url": "https://www.keil.com/pack/Keil.STM32WBAxx_DFP.pdsc"
+      }
+    ]
+  },
   "Keil.STM32WBxx_DFP": {
     "vendor": "STMicroelectronics",
     "version": "2.0.1",
@@ -724,6 +1612,30 @@
         "file": "Keil.STM32WBxx_DFP.pdsc",
         "url": "https://www.keil.com/pack/Keil.STM32WBxx_DFP.pdsc",
         "sha256": "8df5e6670fb4c62403accb7d5f49ea3fb25c402dd628f21069fccaa18312b472"
+      }
+    ]
+  },
+  "Keil.STM32WL3x_DFP": {
+    "vendor": "STMicroelectronics",
+    "version": "1.2.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Keil.STM32WL3x_DFP.pdsc",
+        "sha256": "f54c74d1834f0f0045dd976d48ccc94e397a26e24564c91ac469a2bbecb61167",
+        "url": "https://www.keil.com/pack/Keil.STM32WL3x_DFP.pdsc"
+      }
+    ]
+  },
+  "Keil.STM32WL4x_DFP": {
+    "vendor": "STMicroelectronics",
+    "version": "1.0.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Keil.STM32WL4x_DFP.pdsc",
+        "sha256": "b84c58a5eb83b95a99df4338ccec0c430b18463c6e385bef6207769b9fbbaf61",
+        "url": "https://www.keil.com/pack/Keil.STM32WL4x_DFP.pdsc"
       }
     ]
   },
@@ -871,6 +1783,18 @@
       }
     ]
   },
+  "Microchip.SAMDA1_DFP": {
+    "vendor": "Microchip",
+    "version": "2.9.208",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Microchip.SAMDA1_DFP.pdsc",
+        "sha256": "e33be0d939ab3c1f9538653eff1300213407ec25aac9f9683cc101e989413f95",
+        "url": "https://packs.download.microchip.com/Microchip.SAMDA1_DFP.pdsc"
+      }
+    ]
+  },
   "Microchip.SAME51_DFP": {
     "vendor": "Microchip",
     "version": "3.10.289",
@@ -919,6 +1843,138 @@
       }
     ]
   },
+  "Microchip.SAMG_DFP": {
+    "vendor": "Microchip",
+    "version": "3.10.223",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Microchip.SAMG_DFP.pdsc",
+        "sha256": "98af476d12d595af54a079b0f0bf63384c7f26a8da9736c7e4a9cf2c4cb5d0ff",
+        "url": "https://packs.download.microchip.com/Microchip.SAMG_DFP.pdsc"
+      }
+    ]
+  },
+  "Microchip.SAMHA0_DFP": {
+    "vendor": "Microchip",
+    "version": "2.5.187",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Microchip.SAMHA0_DFP.pdsc",
+        "sha256": "b2819ec4d2919f65d44953aa6ca3c80580c2527a9e0a85f9e857f23cc5681a1f",
+        "url": "https://packs.download.microchip.com/Microchip.SAMHA0_DFP.pdsc"
+      }
+    ]
+  },
+  "Microchip.SAMHA1_DFP": {
+    "vendor": "Microchip",
+    "version": "2.6.203",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Microchip.SAMHA1_DFP.pdsc",
+        "sha256": "6bda660e5799bf05573ed1a46eacb1fc98ca438938a6557ecb3b7219eff5c33d",
+        "url": "https://packs.download.microchip.com/Microchip.SAMHA1_DFP.pdsc"
+      }
+    ]
+  },
+  "Microchip.SAML10_DFP": {
+    "vendor": "Microchip",
+    "version": "3.12.277",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Microchip.SAML10_DFP.pdsc",
+        "sha256": "0056fbb0d572ff8c4118e4516a77b7b36bd9780cec3019b35c47518c5baae03c",
+        "url": "https://packs.download.microchip.com/Microchip.SAML10_DFP.pdsc"
+      }
+    ]
+  },
+  "Microchip.SAML11_DFP": {
+    "vendor": "Microchip",
+    "version": "4.7.363",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Microchip.SAML11_DFP.pdsc",
+        "sha256": "d42323097f0786ea0b5da52c161976175d892aa94ea6390f306e5f64ebe588cf",
+        "url": "https://packs.download.microchip.com/Microchip.SAML11_DFP.pdsc"
+      }
+    ]
+  },
+  "Microchip.SAML21_DFP": {
+    "vendor": "Microchip",
+    "version": "3.8.229",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Microchip.SAML21_DFP.pdsc",
+        "sha256": "a6d387d0eec68a736c883895bec7ee6f78ccbd7839f5c7fd1c78dd5cc6f24ac4",
+        "url": "https://packs.download.microchip.com/Microchip.SAML21_DFP.pdsc"
+      }
+    ]
+  },
+  "Microchip.SAML22_DFP": {
+    "vendor": "Microchip",
+    "version": "3.9.215",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Microchip.SAML22_DFP.pdsc",
+        "sha256": "06535b2e24432ac980700752aa7f9f47bc2539fd150864e151cd4ab22c92ec31",
+        "url": "https://packs.download.microchip.com/Microchip.SAML22_DFP.pdsc"
+      }
+    ]
+  },
+  "Microchip.SAMR21_DFP": {
+    "vendor": "Microchip",
+    "version": "2.2.179",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Microchip.SAMR21_DFP.pdsc",
+        "sha256": "229fe6149d974d7010b61ed70934cb5688f7651152cbc4348df138077a73df43",
+        "url": "https://packs.download.microchip.com/Microchip.SAMR21_DFP.pdsc"
+      }
+    ]
+  },
+  "Microchip.SAMR30_DFP": {
+    "vendor": "Microchip",
+    "version": "2.1.201",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Microchip.SAMR30_DFP.pdsc",
+        "sha256": "9b89bdfcdf623e6187e7b25f4ae1062152111f504deb67b3fce89dfa53e8d8cc",
+        "url": "https://packs.download.microchip.com/Microchip.SAMR30_DFP.pdsc"
+      }
+    ]
+  },
+  "Microchip.SAMR34_DFP": {
+    "vendor": "Microchip",
+    "version": "2.2.187",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Microchip.SAMR34_DFP.pdsc",
+        "sha256": "aee05e94b83f68693dc167f2a2f59378992c476b61bc58b78ac608d4058d157b",
+        "url": "https://packs.download.microchip.com/Microchip.SAMR34_DFP.pdsc"
+      }
+    ]
+  },
+  "Microchip.SAMS70_DFP": {
+    "vendor": "Microchip",
+    "version": "4.13.247",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Microchip.SAMS70_DFP.pdsc",
+        "sha256": "f1153575e864b144181dcd786501df0aacc9fc8a4d6ec6fca77f89ef7ec31e4d",
+        "url": "https://packs.download.microchip.com/Microchip.SAMS70_DFP.pdsc"
+      }
+    ]
+  },
   "Microchip.SAMV70_DFP": {
     "vendor": "Microchip",
     "version": "4.12.233",
@@ -943,6 +1999,18 @@
       }
     ]
   },
+  "MindMotion.MM32F0010_DFP": {
+    "vendor": "MindMotion",
+    "version": "1.0.6",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "MindMotion.MM32F0010_DFP.pdsc",
+        "sha256": "fd298a711c018d247f789ad044d191490c8b225b048ac0b47e521aea1d6b7f56",
+        "url": "https://www.mindmotion.com.cn/Download/MDK_KEIL/MindMotion.MM32F0010_DFP.pdsc"
+      }
+    ]
+  },
   "MindMotion.MM32F003_DFP": {
     "vendor": "MindMotion",
     "version": "1.0.5",
@@ -955,6 +2023,42 @@
       }
     ]
   },
+  "MindMotion.MM32F0130_DFP": {
+    "vendor": "MindMotion",
+    "version": "1.0.3",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "MindMotion.MM32F0130_DFP.pdsc",
+        "sha256": "59b017191eaa04e55f342f7e4c2aa8b68df8b575c301ab1f5e90db545656eac5",
+        "url": "https://www.mindmotion.com.cn/Download/MDK_KEIL/MindMotion.MM32F0130_DFP.pdsc"
+      }
+    ]
+  },
+  "MindMotion.MM32F0140_DFP": {
+    "vendor": "MindMotion",
+    "version": "0.0.6",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "MindMotion.MM32F0140_DFP.pdsc",
+        "sha256": "e0f454b11da7e86ed79d0efdbb8252bace42226a224ef468d3de5977664067fe",
+        "url": "https://www.mindmotion.com.cn/Download/MDK_KEIL/MindMotion.MM32F0140_DFP.pdsc"
+      }
+    ]
+  },
+  "MindMotion.MM32F0270_DFP": {
+    "vendor": "MindMotion",
+    "version": "0.1.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "MindMotion.MM32F0270_DFP.pdsc",
+        "sha256": "b26e4cc89d915090ceba01528f3d6d3a28a441d76d2d70d0f23077b554966599",
+        "url": "https://www.mindmotion.com.cn/Download/MDK_KEIL/MindMotion.MM32F0270_DFP.pdsc"
+      }
+    ]
+  },
   "MindMotion.MM32F031_DFP": {
     "vendor": "MindMotion",
     "version": "1.4.3",
@@ -964,6 +2068,18 @@
         "file": "MindMotion.MM32F031_DFP.pdsc",
         "url": "https://www.mindmotion.com.cn/Download/MDK_KEIL/MindMotion.MM32F031_DFP.pdsc",
         "sha256": "33287106611c18b1ff616ed64a8194948d7d5dfd496c15e51f4688c20111ca59"
+      }
+    ]
+  },
+  "MindMotion.MM32F032_DFP": {
+    "vendor": "MindMotion",
+    "version": "1.0.4",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "MindMotion.MM32F032_DFP.pdsc",
+        "sha256": "ea19f0052cf68e566f9ebc824513dabc950719f6ca128b2748aa291b0e797fe4",
+        "url": "https://www.mindmotion.com.cn/Download/MDK_KEIL/MindMotion.MM32F032_DFP.pdsc"
       }
     ]
   },
@@ -1015,6 +2131,30 @@
       }
     ]
   },
+  "MindMotion.MM32L3xx_DFP": {
+    "vendor": "MindMotion",
+    "version": "1.0.8",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "MindMotion.MM32L3xx_DFP.pdsc",
+        "sha256": "6c4196b1d1aa77932cda01bef8a917fa05d4375ada6b8930836a0123ac085799",
+        "url": "https://www.mindmotion.com.cn/Download/MDK_KEIL/MindMotion.MM32L3xx_DFP.pdsc"
+      }
+    ]
+  },
+  "MindMotion.MM32P0xx_DFP": {
+    "vendor": "MindMotion",
+    "version": "1.0.9",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "MindMotion.MM32P0xx_DFP.pdsc",
+        "sha256": "e721d72c2e639b1567bbd9b8e7757ac05b3e50ae9d51d70725191068f0729bf7",
+        "url": "https://www.mindmotion.com.cn/Download/MDK_KEIL/MindMotion.MM32P0xx_DFP.pdsc"
+      }
+    ]
+  },
   "MindMotion.MM32SPIN0280_DFP": {
     "vendor": "MindMotion",
     "version": "0.0.1",
@@ -1051,6 +2191,54 @@
       }
     ]
   },
+  "MindMotion.MM32W0130_DFP": {
+    "vendor": "MindMotion",
+    "version": "1.0.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "MindMotion.MM32W0130_DFP.pdsc",
+        "sha256": "6b5e641a5f05c88f000b1b744e5f4af0b0206e2f6c5e76cb0aa4a236dd1f2b77",
+        "url": "https://www.mindmotion.com.cn/Download/MDK_KEIL/MindMotion.MM32W0130_DFP.pdsc"
+      }
+    ]
+  },
+  "MindMotion.MM32W0xxB_DFP": {
+    "vendor": "MindMotion",
+    "version": "1.0.6",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "MindMotion.MM32W0xxB_DFP.pdsc",
+        "sha256": "ccb6667c11221b0390bf8124afb173f7db38320df13640a6306886b8dfe3add4",
+        "url": "https://www.mindmotion.com.cn/Download/MDK_KEIL/MindMotion.MM32W0xxB_DFP.pdsc"
+      }
+    ]
+  },
+  "MindMotion.MM32W3xxB_DFP": {
+    "vendor": "MindMotion",
+    "version": "1.0.9",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "MindMotion.MM32W3xxB_DFP.pdsc",
+        "sha256": "3e463d2503a38872c41cdfdf10045260215ff0a2aec2abc25e728c9c4f8ece17",
+        "url": "https://www.mindmotion.com.cn/Download/MDK_KEIL/MindMotion.MM32W3xxB_DFP.pdsc"
+      }
+    ]
+  },
+  "NSING.N32A455_DFP": {
+    "vendor": "Nations Technologies",
+    "version": "1.0.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NSING.N32A455_DFP.pdsc",
+        "sha256": "2e16ac03682d7816f2e6c344f9cf0727760bdc43e6e3dca1ebf03313ba460efa",
+        "url": "https://www.nsing.com.sg/public/uploads/armpacks/NSING.N32A455_DFP.pdsc"
+      }
+    ]
+  },
   "NSING.N32G003_DFP": {
     "vendor": "Nations Technologies",
     "version": "1.0.2",
@@ -1072,6 +2260,42 @@
         "file": "NSING.N32G031_DFP.pdsc",
         "url": "https://www.nsing.com.sg/public/uploads/armpacks/NSING.N32G031_DFP.pdsc",
         "sha256": "6db0acad4167e9ab50f325960eab3c4a55b360b400de0475193215e6c93efe03"
+      }
+    ]
+  },
+  "NSING.N32G032_DFP": {
+    "vendor": "Nations Technologies",
+    "version": "0.2.2",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NSING.N32G032_DFP.pdsc",
+        "sha256": "3514356417f0b148be0c1f26181cac605420586345de2b4f4606d425a8e9cbd0",
+        "url": "https://www.nsing.com.sg/public/uploads/armpacks/NSING.N32G032_DFP.pdsc"
+      }
+    ]
+  },
+  "NSING.N32G05x_DFP": {
+    "vendor": "Nations Technologies",
+    "version": "1.0.2",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NSING.N32G05x_DFP.pdsc",
+        "sha256": "7eaee881d6b7a6950ca87fe93aa07c671c01d33edb1a4fed9cd11c97dd38719c",
+        "url": "https://www.nsing.com.sg/public/uploads/armpacks/NSING.N32G05x_DFP.pdsc"
+      }
+    ]
+  },
+  "NSING.N32G401_DFP": {
+    "vendor": "Nations Technologies",
+    "version": "1.0.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NSING.N32G401_DFP.pdsc",
+        "sha256": "d3896862eb564e7d07520bcdee2546545214ffa1b3d68d12e36a7c572b5dda83",
+        "url": "https://www.nsing.com.sg/public/uploads/armpacks/NSING.N32G401_DFP.pdsc"
       }
     ]
   },
@@ -1111,6 +2335,42 @@
       }
     ]
   },
+  "NSING.N32G4FR_DFP": {
+    "vendor": "Nations Technologies",
+    "version": "1.0.6",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NSING.N32G4FR_DFP.pdsc",
+        "sha256": "6b73443453c00c99147fb8c6109dfc122819f546d4c7058b72675b5390397822",
+        "url": "https://www.nsing.com.sg/public/uploads/armpacks/NSING.N32G4FR_DFP.pdsc"
+      }
+    ]
+  },
+  "NSING.N32H47x_DFP": {
+    "vendor": "Nations Technologies",
+    "version": "1.0.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NSING.N32H47x_DFP.pdsc",
+        "sha256": "0c75cc8043c43592a14c765831dbb58b0ac38ec98c1a869f192a5d12b3a83a62",
+        "url": "https://www.nsing.com.sg/public/uploads/armpacks/NSING.N32H47x_DFP.pdsc"
+      }
+    ]
+  },
+  "NSING.N32H48x_DFP": {
+    "vendor": "Nations Technologies",
+    "version": "1.0.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NSING.N32H48x_DFP.pdsc",
+        "sha256": "181ed2f49e6fe91a6e53dad8bfb84e99b3dfe81bdfe5256a08e60c37c3e86e28",
+        "url": "https://www.nsing.com.sg/public/uploads/armpacks/NSING.N32H48x_DFP.pdsc"
+      }
+    ]
+  },
   "NSING.N32L40x_DFP": {
     "vendor": "Nations Technologies",
     "version": "1.0.2",
@@ -1120,6 +2380,282 @@
         "file": "NSING.N32L40x_DFP.pdsc",
         "url": "https://www.nsing.com.sg/public/uploads/armpacks/NSING.N32L40x_DFP.pdsc",
         "sha256": "6890cd39c7f0881be9c268ad33571523604ab06791976a2fdc791aff2929750c"
+      }
+    ]
+  },
+  "NSING.N32L43x_DFP": {
+    "vendor": "Nations Technologies",
+    "version": "0.2.2",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NSING.N32L43x_DFP.pdsc",
+        "sha256": "ec53e633fd6786cf82253686a81c5cf2afd5494ebe5f02f07f2a565a6386ecca",
+        "url": "https://www.nsing.com.sg/public/uploads/armpacks/NSING.N32L43x_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC51U68_DFP": {
+    "vendor": "NXP",
+    "version": "25.06.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC51U68_DFP.pdsc",
+        "sha256": "56ae7660c89a8ee9a411ea1bc31bedaca01aaa1b9105bbf262e58d3b8a9000ee",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC51U68_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC54101_DFP": {
+    "vendor": "NXP",
+    "version": "12.0.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC54101_DFP.pdsc",
+        "sha256": "22441eecccd25f232ff24ba0cf4d650824bd9dc015ca0863070399f4e4d43a3e",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC54101_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC54102_DFP": {
+    "vendor": "NXP",
+    "version": "12.0.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC54102_DFP.pdsc",
+        "sha256": "dc2a96d9b839a7999a23e9c968c3076ab51199dc490411e75167055297cfd09a",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC54102_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC54113_DFP": {
+    "vendor": "NXP",
+    "version": "13.0.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC54113_DFP.pdsc",
+        "sha256": "1bbe82ba2021f8ead135e93700692bc2c2fc86473d791cbbab089706e95575aa",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC54113_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC54114_DFP": {
+    "vendor": "NXP",
+    "version": "13.0.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC54114_DFP.pdsc",
+        "sha256": "c19bc63ed8dec6ac9bfec8c5bdd998207eeba34c58c86728749fd5ddfdc10f40",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC54114_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC54606_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC54606_DFP.pdsc",
+        "sha256": "14db56301d6413db8c165a45a3e2c0114f588054261bafdb7e3bce9a05d0cf29",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC54606_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC54608_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC54608_DFP.pdsc",
+        "sha256": "21b9f9d4f5eac99b092ca23094e97913243ad62936ec19f055a3bee2a9cd080d",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC54608_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC54616_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC54616_DFP.pdsc",
+        "sha256": "ac1718377e82225ec0da0155faa57fa0eedaec1dbf64573e2329bb57abb68d5b",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC54616_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC54618_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC54618_DFP.pdsc",
+        "sha256": "ec84e623fa0694a8966a38761eb1c34413c66e700ed991173fdd4da492c9452e",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC54618_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC54628_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC54628_DFP.pdsc",
+        "sha256": "8f56c9be343c856d53414635fda2957e55a3d11bb1fa72b6f8706e79d51bcb50",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC54628_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC5502_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC5502_DFP.pdsc",
+        "sha256": "c71d112bdf58cf148acf010df95a24ad22c923c6301123b465b9be6aabf4ab97",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC5502_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC5504_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC5504_DFP.pdsc",
+        "sha256": "4482cc67f9459c93a40541f2d2cbc2fc90072acb0d309b563cbcaa0d1369079f",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC5504_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC5506_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC5506_DFP.pdsc",
+        "sha256": "ef23f04ceb839d6acd074707eb0255ac30a7dd0759435ed6d15c86e6b14752a9",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC5506_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC5512_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC5512_DFP.pdsc",
+        "sha256": "e5a045fd45a59a0d6aa6219a256dc6d06525daf9fe34c6494fe5ac046d696d76",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC5512_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC5514_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC5514_DFP.pdsc",
+        "sha256": "3554f9605ab90fc67b07b8ab8471faf1a6be76e8f77c997384429cd60452d837",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC5514_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC5516_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC5516_DFP.pdsc",
+        "sha256": "ce4a85e5d174ff5271cb5fa7c4bcc4cf882eb538090e311f88ad0e43e6db3f25",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC5516_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC5526_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC5526_DFP.pdsc",
+        "sha256": "5bf9ecab8c48a8fafbc756803cebb3f24b1cb697e14589e8f557e053de83040e",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC5526_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC5528_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC5528_DFP.pdsc",
+        "sha256": "24c331b30bc54ca66691b210e88b03e7ce20483e0c9378f99561f1a1740f8072",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC5528_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC5534_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC5534_DFP.pdsc",
+        "sha256": "acd38c4598b782e24c8827e732bb0ff6070e8ca648e70e07ea8d6689259a259e",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC5534_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC5536_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC5536_DFP.pdsc",
+        "sha256": "d0865554fae56481fc0ab2da0e2beb1f63deefcf5a01753c597abc9a2272b67d",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC5536_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC55S06_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC55S06_DFP.pdsc",
+        "sha256": "979f0e1defba1b13fa6cfc7f0cfb81d571a56e94b713b530b24077558bd80ea7",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC55S06_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC55S14_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC55S14_DFP.pdsc",
+        "sha256": "67202a8ff5e96827336a35890df3b0c2a4ab65412b80f6f93708179e1e2a8cf6",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC55S14_DFP.pdsc"
       }
     ]
   },
@@ -1135,6 +2671,18 @@
       }
     ]
   },
+  "NXP.LPC55S26_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC55S26_DFP.pdsc",
+        "sha256": "ca035e1eebe9bcf7fc0d121d953b08b72895228b30ba58d464dcfafe687bcaea",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC55S26_DFP.pdsc"
+      }
+    ]
+  },
   "NXP.LPC55S28_DFP": {
     "vendor": "NXP",
     "version": "26.12.00",
@@ -1147,6 +2695,30 @@
       }
     ]
   },
+  "NXP.LPC55S36_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC55S36_DFP.pdsc",
+        "sha256": "445c0fcca9f1952b7660a307e6793e2f14efd0780f904d7af16bcd2acc92bfda",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC55S36_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC55S66_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC55S66_DFP.pdsc",
+        "sha256": "52e2d4374724a5dfb9767d3f51e75cb5030de1676a975c0e7954c693c7b23092",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC55S66_DFP.pdsc"
+      }
+    ]
+  },
   "NXP.LPC55S69_DFP": {
     "vendor": "NXP",
     "version": "26.12.00",
@@ -1156,6 +2728,210 @@
         "file": "NXP.LPC55S69_DFP.pdsc",
         "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC55S69_DFP.pdsc",
         "sha256": "91ab7fc9107256e812f604905c9043b13bc0c0bcf9533ca65a82ccd11e032e90"
+      }
+    ]
+  },
+  "NXP.LPC802_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC802_DFP.pdsc",
+        "sha256": "76f9e5a5f34d756d3c3d7d6137da5a481ea8058a099df18c0a9e7680b7176405",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC802_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC804_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC804_DFP.pdsc",
+        "sha256": "407398a3c9738605c9489bbe4f0cd977986f9b1d6d6e50c72ec66fa5c55260ec",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC804_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC812_DFP": {
+    "vendor": "NXP",
+    "version": "13.0.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC812_DFP.pdsc",
+        "sha256": "38bb73d42bc3cf6b06b9559c7aef847fc7e7b288db4ab3f212452ba3b1ee2620",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC812_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC822_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC822_DFP.pdsc",
+        "sha256": "669016e784aa74649276616eee488ff34b809086f9568d8ce3451cfb874e79d3",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC822_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC824_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC824_DFP.pdsc",
+        "sha256": "8818bd2f3e76bc3f0fd77fa8f1a86a9f345031ce28bda935db8419d74e25751e",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC824_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC832_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC832_DFP.pdsc",
+        "sha256": "977a9aa732e155cb5a63dc2424f7cee096048d84f668d1ee8d849b5eb592ff30",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC832_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC834_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC834_DFP.pdsc",
+        "sha256": "ba1fb237a630b839fdb4b70f603e9a7232e4158739a0849e995809e3abb19ff9",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC834_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC844_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC844_DFP.pdsc",
+        "sha256": "adbefa8e1134480782d98644c70e0af2cc1580a9e658aded90729e9f4d3dd209",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC844_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC845_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC845_DFP.pdsc",
+        "sha256": "423d97f17f42412f2d076b73dd133ce5af4207267e07895b5d0ce863bb205020",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC845_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC864_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC864_DFP.pdsc",
+        "sha256": "768effe3cd3fa5fb1e08e9114a9bf3ece695306bc1ea667eb27e728e99af5c90",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC864_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.LPC865_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.LPC865_DFP.pdsc",
+        "sha256": "d8433730f037fca84452dfede08fd739a66d36f488411f7928da6b290ca248b9",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.LPC865_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.MCXA153_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.MCXA153_DFP.pdsc",
+        "sha256": "7682c672adfa0aa68ee79c9f6635fa56114dad3e6c4283d767cc6643a206b88f",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.MCXA153_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.MCXA156_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.MCXA156_DFP.pdsc",
+        "sha256": "ac3e547c21663a38248914e5d8deb847d287f8c5764160de8d467a9e0250533b",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.MCXA156_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.MCXA166_DFP": {
+    "vendor": "NXP",
+    "version": "25.03.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.MCXA166_DFP.pdsc",
+        "sha256": "ceddcf5ad3d2e61aea7e11f9da70ea8e300a7091b2a6b15fe0c23f4c7aafbb85",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.MCXA166_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.MCXA346_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.MCXA346_DFP.pdsc",
+        "sha256": "59bdca9805b6e0ca10644eef46c62eb3a158cb413a10a7adb26a2c15879e25ec",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.MCXA346_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.MCXN236_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.MCXN236_DFP.pdsc",
+        "sha256": "5eb2d0bd0d36b808e64023b1fbff052f7c39093a5ffd010d80f10c366df0e949",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.MCXN236_DFP.pdsc"
+      }
+    ]
+  },
+  "NXP.MCXN947_DFP": {
+    "vendor": "NXP",
+    "version": "26.12.00",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "NXP.MCXN947_DFP.pdsc",
+        "sha256": "44882ba9dfab34dbe70c3dcd48e897c7629ac69f5eaf743e5235b3e67e031369",
+        "url": "https://mcuxpresso.nxp.com/cmsis_pack/repo/NXP.MCXN947_DFP.pdsc"
       }
     ]
   },
@@ -1255,6 +3031,30 @@
       }
     ]
   },
+  "Nuvoton.NuMicroCM23_DFP": {
+    "vendor": "Nuvoton",
+    "version": "1.0.7",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Nuvoton.NuMicroCM23_DFP.pdsc",
+        "sha256": "5dce90824d6206c9a011283e2f53e9dcfb85a480d397e38ce518aba802fe114d",
+        "url": "https://raw.githubusercontent.com/OpenNuvoton/cmsis-packs/master/Nuvoton_DFP/Nuvoton.NuMicroCM23_DFP.pdsc"
+      }
+    ]
+  },
+  "Nuvoton.NuMicroCM33_DFP": {
+    "vendor": "Nuvoton",
+    "version": "1.0.4",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Nuvoton.NuMicroCM33_DFP.pdsc",
+        "sha256": "695b153b88779c19789a3750322782b17698b47df412bb35bccc5132ab704095",
+        "url": "https://raw.githubusercontent.com/OpenNuvoton/cmsis-packs/master/Nuvoton_DFP/Nuvoton.NuMicroCM33_DFP.pdsc"
+      }
+    ]
+  },
   "Nuvoton.NuMicroCM_DFP": {
     "vendor": "Nuvoton",
     "version": "1.0.2",
@@ -1264,6 +3064,30 @@
         "file": "Nuvoton.NuMicroCM_DFP.pdsc",
         "url": "https://raw.githubusercontent.com/OpenNuvoton/cmsis-packs/master/Nuvoton_DFP/Nuvoton.NuMicroCM_DFP.pdsc",
         "sha256": "59b5eac72050d74935c850cdf8861bc4737ff96060af79358a4a562f5894b515"
+      }
+    ]
+  },
+  "Nuvoton.NuMicroKM1M0_DFP": {
+    "vendor": "Nuvoton",
+    "version": "1.0.4",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Nuvoton.NuMicroKM1M0_DFP.pdsc",
+        "sha256": "9740dd5671b375b8c336387b11cb2437a246368e5bea6b8680f007fc0eff193a",
+        "url": "https://raw.githubusercontent.com/OpenNuvoton/cmsis-packs/master/Nuvoton.NuMicroKM1M0_DFP.pdsc"
+      }
+    ]
+  },
+  "Nuvoton.NuMicroKM1M4_DFP": {
+    "vendor": "Nuvoton",
+    "version": "1.1.3",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Nuvoton.NuMicroKM1M4_DFP.pdsc",
+        "sha256": "cae35b0f8b1827e7c68c4c0f31faeed1df35ae05111684f485593e8ed3fdc7b5",
+        "url": "https://raw.githubusercontent.com/OpenNuvoton/cmsis-packs/master/Nuvoton.NuMicroKM1M4_DFP.pdsc"
       }
     ]
   },
@@ -1279,6 +3103,30 @@
       }
     ]
   },
+  "Nuvoton.NuMicroM23_DFP": {
+    "vendor": "Nuvoton",
+    "version": "1.0.10",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Nuvoton.NuMicroM23_DFP.pdsc",
+        "sha256": "346bbf2391f1cd4c274e0a9daf2cb09e692254b879afa761a793d8a4a740523d",
+        "url": "https://raw.githubusercontent.com/OpenNuvoton/cmsis-packs/master/Nuvoton_DFP/Nuvoton.NuMicroM23_DFP.pdsc"
+      }
+    ]
+  },
+  "Nuvoton.NuMicroM33_DFP": {
+    "vendor": "Nuvoton",
+    "version": "1.0.7",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Nuvoton.NuMicroM33_DFP.pdsc",
+        "sha256": "59141cede0455bc6a15d60000e92011bdddba3a1c1aed89d110c5492f0f03a7f",
+        "url": "https://raw.githubusercontent.com/OpenNuvoton/cmsis-packs/master/Nuvoton_DFP/Nuvoton.NuMicroM33_DFP.pdsc"
+      }
+    ]
+  },
   "Nuvoton.NuMicroM4_DFP": {
     "vendor": "Nuvoton",
     "version": "1.0.3",
@@ -1291,6 +3139,30 @@
       }
     ]
   },
+  "Nuvoton.NuMicroM55_DFP": {
+    "vendor": "Nuvoton",
+    "version": "3.1.6-rc.4",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Nuvoton.NuMicroM55_DFP.pdsc",
+        "sha256": "7a841b27e412dee48cf0a61a02e5ded42412c2825b2d82556ee54189245849de",
+        "url": "https://raw.githubusercontent.com/OpenNuvoton/cmsis-packs/master/Nuvoton_DFP/Nuvoton.NuMicroM55_DFP.pdsc"
+      }
+    ]
+  },
+  "Nuvoton.NuMicroM7_DFP": {
+    "vendor": "Nuvoton",
+    "version": "1.1.8",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Nuvoton.NuMicroM7_DFP.pdsc",
+        "sha256": "cfdfff4c18c6ab0a025398f8cd4ef56440024f547793b2cd2d506f62ef4226a2",
+        "url": "https://raw.githubusercontent.com/OpenNuvoton/cmsis-packs/master/Nuvoton.NuMicroM7_DFP.pdsc"
+      }
+    ]
+  },
   "Nuvoton.NuMicro_DFP": {
     "vendor": "Nuvoton",
     "version": "1.3.26",
@@ -1300,6 +3172,18 @@
         "file": "Nuvoton.NuMicro_DFP.pdsc",
         "url": "https://raw.githubusercontent.com/OpenNuvoton/cmsis-packs/master/Nuvoton_DFP/Nuvoton.NuMicro_DFP.pdsc",
         "sha256": "7ece6f87513099517f2824d4495586861e7eaefc5ecdae96ccd6fa5dd3086bff"
+      }
+    ]
+  },
+  "Puya.PY32E4xx_DFP": {
+    "vendor": "Puya",
+    "version": "1.0.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Puya.PY32E4xx_DFP.pdsc",
+        "sha256": "bead96bf93f098b4d559b261e5aab1e4bbaa780a5a9c79eaa3a8bd60ae7d5bcd",
+        "url": "https://www.puyasemi.com/uploadfiles/Puya.PY32E4xx_DFP.pdsc"
       }
     ]
   },
@@ -1327,6 +3211,18 @@
       }
     ]
   },
+  "Puya.PY32L0xx_DFP": {
+    "vendor": "Puya",
+    "version": "1.0.3",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Puya.PY32L0xx_DFP.pdsc",
+        "sha256": "7deeec9d9c9aaf2353f86abecc28520b098f2dbe41b4455c285ea7b19f138964",
+        "url": "https://www.puyasemi.com/uploadfiles/Puya.PY32L0xx_DFP.pdsc"
+      }
+    ]
+  },
   "Puya.PY32Mxxx_DFP": {
     "vendor": "Puya",
     "version": "1.0.6",
@@ -1336,6 +3232,30 @@
         "file": "Puya.PY32Mxxx_DFP.pdsc",
         "url": "https://www.puyasemi.com/uploadfiles/Puya.PY32Mxxx_DFP.pdsc",
         "sha256": "33de99b1a554e7994e2ed47d28a5493635cd0f6e9e8bcf2bfde01abbab2f8f90"
+      }
+    ]
+  },
+  "Puya.PY32T0xx_DFP": {
+    "vendor": "Puya",
+    "version": "1.0.7",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "Puya.PY32T0xx_DFP.pdsc",
+        "sha256": "5df30548579fe55cf8eb51cef72b28bf8939483c54c7288ea1caa65e3734649a",
+        "url": "https://www.puyasemi.com/uploadfiles/Puya.PY32T0xx_DFP.pdsc"
+      }
+    ]
+  },
+  "TexasInstruments.MSP432E4_DFP": {
+    "vendor": "Texas Instruments",
+    "version": "3.2.6",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "TexasInstruments.MSP432E4_DFP.pdsc",
+        "sha256": "fb8862867ff7be14b96334cf640f4728e6ef53318a365d5b74dc7c7926f6fd76",
+        "url": "https://software-dl.ti.com/msp430/msp430_public_sw/mcu/msp430/msp432cmsis/latest/exports/TexasInstruments.MSP432E4_DFP.pdsc"
       }
     ]
   },
@@ -1351,6 +3271,18 @@
       }
     ]
   },
+  "TexasInstruments.MSPM0C110X_DFP": {
+    "vendor": "Texas Instruments",
+    "version": "1.2.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "TexasInstruments.MSPM0C110X_DFP.pdsc",
+        "sha256": "da1a39b5006c34c7577c333535a2a9f809c74e1828c9e902835f2d4a6919ccec",
+        "url": "https://software-dl.ti.com/msp430/esd/MSPM0-CMSIS/MSPM0C110X/latest/exports/TexasInstruments.MSPM0C110X_DFP.pdsc"
+      }
+    ]
+  },
   "TexasInstruments.MSPM0G1X0X_G3X0X_DFP": {
     "vendor": "Texas Instruments",
     "version": "1.3.1",
@@ -1363,6 +3295,66 @@
       }
     ]
   },
+  "TexasInstruments.MSPM0G511X_G518X_DFP": {
+    "vendor": "Texas Instruments",
+    "version": "1.0.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "TexasInstruments.MSPM0G511X_G518X_DFP.pdsc",
+        "sha256": "fd1a14d6c511a450b44d4a6f533f05dd6aec60906c95b12455cdcec21f5dc39e",
+        "url": "https://software-dl.ti.com/msp430/esd/MSPM0-CMSIS/MSPM0G511X_G518X/latest/exports/TexasInstruments.MSPM0G511X_G518X_DFP.pdsc"
+      }
+    ]
+  },
+  "TexasInstruments.MSPM0GX218_GX207_DFP": {
+    "vendor": "Texas Instruments",
+    "version": "1.0.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "TexasInstruments.MSPM0GX218_GX207_DFP.pdsc",
+        "sha256": "a17b3f4d4e5da4f4535d3f39d9a2941e42dbb7bf12c9427d7d69388e2f1270e8",
+        "url": "https://software-dl.ti.com/msp430/esd/MSPM0-CMSIS/MSPM0GX218_GX207/latest/exports/TexasInstruments.MSPM0GX218_GX207_DFP.pdsc"
+      }
+    ]
+  },
+  "TexasInstruments.MSPM0GX51X_DFP": {
+    "vendor": "Texas Instruments",
+    "version": "1.0.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "TexasInstruments.MSPM0GX51X_DFP.pdsc",
+        "sha256": "6f2086a1fd77bb7bd7f4ecf2e20f9f1f3567bad248533dd8f516c953b8e735b6",
+        "url": "https://software-dl.ti.com/msp430/esd/MSPM0-CMSIS/MSPM0GX51X/latest/exports/TexasInstruments.MSPM0GX51X_DFP.pdsc"
+      }
+    ]
+  },
+  "TexasInstruments.MSPM0H321X_DFP": {
+    "vendor": "Texas Instruments",
+    "version": "1.0.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "TexasInstruments.MSPM0H321X_DFP.pdsc",
+        "sha256": "5dc8021db4def389f31f40f855f10224c3c3e945dfebd63656f7f1968ad65d86",
+        "url": "https://software-dl.ti.com/msp430/esd/MSPM0-CMSIS/MSPM0H321X/latest/exports/TexasInstruments.MSPM0H321X_DFP.pdsc"
+      }
+    ]
+  },
+  "TexasInstruments.MSPM0L111X_DFP": {
+    "vendor": "Texas Instruments",
+    "version": "1.0.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "TexasInstruments.MSPM0L111X_DFP.pdsc",
+        "sha256": "c30656bd1723503b255b22983b8e1e54094bf69760d57d22743ff110ce79b73e",
+        "url": "https://software-dl.ti.com/msp430/esd/MSPM0-CMSIS/MSPM0L111X/latest/exports/TexasInstruments.MSPM0L111X_DFP.pdsc"
+      }
+    ]
+  },
   "TexasInstruments.MSPM0L11XX_L13XX_DFP": {
     "vendor": "Texas Instruments",
     "version": "1.3.1",
@@ -1372,6 +3364,42 @@
         "file": "TexasInstruments.MSPM0L11XX_L13XX_DFP.pdsc",
         "url": "https://www.keil.com/pack/TexasInstruments.MSPM0L11XX_L13XX_DFP.pdsc",
         "sha256": "6a762e9685805094197caf92fb0588aba86212846e5408d94d4bde9793ffaaa2"
+      }
+    ]
+  },
+  "TexasInstruments.MSPM0L122X_L222X_DFP": {
+    "vendor": "Texas Instruments",
+    "version": "1.1.1",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "TexasInstruments.MSPM0L122X_L222X_DFP.pdsc",
+        "sha256": "db001d798892d2acd2453a72e177a3f4660c8748605c63c40d7ef819e8e2556f",
+        "url": "https://software-dl.ti.com/msp430/esd/MSPM0-CMSIS/MSPM0L122X_L222X/latest/exports/TexasInstruments.MSPM0L122X_L222X_DFP.pdsc"
+      }
+    ]
+  },
+  "TexasInstruments.MSPM0L211X_L112X_DFP": {
+    "vendor": "Texas Instruments",
+    "version": "1.0.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "TexasInstruments.MSPM0L211X_L112X_DFP.pdsc",
+        "sha256": "71358f470c94e65858a72ea226dbf56f404a3b3c9f762528a24041cb7d793e6b",
+        "url": "https://software-dl.ti.com/msp430/esd/MSPM0-CMSIS/MSPM0L211X_L112X/latest/exports/TexasInstruments.MSPM0L211X_L112X_DFP.pdsc"
+      }
+    ]
+  },
+  "TexasInstruments.MSPM33C321A_DFP": {
+    "vendor": "Texas Instruments",
+    "version": "1.0.0",
+    "kind": "pdsc",
+    "inputs": [
+      {
+        "file": "TexasInstruments.MSPM33C321A_DFP.pdsc",
+        "sha256": "eca0d881f19133d85e175f82b866a90393ee200272ddd5df892a993f0c854e4a",
+        "url": "https://software-dl.ti.com/msp430/esd/MSPM0-CMSIS/MSPM33C321A/latest/exports/TexasInstruments.MSPM33C321A_DFP.pdsc"
       }
     ]
   }

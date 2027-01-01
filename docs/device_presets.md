@@ -1,39 +1,47 @@
 # 器件预配置与验证范围
 
-2027 年 1 月 2 日的离线目录包含 16 家厂商的 5,855 个器件及封装名称，归入 1,958 组配置，另有 15,702 种受限别名。不同封装可能使用相同配置。名称数、成功构建的工程数和经过实板测试的型号数分别统计。
+2027 年 1 月 2 日的离线目录包含 **16 家厂商的 8,461 个器件及封装名称**，归入 3,913 组配置，另有 18,130 个别名。不同封装可能使用相同配置。别名仅用于搜索与匹配，未计入名称数。
 
-逐项检查器件名称和别名时，5,153 个目录名称可给出 Flash 与 RAM 默认主区，700 个需要核对专用分区。另有两项需由工程指定 RAM。GD32F190R6 的器件包列出 6 KiB RAM，未标记为默认区。STM32F334K4 的器件包仅给出 Flash 配置。这些数字只统计器件配置匹配。
+| 确认主区所需的信息 | 名称数 | 固件测试目标数 |
+| --- | ---: | ---: |
+| 仅需器件名称 | 7,314 | 7,314 |
+| STM32H7 的名称和所选处理器 | 29 | 58 |
+| 原工程或开发板的分区 | 1,118 | 1,323 |
+| 合计 | 8,461 | 8,695 |
+
+每个目标生成一份最小固件。测试分区专用于自动检查。实际工程需核对启动、内存和保留区，尤其是 TrustZone、多核共享存储和外接设备。98 个原始 Keil 工程的 104 个应用目标另行验证，详见[验证清单](verified_keil_projects.md#2027-01-02-扩展工程验证)。
 
 ## 查询与转换
 
 1. 在桌面版打开“芯片库”，输入型号、已收录的封装名或厂商名。导入工程后也可点击识别出的型号，再用“返回工程”回到原来的目标。
-2. 选中器件查看内核、浮点单元、各内存区、器件宏、头文件、调试脚本候选及资料版本。多核按钮只切换资料视图。STM32H743 的 Flash 分为两个区，nRF52840 还有外接 QSPI 映射和 RAM 别名。主区容量只表示一个区域。
+2. 查看内核、浮点单元、各内存区、器件宏、头文件、调试脚本候选及资料版本。可搜索 `STM32H745ZIT6:CM4` 或 `nRF5340:Application`，也可在资料中切换内核。实际编译使用工程选定的处理器。STM32H743 的 Flash 分为两个区，nRF52840 还有外接 QSPI 映射和 RAM 别名。主区容量只表示一个区域。
 3. 生成后打开 `conversion-report.json`。匹配器件时，`device_preset` 中的 `model`、`source`、`version` 和 `match` 记录资料来源。`applied` 记录自动补充的字段，`review` 说明需检查的分区或型号。对照 `effective_defines`、`cpu_options`、`target_memory` 和 `assets` 核对实际选择的参数及链接脚本。最终地址以 ELF、MAP 和板级配置为准。
 
 ![nRF52840 的片内存储与外部映射](images/keilforge-devices-dark.png)
 
 ## 厂商和系列
 
-下表列出代表系列、离线名称数和本次原始工程的代表器件。全部项目见[原始工程验证清单](verified_keil_projects.md#2027-01-02-十六家厂商原始工程验证)。
+下表按厂商统计本轮从原始 Keil 文件完成编译和链接的工程。不同 SDK 版本分别计数，同一个文件的多个目标共计一个工程。具体器件和工程位置见[原始工程验证清单](verified_keil_projects.md#2027-01-02-扩展工程验证)。
 
-| 厂商 | 代表系列 | 名称数 | 本轮构建样本 |
-| --- | --- | ---: | --- |
-| 意法半导体 STMicroelectronics | STM32 C0、F0 至 F4、F7、G0、G4、H5、H7、L0、L1、L4、U5、WB、WL | 2,714 | STM32F103RB |
-| 兆易创新 GigaDevice | GD32 E10x、E23x、E50x、F10x、F1x0、F20x、F30x、F3x0、F4xx、部分 H7xx | 375 | GD32F303RE、GD32E230C8 |
-| Nordic Semiconductor | nRF51、nRF52 | 17 | nRF52832_xxAA、nRF52840_xxAA |
-| 雅特力 ArteryTek | AT32F403A、407、413、415、421、425、435、437 | 113 | AT32F415RCT7 |
-| 国民技术 Nations Technologies | N32G003、G031、G43x、G45x、L40x、WB031 | 82 | N32G457QEL7 |
-| 小华半导体 HDSC | HC32F003、F005、F030、F460、F4A0、L130、L136 | 34 | HC32F460PETB |
-| 灵动微 MindMotion | MM32F003、F031、F103、F3270、L0xx、SPIN | 92 | MM32F103RBT、MM32F031C8T |
-| 普冉 Puya | PY32F0xx、F4xx、Mxxx | 74 | PY32F030x8 |
-| 极海 Geehy | APM32F0xx、F1xx、F4xx | 113 | APM32F030R8、APM32F407IG |
-| 新唐 Nuvoton | NuMicro M 系列、NUC 等 | 819 | M032SE3AE |
-| 沁恒 WCH | CH32F103、CH32F20x 的 Arm 器件 | 15 | CH32F203C8 |
-| 合泰 Holtek | HT32 系列 | 512 | HT32F52352 |
-| 恩智浦 NXP | LPC11xx、17xx、55S、Kinetis K22、K64、K66、部分 i.MX RT | 215 | LPC1768 |
-| 德州仪器 Texas Instruments | MSP432P4xx、MSPM0 G 和 L、TM4C | 101 | TM4C1294NCPDT |
-| 微芯 Microchip | SAM C、D、E、V 系列 | 180 | ATSAME70Q21 |
-| 英飞凌 Infineon | XMC1000、4000、部分 PSoC 6 及 CAT1A | 399 | XMC1100-Q024x0064 |
+| 厂商 | 代表系列 | 离线名称 | 原始工程 | 构建目标 |
+| --- | --- | ---: | ---: | ---: |
+| 意法半导体 STMicroelectronics | STM32 C0、F、G、H5、H7、H7RS、L、U0、U3、U5、WB、WBA、WL | 3,102 | 12 | 13 |
+| 兆易创新 GigaDevice | GD32 E、F、H7、L23x、W51x | 391 | 27 | 31 |
+| Nordic Semiconductor | nRF51、nRF52、nRF5340、nRF9160 | 19 | 11 | 11 |
+| 雅特力 ArteryTek | AT32 A、F、L021、M、WB415 | 378 | 27 | 27 |
+| 国民技术 Nations Technologies | N32 A、G、H、L、WB | 155 | 1 | 1 |
+| 小华半导体 HDSC | HC32 F、L、M | 131 | 1 | 1 |
+| 灵动微 MindMotion | MM32 F、L、P、SPIN、W | 154 | 2 | 2 |
+| 普冉 Puya | PY32 E、F、L、M、T | 87 | 1 | 1 |
+| 极海 Geehy | APM32 E、F、M、S 和 G32 | 179 | 2 | 2 |
+| 新唐 Nuvoton | NuMicro M0、M23、M33、M4、M55、M7、MA35 的 M4 核 | 1,049 | 7 | 7 |
+| 沁恒 WCH | CH32F103、CH32F20x 的 Arm 器件 | 15 | 1 | 1 |
+| 合泰 Holtek | HT32，包括 F49 和 F67 部分系列 | 535 | 1 | 1 |
+| 恩智浦 NXP | LPC8、11、17、54、55、MCX、Kinetis 和部分 i.MX RT | 460 | 2 | 2 |
+| 德州仪器 Texas Instruments | MSP432、MSPM0、MSPM33、TM4C | 133 | 1 | 2 |
+| 微芯 Microchip | SAM C、D、E、G、HA、L、R、S、V | 281 | 1 | 1 |
+| 英飞凌 Infineon | XMC、PSoC 6、CAT1A、CAT2、IMC、IMM、TLE | 1,392 | 1 | 1 |
+| 合计 | 16 家 | 8,461 | 98 | 104 |
 
 ## 配置优先级
 
@@ -43,16 +51,18 @@
 
 ### 需要核对的情况
 
-1. `nRF52832` 有 AA 和 AB 两种容量。完整型号或明确的 `NRF52832_XXAA`、`NRF52832_XXAB` 宏可以确定容量。SoftDevice、引导程序及自定义分区优先使用工程信息。
-2. 多核器件需给出处理器和对应分区。TrustZone、i.MX RT 外接存储、SAM E70 和 V70、V71 的 TCM 配置以及 GD32H7xx 示例布局均需工程分区。多个内存区的容量不会自动相加。
+1. `nRF52832` 有 AA 和 AB 两种容量。完整型号或明确的 `NRF52832_XXAA`、`NRF52832_XXAB` 宏可以确定容量。SoftDevice、MBR、引导程序及自定义分区使用工程信息。nRF5 SDK 的 `flash_mbr` 等目标仅烧录预编译 HEX，转换时请选择应用目标。
+2. 多核器件按 `Device` 后缀、`Pname`、唯一内核类型或明确的内核宏识别。nRF5340 可用 `NRF_NETWORK` 和 `NRF_APPLICATION` 区分两个 Cortex-M33。STM32H7 仅在器件包为 CM7、CM4 指定互相独立的 Flash 和 RAM 时提供双核默认主区。自定义任一区时需同时提供两个区。TrustZone、i.MX RT 外接存储、SAM 的 TCM 配置以及 GD32H7xx 示例布局均需工程分区。多个内存区的容量不会自动相加。
 3. GD32 的 SDK 启动文件和 GNU 链接脚本需要配套。HT32F52342、HT32F52352 仅处理已识别的启动选择器。XMC1100 检查工程启动文件和分区与器件包的一致性。SAME70 Xplained 只验证了内部 Flash 目标，启用 TCM 或使用 SDRAM 时需专用布局。
 4. 调试脚本随 OpenOCD 发行版而异。烧录前还需核对中断表、时钟、启动模式和保留区。当前工具链面向 Arm Cortex-M，沁恒 CH32V 等 RISC-V 器件在本次范围之外。
+5. GD32F190R6 采用厂商列出的唯一片内 RAM，容量为 6 KiB。STM32F334K4 采用各封装一致的 12 KiB SRAM。器件库与转换报告记录主区依据。RAM 容量在 2 KiB 以内时，缺省堆栈按剩余容量估算，使用中断嵌套或动态内存的工程需复核实际余量。
+6. 新唐 M2351 仅在两套启动文件的中断顺序及 BSP 主区经核对后生成 GCC 副本，保留原有堆栈大小。M55M1 的补充内存区限于经过核对的 BSP 脚本组合，修改分区、启用安全扩展或自定义堆栈时需提供配套 GNU 脚本。
 
 ## 资料与复测
 
-[输入清单](../tools/device_sources.json)记录版本、下载地址与 SHA-256。大部分来自厂商或 Keil 的 PDSC。雅特力使用厂商 CMSIS 头文件和 GNU 链接脚本。GD32H7xx 使用厂商示例。CH32F103 与 N32WB031 的器件包来自公开 SDK 镜像。NSING.N32G45x_DFP 1.0.7 在 N32G457 子系列中沿用了 N32G455 宏，解析时过滤该冲突项，保留系列宏。资料生成和新增器件步骤见[贡献说明](../CONTRIBUTING.md#器件资料变更)。
+[输入清单](../tools/device_sources.json)记录 300 份输入的版本、下载地址与 SHA-256。大部分来自厂商或 Keil 的 PDSC。雅特力同时使用 DFP、厂商 CMSIS 头文件和 GNU 链接脚本。GD32H7xx 使用厂商示例。CH32F103 与 N32WB031 的器件包来自公开 SDK 镜像。NSING.N32G45x_DFP 1.0.7 在 N32G457 子系列中沿用了 N32G455 宏，解析时过滤该冲突项，保留系列宏。资料生成和新增器件步骤见[贡献说明](../CONTRIBUTING.md#器件资料变更)。
 
-日常 CI 以 [50 个最小工程](regression_baseline.md)检查器件参数，另用 [36 个原始目标](../tools/sdk_catalog.json)检查批量转换和桌面核心。扩展的 19 个目标记录于[本地样本清单](../tools/device_projects.json)。复测单项时准备相应 SDK 与 CMSIS-Pack，指定环境变量或使用 `--local-sdk`。以下命令从 LPC1768 示例库根目录读取两个原始工程。
+日常 CI 用 [60 个独立设定预期值的最小工程](regression_baseline.md)检查器件参数。Device catalog 分组编译整个目录。SDK regression 用 [59 个原始目标](../tools/sdk_catalog.json)检查批量转换和桌面核心。扩展的 45 个目标记录于[本地样本清单](../tools/device_projects.json)。复测单项时准备相应 SDK 与 CMSIS-Pack，指定环境变量或使用 `--local-sdk`。以下命令从 LPC1768 示例库根目录读取两个原始工程。
 
 ```sh
 export CMSIS_PACK_ROOT=/opt/cmsis-pack
