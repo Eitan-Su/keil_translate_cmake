@@ -5108,15 +5108,19 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
             kind = name.lower()
             origin = getattr(self, kind + "_origin")
             length = getattr(self, kind + "_length")
-            if origin is None or not length or kind in self._preset_applied:
+            if origin is None or not length:
                 continue
             region_size = int(size, 16 if size.lower().startswith("0x") else 10) * {"": 1, "K": 1024, "M": 1 << 20}[unit.upper()]
             region_start = int(start, 16 if start.lower().startswith("0x") else 10)
             if (origin, length) != (region_start, region_size):
-                self._append_warning_once(f"{path.name} 与工程 {name} 分区有差异，跳过自动选择")
+                source = "器件默认" if kind in self._preset_applied else "工程"
+                self._append_warning_once(f"{path.name} 与{source} {name} 分区有差异，跳过自动选择")
                 return False
             matched.append(kind)
-        return not require_both or sorted(matched) == ["flash", "ram"]
+        if require_both and sorted(matched) != ["flash", "ram"]:
+            self._append_warning_once(f"{path.name} 无法同时核对工程的 FLASH 和 RAM 分区，跳过自动选择")
+            return False
+        return True
 
     def _nordic_common_linker(self) -> Optional[Path]:
         # nRF5 SDK 的应用脚本引用与实际启动文件配套的 nrf_common.ld。
@@ -5164,8 +5168,10 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
                 candidates.extend(sorted(search_root.rglob("*.ld")))
 
         candidates = [candidate.resolve(strict=False) for candidate in candidates]
-        strict_regions = bool(self.device_preset and self.device_preset.vendor == "STMicroelectronics"
-                              and self.device_preset.layout in {"trustzone", "multicore"})
+        # 特殊分区和仅按型号推断的布局都需要两个主区匹配，避免误用相邻开发板的脚本。
+        strict_regions = bool(self.device_preset and (
+            self.device_preset.layout or self._preset_review or {"flash", "ram"}.issubset(self._preset_applied)
+        ))
         candidates = [
             candidate
             for candidate in candidates

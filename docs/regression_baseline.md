@@ -34,6 +34,17 @@ CYB06447、XMC1100 与 XMC5100 的首段均覆盖前面的地址。修复后，
 结果写入 `.cache/catalog-builds/results.jsonl` 和 `summary.json`。失败时保留该目标的工程和日志。
 GitHub Actions 的 [Device catalog](../.github/workflows/catalog.yml) 将目标按序号分成八组，结果分别上传。
 
+### 同一 SDK 内多个开发板的链接脚本
+
+每个最小工程的子目录中另放一份分区不符的 `another-board/app.ld`。测试要求转换报告记录按目标
+生成的链接脚本，并检查最终 ELF。对需要工程分区的 1,323 个目标，另行保留器件和处理器信息、
+移除 IROM 与 IRAM，检查转换器是否拒绝借用其他开发板的分区。该项检查在逐目标报告中记为
+`missing_partitions_checked`，与正常编译共用相同的目标编号。
+
+修正前，缺少分区时有 7 家厂商的 535 个名称、735 个目标会误选相邻开发板的脚本。
+仅按型号补齐主区时也可能跳过地址核对。单元测试另行覆盖 Nordic 固件保留区、仅提供一个主区、
+脚本中含容量表达式、两个主区均匹配和工程明确指定 GNU 脚本等情况。
+
 ## 2027-01-02 十六家厂商独立预期表
 
 在 Debian 12 x86-64、Python 3.11.2、CMake 3.25.1、Ninja 1.11.1、

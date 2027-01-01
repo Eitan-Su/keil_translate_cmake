@@ -78,15 +78,29 @@ def cases(catalog):
                            regions=reference_regions(profile, index))
 
 
-def fixture(case):
+def fixture(case, *, include_regions=True):
     common = ""
     if case["processor"]:
         common += "<Pname>" + escape(case["processor"]) + "</Pname>"
-    if case["mode"] == "project":
+    if include_regions and case["mode"] == "project":
         rom, ram = case["regions"]
         common += (f'<Cpu>IROM(0x{rom["origin"]:X},0x{rom["length"]:X}) '
                    f'IRAM(0x{ram["origin"]:X},0x{ram["length"]:X})</Cpu>')
     return minimal_project(escape(case["device"]), common)
+
+
+def check_missing_partitions(case, work):
+    # 保留处理器选择，检查工程分区缺失时的行为。
+    project = work / "missing.uvprojx"
+    project.write_text(fixture(case, include_regions=False), encoding="utf-8")
+    converter = KeilProjectToCMake(str(project))
+    if not converter.parse():
+        raise ValueError(converter.last_error)
+    preset = converter.device_preset
+    if not preset or preset.model != case["device"] or preset.core != case["core"]:
+        raise ValueError("移除工程分区后器件或内核识别有误")
+    if converter.flash_length or converter.ram_length or converter._guess_gcc_linker_script():
+        raise ValueError("缺少工程分区时误用了默认地址或其他开发板的链接脚本")
 
 
 def source(core):
@@ -120,11 +134,23 @@ def build(case, directory):
         project = work / "test.uvprojx"
         project.write_text(fixture(case), encoding="utf-8")
         (work / "main.c").write_text(source(case["core"]), encoding="utf-8")
+        # 模拟 SDK 中其他开发板的链接脚本，所有目标都应忽略该布局。
+        other = work / "another-board"
+        other.mkdir()
+        (other / "app.ld").write_text(
+            "MEMORY {\n FLASH (rx) : ORIGIN = 0x0A000000, LENGTH = 16K\n"
+            " RAM (rw) : ORIGIN = 0x22000000, LENGTH = 2K\n}\nSECTIONS {}\n", encoding="utf-8")
+        if case["mode"] == "project":
+            check_missing_partitions(case, work)
+            result["missing_partitions_checked"] = True
         options = GenerationOptions(compiler="gcc", generator="Ninja", host_os="windows" if os.name == "nt" else "linux")
         converter = KeilProjectToCMake(str(project))
         if not converter.parse() or not converter.generate_cmake(str(work / "out"), generation_options=options):
             raise ValueError(converter.last_error)
-        report = json.loads((work / "out/conversion-report.json").read_text(encoding="utf-8"))["device_preset"]
+        conversion = json.loads((work / "out/conversion-report.json").read_text(encoding="utf-8"))
+        if [a["source"] for a in conversion["assets"] if a["kind"] == "linker_script"] != ["generated"]:
+            raise ValueError("未按目标分区生成链接脚本")
+        report = conversion["device_preset"]
         if (report["model"] != case["device"] or report["core"] != case["core"]
                 or report["source"] != case["source"] or report["vendor"] != case["vendor"]):
             raise ValueError("器件、来源或处理器选择有误")
