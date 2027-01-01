@@ -21,6 +21,8 @@ npm test --prefix desktop
 
 Linux 的完整桌面测试需要 Xvfb、CMake、Ninja、GNU Arm Embedded GCC 和 newlib。测试会创建临时示例、编译固件，并使用模拟命令行程序检查 Agent 交互。Windows 或 macOS 打包完成后可运行 `node desktop/tests/packaged.cjs`。
 
+Linux x64 打包完成后，在仓库根目录执行 `bash desktop/tests/linux-package.sh desktop/release/KeilForge-*-linux-x64.tar.gz`，可用 Docker 验证归档中的生成器能否在 Debian 12 上完成示例转换。首次运行会下载固定版本的 Debian 镜像。运行容器时只读挂载指定的归档，测试在临时目录完成。
+
 ```sh
 xvfb-run -a -s "-screen 0 1440x1000x24" npm run test:e2e --prefix desktop
 python tools/run_regression.py run --catalog tests/samples/catalog.json --out .cache/pulse
