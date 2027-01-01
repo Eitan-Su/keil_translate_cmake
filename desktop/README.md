@@ -18,6 +18,8 @@ npm run package
 
 安装包和 `SHA256SUMS.txt` 位于 `desktop/release`。使用主机原生的 Go 与 Python 构建，确保二进制与 Electron 架构相同。Linux 下运行安装包需要图形桌面和 Electron 系统依赖。测试包未做 Windows 发行签名和 macOS 公证，macOS 使用临时签名。
 
+Linux x64 测试包在 Ubuntu 22.04 上构建。PyInstaller 会打包构建机的部分动态库，使用较新系统构建的生成器可能要求更高版本的 glibc。GitHub Actions 还会从 `.tar.gz` 归档取出 Go 核心、生成器和 Pulse 示例，在 Debian 12 容器内验证转换。桌面启动和 Arm GCC 编译在 Ubuntu 上验证。
+
 ## 操作
 
 选择或拖入可信的 `.uvprojx` 或 `.uvproj` 工程，选择构建目标，点击“开始转换”。默认选择本机、GNU Arm GCC、Ninja、VS Code 配置和编译验证。快捷键为 Ctrl + O 和 Ctrl + Enter，macOS 使用 Command 键。

@@ -31,7 +31,8 @@ jobs:
       fail-fast: false
       matrix:
         # Each Mac needs native Go, Python, Electron and an application launch test.
-        os: [windows-latest, ubuntu-latest, macos-15, macos-15-intel]
+        # PyInstaller includes libraries from the build host. Ubuntu 22.04 uses glibc 2.35.
+        os: [windows-latest, ubuntu-22.04, macos-15, macos-15-intel]
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
       PYTHONUTF8: "1"
@@ -67,6 +68,10 @@ jobs:
         if: runner.os != 'Linux'
         working-directory: desktop
         run: node tests/packaged.cjs
+      - name: Convert the packaged sample on Debian 12
+        if: runner.os == 'Linux'
+        working-directory: desktop
+        run: bash tests/linux-package.sh release/KeilForge-*-linux-x64.tar.gz
       - name: Exercise packaged Linux desktop and Arm build
         if: runner.os == 'Linux'
         working-directory: desktop
