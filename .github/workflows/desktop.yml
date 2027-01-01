@@ -1,0 +1,87 @@
+name: Desktop packages
+
+on:
+  pull_request:
+    paths:
+      - "desktop/**"
+      - "cmd/**"
+      - "go.mod"
+      - "*.py"
+      - "tools/desktop_engine.py"
+      - "tests/samples/pulse/**"
+      - ".github/workflows/desktop.yml"
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Build ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install packaging dependencies
+        run: |
+          python -m pip install -r desktop/requirements-build.txt
+          npm ci --prefix desktop
+      - name: Test Go on native platform
+        run: go test ./...
+      - name: Build, verify embedded engine and record SHA-256
+        working-directory: desktop
+        # macOS 只使用本机临时签名。此任务不读取发行证书或仓库密钥。
+        env:
+          CSC_FOR_PULL_REQUEST: ${{ runner.os == 'macOS' && 'true' || 'false' }}
+        run: npm run package
+      - name: Launch packaged application and convert the sample
+        if: runner.os != 'Linux'
+        working-directory: desktop
+        run: node tests/packaged.cjs
+      - name: Exercise packaged Linux desktop and Arm build
+        if: runner.os == 'Linux'
+        working-directory: desktop
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi ninja-build xvfb xauth
+          KEILFORGE_ELECTRON="$PWD/release/linux-unpacked/keilforge" xvfb-run -a -s "-screen 0 1440x1000x24" npm run test:e2e
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: KeilForge-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            desktop/release/*.exe
+            desktop/release/*.zip
+            desktop/release/*.dmg
+            desktop/release/*.AppImage
+            desktop/release/*.tar.gz
+            desktop/release/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

@@ -608,3 +608,26 @@ Arm GNU Toolchain 13.3.Rel1 的 GCC 13.3.1 20240614。
 ## 维护规则
 
 新增记录必须来源于真实构建结果。仅完成 XML 解析、CMake 文件生成或单个源文件编译的工程不能加入本清单。新增芯片或工程时，应同步记录器件名称、工程路径、工具链版本和最终固件类型。
+
+## 2027-01-01 Linux 重复验证
+
+在 Debian 12 上，用 CMake 3.25.1、Ninja 1.11.1、GNU Arm GCC 12.2.1 重新验证
+GD32E23x V2.5.0 的 `Template/Keil_project/Project.uvprojx`。原始输入经清单校验，
+自动生成 CMake、编译、链接及 ELF、HEX、BIN 检查全部通过。
+此项属于已有 GD32E230C8 工程。总数仍为 183 个独立工程、27 种器件规格，各分类和器件行计数保持原值。
+合成样本 Pulse 不计入真实工程。未执行开发板验证。
+
+## 2027-01-02 Linux 桌面核心重复验证
+
+在 Debian 12 上使用 CMake 3.25.1、Ninja 1.11.1 和 GNU Arm GCC 12.2.1，
+从 `tools/sdk_catalog.json` 中的 GD32F30x V3.0.3 与 GD32E23x V2.5.0 官方归档重新验证。
+输入为前文列出的 GD32F30x `Examples`、`Template/Keil4_project`、
+`Template/Keil5_project` 和 GD32E23x `Template/Keil_project`，共 27 个原始工程、31 个目标。
+
+首次 Linux 批量构建中，23 个 USB 示例缺少 `core_cm4.h`。修复转换器对工程所引用
+CMSIS 目录的识别后，批量工具与桌面 Go 程序调用独立打包的生成器分别从原始输入构建，
+两轮各有 31 个目标完成配置、编译、链接和 ELF、HEX、BIN 检查。批量工具另执行 ELF
+内存区域与向量表检查。原工程和生成源码均未手工修改，未验证实际开发板。
+
+本轮覆盖 6 种已有器件。独立工程仍为 183 项，器件规格仍为 27 项，器件表和分类统计保持原值。
+执行命令见 [参与开发](../CONTRIBUTING.md)，结果文件为 `summary.json` 与 `desktop-results.json`。

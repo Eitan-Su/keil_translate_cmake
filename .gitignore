@@ -104,6 +104,15 @@ config.ini
 # Accidental Windows shell expansion output
 /%SystemDrive%/
 
+# KeilForge 桌面依赖、打包目录和测试产物
+/desktop/node_modules/
+/desktop/bin/
+/desktop/release/
+/desktop/test-results/
+/desktop/.vite/
+/keilforge
+/keilforge.exe
+
 # Operating system metadata
 .DS_Store
 Thumbs.db

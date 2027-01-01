@@ -1,0 +1,62 @@
+name: SDK regression
+
+on:
+  schedule:
+    - cron: "17 2 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/sdk.yml"
+      - "tools/sdk_catalog.json"
+      - "tools/run_regression.py"
+      - "batch_validation.py"
+      - "sdk_sources.py"
+      - "gd32_assets.py"
+      - "keil_to_cmake.py"
+      - "tools/desktop_engine.py"
+      - "cmd/keilforge/**"
+      - "desktop/tests/sdk.cjs"
+
+permissions:
+  contents: read
+
+jobs:
+  gd32:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install GNU Arm and archive tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi ninja-build p7zip-full
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify SDK archives and compile official projects
+        run: python tools/run_regression.py run --sdk gd32f30x --sdk gd32e23x --jobs 2
+      - name: Rebuild the same targets through the desktop engine
+        run: |
+          node desktop/scripts/build-core.cjs
+          node desktop/tests/sdk.cjs
+      - name: Keep reports only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gd32-regression
+          path: |
+            .cache/sdk-regression/summary.json
+            .cache/sdk-regression/summary.md
+            .cache/sdk-regression/desktop-results.json
+          retention-days: 14
+          if-no-files-found: ignore

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Project>
+  <SchemaVersion>2.1</SchemaVersion>
+  <Header>KeilForge sample for build validation</Header>
+  <Targets>
+    <Target>
+      <TargetName>Pulse</TargetName>
+      <ToolsetNumber>0x4</ToolsetNumber>
+      <ToolsetName>ARM-ADS</ToolsetName>
+      <TargetOption>
+        <TargetCommonOption>
+          <Device>STM32F103C8</Device>
+          <Vendor>STMicroelectronics</Vendor>
+          <Cpu>IRAM(0x20000000,0x5000) IROM(0x08000000,0x10000) CPUTYPE("Cortex-M3") CLOCK(8000000) ELITTLE</Cpu>
+          <OutputName>Pulse</OutputName>
+        </TargetCommonOption>
+        <TargetArmAds>
+          <Cads><VariousControls><Define>STM32F10X_MD</Define><IncludePath>.</IncludePath></VariousControls></Cads>
+        </TargetArmAds>
+      </TargetOption>
+      <Groups>
+        <Group><GroupName>Application</GroupName>
+          <Files>
+            <File><FileName>main.c</FileName><FileType>1</FileType><FilePath>main.c</FilePath></File>
+          </Files>
+        </Group>
+      </Groups>
+    </Target>
+  </Targets>
+</Project>

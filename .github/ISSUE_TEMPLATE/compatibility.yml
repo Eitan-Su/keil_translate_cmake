@@ -1,0 +1,59 @@
+name: Keil 工程兼容性
+description: 报告工程解析、生成、配置、编译、链接或调试配置问题
+title: "[兼容性] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这是公开仓库。请只提供脱敏的最小示例、首条有效错误和必要的工具版本。
+        请勿上传私有工程、密钥、商业 SDK、完整构建日志或含个人目录的报告。
+  - type: input
+    id: device
+    attributes:
+      label: 器件与工程来源
+      placeholder: STM32F103C8，公开 SDK 名称、版本、模板或示例名
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: 失败阶段
+      options:
+        - 读取 Keil 工程
+        - 生成 CMake
+        - CMake 配置
+        - 编译或链接
+        - 固件检查
+        - 编辑器或调试配置
+        - 桌面界面与安装包
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 环境与选项
+      description: 请填写 KeilForge 版本、操作系统、Target、编译器版本、CMake 版本和生成器。
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: 最小操作步骤与预期结果
+      description: 建议提供有权公开的示例来源。请注明原始工程在 Keil 中能否编译。
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: 首条有效错误及相关现象
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 信息检查
+      options:
+        - label: 已检查公开内容，已移除私有源码、凭据和个人信息。
+          required: true

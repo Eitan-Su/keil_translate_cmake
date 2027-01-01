@@ -23,7 +23,7 @@ import subprocess
 import threading
 import time
 from dataclasses import asdict, dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 from get_keil_mdk_info import find_keil_mdk_root, get_keil_mdk_info
 
@@ -1819,6 +1819,33 @@ class KeilProjectToCMake:
     def _add_cmsis_core_include(self) -> None:
         if "cortex-m" not in (self.cpu or "").lower():
             return
+
+        # 部分 SDK 的工程仅列出 CMSIS 下的器件目录，Keil 会从已安装的 PACK 补齐内核头。
+        # 只检查工程引用的 CMSIS 树，保留显式头文件顺序，避免混用相邻 SDK。
+        core = re.search(r"cortex-m(\d+)(\+|plus)?", self.cpu, re.IGNORECASE)
+        if core:
+            suffix = "plus" if core[2] else ""
+            header = f"core_cm{core[1]}{suffix}.h"
+            candidates: Set[Path] = set()
+            for directory in self._ordered_include_paths():
+                include = Path(directory)
+                if (include / header).is_file():
+                    return
+                for parent in include.parents:
+                    if parent.name.lower() == "cmsis":
+                        candidates.update((
+                            parent, parent / "Include", parent / "Core" / "Include"
+                        ))
+                        break
+            local = {
+                path.resolve(strict=False)
+                for path in candidates if (path / header).is_file()
+            }
+            if len(local) == 1:
+                self._add_include_path(str(next(iter(local))))
+                return
+            if len(local) > 1:
+                self.warnings.append(f"多个工程目录含 {header}，请显式指定 CMSIS 目录")
 
         direct_candidates: List[Path] = []
         pack_candidates: List[tuple[tuple[int, ...], Path]] = []
@@ -6269,8 +6296,10 @@ SECTIONS
         options: GenerationOptions,
         contents: Dict[str, Any],
     ) -> None:
-        workspace_root = self._vscode_workspace_root(output_path)
-        if workspace_root.resolve(strict=False) == output_path.resolve(strict=False):
+        # Windows 的短目录名和长目录名可能指向同一位置。relpath 的两端须采用同一表示。
+        output_path = self._resolved_path(output_path)
+        workspace_root = self._resolved_path(self._vscode_workspace_root(output_path))
+        if workspace_root == output_path:
             return
 
         root_vscode = workspace_root / ".vscode"
@@ -6421,7 +6450,9 @@ SECTIONS
         )
 
     def _relative_workspace_path(self, path: Path, output_path: Path) -> str:
-        return self._normalize_path(str(self._resolved_path(path)), str(output_path))
+        return self._normalize_path(
+            str(self._resolved_path(path)), str(self._resolved_path(output_path))
+        )
 
     def _artifact_path(
         self,
@@ -7210,9 +7241,13 @@ SECTIONS
             f.write("# Include directories\n")
             f.write("add_compile_options(\n")
             for include_path in self._ordered_include_paths():
-                absolute_include = Path(include_path).resolve(
-                    strict=False
-                ).as_posix()
+                # 在非 Windows 主机上保留带盘符和 UNC 的目标系统绝对目录。
+                windows_path = PureWindowsPath(include_path)
+                absolute_include = (
+                    windows_path.as_posix()
+                    if options.host_os == "windows" and windows_path.is_absolute()
+                    else Path(include_path).resolve(strict=False).as_posix()
+                )
                 escaped = self._cmake_escape_argument(f"-I{absolute_include}")
                 f.write(f'    "{escaped}"\n')
             f.write(")\n\n")

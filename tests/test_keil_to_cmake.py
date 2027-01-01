@@ -453,7 +453,7 @@ class KeilToCMakeTests(unittest.TestCase):
         with TemporaryDirectory() as temp_dir, patch(
             "keil_to_cmake.find_keil_mdk_root", return_value=None
         ), patch("keil_to_cmake.get_keil_mdk_info", return_value=None):
-            root = Path(temp_dir)
+            root = Path(temp_dir).resolve()
             uvprojx = self._write_minimal_project(root)
             tree = ET.parse(uvprojx)
             include = tree.getroot().find(
@@ -482,7 +482,7 @@ class KeilToCMakeTests(unittest.TestCase):
         with TemporaryDirectory() as temp_dir, patch(
             "keil_to_cmake.find_keil_mdk_root", return_value=None
         ), patch("keil_to_cmake.get_keil_mdk_info", return_value=None):
-            root = Path(temp_dir)
+            root = Path(temp_dir).resolve()
             uvprojx = self._write_minimal_project(root)
             linker_object = root / "Object Inputs" / "algorithm.o"
             linker_object.parent.mkdir()
@@ -991,7 +991,7 @@ class KeilToCMakeTests(unittest.TestCase):
         with TemporaryDirectory() as temp_dir, patch(
             "keil_to_cmake.find_keil_mdk_root", return_value=None
         ), patch("keil_to_cmake.get_keil_mdk_info", return_value=None):
-            root = Path(temp_dir)
+            root = Path(temp_dir).resolve()
             parser = KeilProjectToCMake(str(root / "sample.uvprojx"))
             for index in range(32):
                 source = root / f"module_{index:02d}.c"
@@ -1402,6 +1402,21 @@ class KeilToCMakeTests(unittest.TestCase):
                 parser.device_name = device
                 self.assertEqual(
                     parser._default_openocd_target_script(), expected
+                )
+
+    def test_workspace_reference_uses_same_directory_representation(self):
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir).resolve()
+            parser = KeilProjectToCMake(str(root / "sample.uvprojx"))
+            alias = root / "WORKSP~1"
+            long_name = root / "Workspace Example"
+            wrapper = long_name / ".vscode" / "debug.cfg"
+            with patch.object(
+                parser, "_resolved_path",
+                side_effect=lambda path: long_name if path == alias else path,
+            ):
+                self.assertEqual(
+                    parser._relative_workspace_path(wrapper, alias), ".vscode/debug.cfg"
                 )
 
     def test_openocd_jlink_wrapper_selects_swd_before_target(self):
@@ -3284,7 +3299,7 @@ class KeilToCMakeTests(unittest.TestCase):
         with TemporaryDirectory() as temp_dir, patch(
             "keil_to_cmake.find_keil_mdk_root", return_value=None
         ), patch("keil_to_cmake.get_keil_mdk_info", return_value=None):
-            root = Path(temp_dir)
+            root = Path(temp_dir).resolve()
             uvprojx = self._write_minimal_project(root)
             rvds, gcc = self._write_freertos_ports(root)
             wrapper = root / "Src" / "include_port.c"
@@ -3327,7 +3342,7 @@ class KeilToCMakeTests(unittest.TestCase):
 
     def test_freertos_source_and_file_local_includes_use_matching_gcc_port(self):
         with TemporaryDirectory() as temp_dir:
-            root = Path(temp_dir)
+            root = Path(temp_dir).resolve()
             rvds, gcc = self._write_freertos_ports(root)
             parser = KeilProjectToCMake(str(root / "sample.uvprojx"))
             source = str(rvds / "port.c")
@@ -3350,7 +3365,7 @@ class KeilToCMakeTests(unittest.TestCase):
 
     def test_freertos_mapping_requires_complete_port_in_same_kernel(self):
         with TemporaryDirectory() as temp_dir:
-            root = Path(temp_dir)
+            root = Path(temp_dir).resolve()
             for missing in ("port.c", "portmacro.h", "FreeRTOS.h"):
                 with self.subTest(missing=missing):
                     rvds, gcc = self._write_freertos_ports(root / missing)
@@ -3710,7 +3725,7 @@ class KeilToCMakeTests(unittest.TestCase):
 
     def test_external_source_and_unmapped_pack_keep_absolute_paths_with_warnings(self):
         with TemporaryDirectory() as temp_dir:
-            root = Path(temp_dir)
+            root = Path(temp_dir).resolve()
             repository = root / "firmware"
             project_dir = repository / "MDK-ARM"
             output = project_dir / "cmake-generated"
@@ -3747,6 +3762,42 @@ class KeilToCMakeTests(unittest.TestCase):
             self.assertTrue(any("vendor 映射" in warning for warning in parser.warnings))
             self.assertIn("仓库树外", stderr.getvalue())
             self.assertIn("vendor 映射", stderr.getvalue())
+
+    def test_cmsis_core_uses_matching_header_from_referenced_device_tree(self):
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir).resolve()
+            cmsis = root / "Firmware" / "CMSIS"
+            device = cmsis / "GD" / "GD32F30x" / "Include"
+            device.mkdir(parents=True)
+            (cmsis / "core_cm4.h").touch()
+            other = root / "unrelated" / "CMSIS"
+            other.mkdir(parents=True)
+            (other / "core_cm4.h").touch()
+            parser = KeilProjectToCMake(str(root / "demo.uvprojx"), str(root))
+            parser.cpu = "Cortex-M4"
+            parser._add_include_path(str(device))
+            parser._add_cmsis_core_include()
+            self.assertEqual(parser.include_path_order, [str(device), str(cmsis)])
+
+    def test_cmsis_core_keeps_explicit_choice_and_rejects_wrong_cpu(self):
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir).resolve()
+            cmsis = root / "Firmware" / "CMSIS"
+            device = cmsis / "device"
+            device.mkdir(parents=True)
+            (cmsis / "core_cm4.h").touch()
+            explicit = root / "preferred"
+            explicit.mkdir()
+            (explicit / "core_cm4.h").touch()
+            parser = KeilProjectToCMake(str(root / "demo.uvprojx"), str(root))
+            parser.cpu = "Cortex-M3"
+            parser._add_include_path(str(device))
+            parser._add_cmsis_core_include()
+            self.assertNotIn(str(cmsis), parser.include_paths)
+            parser.cpu = "Cortex-M4"
+            parser._add_include_path(str(explicit))
+            parser._add_cmsis_core_include()
+            self.assertEqual(parser.include_path_order, [str(device), str(explicit)])
 
     def test_cmsis_core_include_uses_numeric_version_order(self):
         with TemporaryDirectory() as temp_dir, patch(
@@ -3801,7 +3852,7 @@ class KeilToCMakeTests(unittest.TestCase):
         with TemporaryDirectory() as temp_dir, patch(
             "keil_to_cmake.find_keil_mdk_root", return_value=None
         ), patch("keil_to_cmake.get_keil_mdk_info", return_value=None):
-            root = Path(temp_dir)
+            root = Path(temp_dir).resolve()
             includes = root / "include"
             includes.mkdir()
             for name in ("a", "z"):
@@ -3832,7 +3883,7 @@ class KeilToCMakeTests(unittest.TestCase):
         with TemporaryDirectory() as temp_dir, patch(
             "keil_to_cmake.find_keil_mdk_root", return_value=None
         ), patch("keil_to_cmake.get_keil_mdk_info", return_value=None):
-            root = Path(temp_dir)
+            root = Path(temp_dir).resolve()
             target_dir = root / "RTE" / "_Target"
             device_dir = root / "RTE" / "Device" / "STM32F401VE"
             old_device_dir = root / "RTE" / "Device" / "STM32F401VC"

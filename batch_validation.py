@@ -318,6 +318,28 @@ def summarize(workspace: Workspace, output: Path, plan: dict, results: list[dict
     return summary
 
 
+def runtime_fingerprint(root: Path) -> str:
+    """系统工具链常用软链接。仅跟踪本机运行库，SDK 仍使用严格的 snapshot。"""
+    entries = {}
+    seen = set()
+    pending = [root]
+    while pending:
+        item = pending.pop()
+        actual = item.resolve(strict=True)
+        if item.is_symlink():
+            entries[str(item)] = {"target": str(actual)}
+        if actual in seen:
+            continue
+        seen.add(actual)
+        if actual.is_dir():
+            pending.extend(actual.iterdir())
+        elif actual.is_file():
+            entries[str(actual)] = digest(actual)
+        else:
+            raise BatchError(f"Unexpected toolchain entry: {actual}")
+    return identity(entries)
+
+
 def tool_facts(workspace: Workspace, output: Path, options: dict) -> dict:
     names = {"cmake": "cmake", "gcc": "arm-none-eabi-gcc", "size": "arm-none-eabi-size",
              "make": options.get("make_program") or ("ninja" if options["generator"] == "Ninja" else "make")}
@@ -336,10 +358,13 @@ def tool_facts(workspace: Workspace, output: Path, options: dict) -> dict:
             raise BatchError(f"Tool missing: {path}")
         facts[name] = {"path": str(path), "sha256": digest(path)}
     # 编译器内部程序、头文件和运行库同样决定固件内容。
-    facts["runtime"] = {str(p): identity(snapshot(p)) for p in (
-        gcc_bin.parent / "lib" / "gcc", gcc_bin.parent / "libexec" / "gcc",
-        gcc_bin.parent / "arm-none-eabi" / "include", gcc_bin.parent / "arm-none-eabi" / "lib"
-    ) if p.is_dir()}
+    prefix = gcc_bin.parent
+    roots = [prefix / "lib" / "gcc", prefix / "libexec" / "gcc"]
+    roots = [base / "arm-none-eabi" if (base / "arm-none-eabi").is_dir() else base
+             for base in roots]
+    for tree in (prefix / "arm-none-eabi", prefix / "lib" / "arm-none-eabi"):
+        roots.extend([tree / "include", tree / "lib"])
+    facts["runtime"] = {str(p): runtime_fingerprint(p) for p in roots if p.is_dir()}
     return facts
 
 

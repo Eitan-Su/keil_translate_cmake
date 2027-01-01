@@ -1,0 +1,40 @@
+{
+  "name": "keilforge",
+  "productName": "KeilForge",
+  "desktopName": "keilforge.desktop",
+  "version": "2.0.0-beta.1",
+  "private": true,
+  "type": "module",
+  "description": "Convert Keil projects to CMake and validate embedded builds",
+  "author": "KeilForge contributors",
+  "license": "Apache-2.0",
+  "main": "electron/main.cjs",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "npm run build && electron .",
+    "start": "electron .",
+    "check": "tsc --noEmit && node --check electron/main.cjs && node --check electron/preload.cjs && node --check electron/runner.cjs",
+    "core": "node scripts/build-core.cjs",
+    "build": "npm run check && npm run core && vite build",
+    "test": "node --test tests/*.test.cjs",
+    "test:e2e": "node tests/workbench.cjs",
+    "package": "npm run build && node scripts/freeze.cjs && electron-builder --publish never && node scripts/check-package.cjs"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "lucide-react": "^0.577.0",
+    "@radix-ui/react-dialog": "^1.1.15"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "playwright": "^1.60.0",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.0"
+  }
+}
