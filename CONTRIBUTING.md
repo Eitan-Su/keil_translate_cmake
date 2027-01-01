@@ -52,7 +52,7 @@ node desktop/tests/sdk.cjs
 | 任务 | 内容 |
 | --- | --- |
 | CI | Go 格式、静态检查和竞态测试，React 类型检查，Actionlint，Windows 和 Linux 兼容测试，16 家厂商的 50 个最小工程编译与 ELF 检查、Electron 交互 |
-| Desktop packages | 相关 PR、版本标签或手动触发，在三种系统原生打包、启动并验证，生成 SHA-256 清单 |
+| Desktop packages | 相关 PR、版本标签或手动触发，在 Windows、Linux、macOS Apple Silicon 和 Intel Mac 上分别原生打包、启动并验证，生成 SHA-256 清单 |
 | SDK regression | 相关 PR、每周一及手动触发，分别通过批量工具和桌面核心验证 36 个 GD32、AT32、CH32 目标，保留摘要 |
 
 GitHub Actions 使用只读仓库权限和固定的 Action 提交。测试包保留 14 天。安装包未使用发行证书，生成测试包不会创建 Release。

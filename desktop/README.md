@@ -28,7 +28,7 @@ npm run package
 
 ## 芯片库
 
-三平台测试包均内置同一份器件目录。macOS 使用 GitHub 的 `macos-15` 标准 ARM64 运行器，构建和启动检查均面向 Apple Silicon。
+三平台测试包均内置同一份器件目录。macOS 使用 GitHub 的 `macos-15` 和 `macos-15-intel` 标准运行器分别打包和启动。Apple Silicon 选择 `KeilForge-macOS-ARM64`，Intel Mac 选择 `KeilForge-macOS-X64`。
 
 左侧“芯片库”可按中英文厂商名、型号或已收录的封装别名筛选。已识别型号的工程可点击器件名查看预设，选择“返回工程”继续转换。多核芯片的内核按钮用于查阅各核配置，实际目标以工程为准。内存表分列独立区域和映射，主区容量仅指单个区域。
 

@@ -16,6 +16,7 @@ KeilForge 将 Keil µVision 的 `.uvprojx` 和 `.uvproj` 工程转换为 CMake�
 | Windows x64 | 安装程序和 ZIP |
 | Linux x64 | AppImage 和 tar.gz |
 | macOS Apple Silicon | DMG 和 ZIP |
+| macOS Intel x64 | DMG 和 ZIP |
 
 当前桌面版采用 Electron、React 和 TypeScript，Go 负责任务调度、构建验证和诊断，现有 Python 生成器保留器件适配规则。原有 Qt 界面和命令行入口继续保留。详见 [桌面版使用与开发](desktop/README.md)、[参与开发](CONTRIBUTING.md) 和 [已验证工程](docs/verified_keil_projects.md)。
 

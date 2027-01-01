@@ -30,8 +30,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The macos-15 standard image builds and tests natively on Apple Silicon.
-        os: [windows-latest, ubuntu-latest, macos-15]
+        # Each Mac needs native Go, Python, Electron and an application launch test.
+        os: [windows-latest, ubuntu-latest, macos-15, macos-15-intel]
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
       PYTHONUTF8: "1"
