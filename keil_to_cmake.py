@@ -6269,8 +6269,10 @@ SECTIONS
         options: GenerationOptions,
         contents: Dict[str, Any],
     ) -> None:
-        workspace_root = self._vscode_workspace_root(output_path)
-        if workspace_root.resolve(strict=False) == output_path.resolve(strict=False):
+        # Windows 的短目录名和长目录名可能指向同一位置。relpath 的两端须采用同一表示。
+        output_path = self._resolved_path(output_path)
+        workspace_root = self._resolved_path(self._vscode_workspace_root(output_path))
+        if workspace_root == output_path:
             return
 
         root_vscode = workspace_root / ".vscode"
@@ -6421,7 +6423,9 @@ SECTIONS
         )
 
     def _relative_workspace_path(self, path: Path, output_path: Path) -> str:
-        return self._normalize_path(str(self._resolved_path(path)), str(output_path))
+        return self._normalize_path(
+            str(self._resolved_path(path)), str(self._resolved_path(output_path))
+        )
 
     def _artifact_path(
         self,
