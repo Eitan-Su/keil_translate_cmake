@@ -8149,11 +8149,13 @@ endif()
         f.write("    -Wl,--relax\n")
         if linker_source == "generated":
             f.write("    -Wl,--require-defined=Reset_Handler\n")
-            if self.flash_origin and self.flash_origin % 4096:
-                # Do not map ELF headers into a preceding bootloader or CPU
-                # partition when the application starts part-way into a page.
-                page_size = self.flash_origin & -self.flash_origin
-                f.write(f"    -Wl,-z,max-page-size={page_size}\n")
+        # GNU Arm ld defaults vary between 4 and 64 KiB. A partially occupied
+        # first page can map the ELF headers into the preceding firmware.
+        # Bound the page for generated and matched SDK scripts only.
+        if (self.flash_origin and self.flash_origin % 0x10000
+                and not self.linker_script.lower().endswith(".ld")):
+            page_size = min(4096, self.flash_origin & -self.flash_origin)
+            f.write(f"    -Wl,-z,max-page-size={page_size}\n")
         f.write("    -Wl,-Map=${MAP_FILE}\n")
         f.write("    -Wl,--print-memory-usage\n")
         if xmc and any(Path(s).name.lower() == "syscalls.c" for s in source_files):

@@ -153,6 +153,10 @@ def build(case, directory):
         shutil.rmtree(work)
     except (OSError, BatchError, ValueError, KeyError, subprocess.SubprocessError) as error:
         result.update(status="failed", error=str(error), directory=work.name)
+        elf = work / "build/Preset.elf"
+        if elf.is_file() and shutil.which("arm-none-eabi-readelf"):
+            with log.open("a", encoding="utf-8") as handle:
+                subprocess.run(["arm-none-eabi-readelf", "-lW", elf], stdout=handle, stderr=subprocess.STDOUT)
     return result
 
 

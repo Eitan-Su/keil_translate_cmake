@@ -223,6 +223,24 @@ class ConverterTests(unittest.TestCase):
         script.write_text("MEMORY {\n RAM (rx) : ORIGIN = 0x30000000, LENGTH = 256K - 512\n}\nSECTIONS {}\n")
         self.assertIsNone(p._guess_gcc_linker_script())
 
+    def test_load_headers_fit_the_partition_even_with_64k_linker_pages(self):
+        for name, common, page in [
+            ("XMC1100-Q040x0016", "", 4096),
+            ("XMC5100-F64K576AA:Cortex-M4", "<Cpu>IROM(0x10048000,0x48000) IRAM(0x8008000,0x8000)</Cpu>", 4096),
+            ("LPC55S69:cm33_core1", "<Cpu>IROM(0x4ec00,0x4ec00) IRAM(0x20020000,0x20000)</Cpu>", 1024),
+            ("STM32F103C8", "", None),
+        ]:
+            with self.subTest(device=name):
+                p = self.parse(name, common)
+                out = self.root / name.split(":")[0]
+                options = GenerationOptions(compiler="gcc", generator="Ninja")
+                self.assertTrue(p.generate_cmake(str(out), generation_options=options), p.last_error)
+                text = (out / "CMakeLists.txt").read_text(encoding="utf-8")
+                if page:
+                    self.assertIn(f"-Wl,-z,max-page-size={page}\n", text)
+                else:
+                    self.assertNotIn("max-page-size", text)
+
     def test_keil_overrides_and_empty_tags(self):
         common = "<Cpu>IROM(0x08000000,0x100000) IRAM(0x20000000-0x2001ffff)</Cpu>"
         nodes = """<OnChipMemories>
