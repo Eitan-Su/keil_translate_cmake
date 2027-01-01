@@ -7,6 +7,7 @@ const work = path.join(root, 'desktop/build/engine')
 execFileSync(python, [
   '-m', 'PyInstaller', '--noconfirm', '--clean', '--onedir',
   '--name', 'keilforge-engine', '--paths', root,
+  '--add-data', path.join(root, 'devices/catalog.json') + path.delimiter + 'devices',
   '--distpath', path.join(root, 'desktop/bin'), '--workpath', work, '--specpath', work,
   '--exclude-module', 'PySide6', '--exclude-module', 'tkinter',
   path.join(root, 'tools/desktop_engine.py'),

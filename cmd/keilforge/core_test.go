@@ -24,9 +24,31 @@ func TestInspect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Target{Name: "Pulse", Vendor: "STMicroelectronics", Device: "STM32F103C8", CPU: "Cortex-M3", Files: 1, Artifact: "Pulse"}
+	want := Target{Name: "Pulse", Vendor: "STMicroelectronics", Device: "STM32F103C8", Preset: "STM32F103C8", CPU: "Cortex-M3", Files: 1, Artifact: "Pulse"}
 	if len(p.Targets) != 1 || p.Targets[0] != want {
 		t.Fatalf("unexpected project %+v", p)
+	}
+}
+
+func TestDevicePresets(t *testing.T) {
+	src := filepath.Join(t.TempDir(), "chip.uvprojx")
+	xml := `<Project><Targets>
+	<Target><TargetName>A</TargetName><TargetOption><TargetCommonOption><Device>-GD32E230C8T6</Device></TargetCommonOption></TargetOption></Target>
+	<Target><TargetName>B</TargetName><TargetOption><TargetCommonOption><Device>STM32H745ZIT6</Device></TargetCommonOption></TargetOption></Target>
+	<Target><TargetName>C</TargetName><TargetOption><TargetCommonOption><Device>AT32F415RCT7</Device><Vendor>Custom</Vendor></TargetCommonOption>
+	<TargetArmAds><ArmAdsMisc><AdsCpuType>"custom-core"</AdsCpuType></ArmAdsMisc></TargetArmAds></TargetOption></Target>
+	</Targets></Project>`
+	if err := os.WriteFile(src, []byte(xml), 0600); err != nil {
+		t.Fatal(err)
+	}
+	p, err := inspect(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, b, c := p.Targets[0], p.Targets[1], p.Targets[2]
+	if a.CPU != "Cortex-M23" || a.Vendor != "GigaDevice" || a.Preset != "GD32E230C8" ||
+		b.Preset != "STM32H745ZITx" || b.CPU != "" || c.CPU != "custom-core" || c.Vendor != "Custom" {
+		t.Fatalf("preset overrides: %+v", p)
 	}
 }
 

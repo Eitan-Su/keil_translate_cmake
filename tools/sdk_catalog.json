@@ -42,6 +42,33 @@
       "id": "at32f415",
       "version": "2.1.8",
       "source": {"type": "local", "root_env": "AT32F415_SDK"}
+    },
+    {
+      "id": "at32f415-gpio",
+      "version": "2.1.9",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/ArteryTek/AT32F415_Firmware_Library/zip/169f2de8932dcb0d96e42bc7f58e53bb3fcdeef1",
+        "sha256": "5de8c22c3f41d3341f3914ea90b1d1c1fb37d8f2ded4cd5409503ac61997de6f",
+        "format": "zip",
+        "root": "AT32F415_Firmware_Library-169f2de8932dcb0d96e42bc7f58e53bb3fcdeef1"
+      },
+      "include": [
+        "project/at_start_f415/examples/gpio/*/mdk_v5/*.uvprojx",
+        "project/at_start_f415/templates/mdk_v5/template.uvprojx"
+      ]
+    },
+    {
+      "id": "ch32f20x",
+      "version": "d54bae0574c2",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/openwch/ch32f20x/zip/d54bae0574c23504c31c40f036718d4320962950",
+        "sha256": "8367f616229d30a4674ee8c5dce8f88e51cf7a8b5ac376154380350be90e4549",
+        "format": "zip",
+        "root": "ch32f20x-d54bae0574c23504c31c40f036718d4320962950"
+      },
+      "include": ["EVT/EXAM/GPIO/GPIO_Toggle/CH32F20x.uvprojx"]
     }
   ]
 }

@@ -32,7 +32,7 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
       - name: Check Go formatting and packages
         run: |
-          unformatted="$(gofmt -l cmd)"
+          unformatted="$(gofmt -l cmd devices)"
           if [[ -n "$unformatted" ]]; then
             printf 'Run gofmt on\n%s\n' "$unformatted"
             exit 1
@@ -127,6 +127,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi ninja-build xvfb xauth
       - name: Compile and check the Pulse firmware
         run: python tools/run_regression.py run --catalog tests/samples/catalog.json --out .cache/pulse
+      - name: Compile and inspect device-only projects for all 16 vendors
+        run: python -B tools/check_device_presets.py
       - name: Build and test the desktop application
         working-directory: desktop
         run: |
@@ -142,6 +144,7 @@ jobs:
           path: |
             .cache/pulse/summary.md
             .cache/pulse/summary.json
+            .cache/device-checks/summary.json
             desktop/test-results/*.png
           retention-days: 7
           if-no-files-found: ignore

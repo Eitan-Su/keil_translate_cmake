@@ -1,0 +1,74 @@
+.canvas.devices { gap: 17px }
+.device-controls, .device-browser, .device-list footer, .device-detail header, .device-detail h3,
+.device-controls .search, .device-controls>small, .core-select {
+  display: flex; align-items: center; gap: 10px;
+}
+.device-controls { justify-content: flex-start; gap: 20px }
+.device-controls .search { width: min(40%, 375px) }
+.device-controls .inline-select { gap: 8px }
+.device-controls .select select { height: var(--field); width: 182px }
+.device-controls>small, .device-controls>.text-btn { margin-left: auto }
+.device-controls>small { gap: 7px }
+.device-controls>small svg { width: 15px; height: 15px }
+.device-browser { min-height: 0; flex: 1; align-items: stretch; gap: var(--gap) }
+.device-list.panel { display: flex; flex-direction: column; width: clamp(228px,31%,323px); padding: 0; overflow: hidden }
+.device-count { padding: 17px 20px 14px; font-size: 13px; color: var(--subtle); border-bottom: 1px solid var(--line) }
+.device-count b { color: var(--blue); padding-left: 3px; font-weight: 570 }
+.device-rows { min-height: 0; flex: 1; overflow: auto; padding: 7px }
+.device-rows button {
+  text-align: left; justify-content: space-between; display: flex; border-radius: 9px;
+  width: 100%; padding: 11px 12px; gap: 6px; color: var(--subtle);
+}
+.device-rows button:hover { background: var(--soft) }
+.device-rows b, .device-rows small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.device-rows b { font-size: 14px; font-weight: 580 }
+.device-rows small { font-size: 12px; margin-top: 3px }
+.device-rows svg { opacity: 0 }
+.device-rows button[aria-pressed=true] { background: var(--active) }
+.device-rows button[aria-pressed=true] b, .device-rows button[aria-pressed=true] svg { opacity: 1; color: var(--blue-deep) }
+.device-list footer { justify-content: space-between; padding: 6px 12px; border-top: 1px solid var(--line) }
+.device-detail, .device-empty { flex: 1 }
+.device-detail { overflow: auto; user-select: text }
+.device-detail header { gap: 14px }
+.device-detail header div { min-width: 0 }
+.device-detail header em { background: var(--ok-tint); padding: 4px 9px; color: var(--ok); border-radius: 6px; font-style: normal; font-size: 12px; margin-left: auto; flex: none }
+.device-detail h2 { font-size: 23px; line-height: 1.4; letter-spacing: -.4px; overflow-wrap: anywhere }
+.device-glyph { flex: none; width: 50px; height: 50px; border-radius: 14px; background: var(--active); display: grid; place-items: center; color: var(--blue) }
+.device-glyph svg { width: 28px; height: 28px }
+.core-select { margin-top: 16px; gap: 7px }
+.core-select button { border-radius: 7px; font-size: 13px; padding: 6px 12px; color: var(--subtle); background: var(--soft) }
+.core-select button[aria-pressed=true] { background: var(--active); color: var(--blue-deep); font-weight: 560 }
+.device-spec { display: grid; grid-template-columns: repeat(4,1fr); padding: 16px 0; gap: 8px 0; margin: 21px 0 0; background: var(--soft); border-radius: 11px }
+.device-spec div { padding-left: clamp(12px,1.42vw,24px) }
+.device-spec div + div { border-left: 1px solid var(--line) }
+.device-spec b { display: block; margin-top: 4px; font-size: clamp(13px,1.15vw,16px); font-weight: 600 }
+.device-detail h3 { gap: 8px; margin: 23px 0 11px; font-size: 14px }
+.device-detail h3 svg { width: 17px; color: var(--blue) }
+.device-detail h3 small { color: var(--subtle); font-size: 12px; font-weight: 400; margin-left: auto }
+.device-detail table { width: 100%; border-collapse: collapse; font: 13px var(--mono); color: var(--text) }
+.device-detail th, .device-detail td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line) }
+.device-detail th { background: var(--soft); font: 12px Inter, sans-serif; color: var(--subtle) }
+.device-detail th:first-child { border-top-left-radius: 8px }
+.device-detail th:last-child { border-top-right-radius: 8px }
+.device-detail td:first-child { overflow-wrap: anywhere }
+.device-detail td:last-child, .device-detail th:last-child { text-align: right; white-space: nowrap }
+.device-detail i { display: inline-block; width: 7px; height: 7px; background: var(--blue); margin-right: 9px; border-radius: 2px; vertical-align: 1px }
+.device-detail i.ram { background: var(--ok) }
+.device-detail dl { margin: 0; font-size: 13px }
+.device-detail dl>div { display: grid; grid-template-columns: 108px 1fr; gap: 8px; padding: 7px 0 }
+.device-detail dt { color: var(--subtle) }
+.device-detail dd { font-family: var(--mono); margin: 0; overflow-wrap: anywhere }
+.device-detail p { font-size: 12.5px; line-height: 1.75 }
+.device-note { margin-top: 17px; border-top: 1px solid var(--line); padding-top: 16px }
+.device-detail .device-review { border-radius: 8px; background: var(--amber-tint); margin-top: 14px; padding: 8px 12px; color: var(--amber) }
+.device-empty { display: flex; flex-direction: column; gap: 12px; justify-content: center; align-items: center; text-align: center }
+.device-empty>svg { color: var(--muted); height: 30px; width: 30px }
+.specs .text-btn + span::before { content: ""; height: 12px; width: 1px; margin: 0 9px 0 9px; background: var(--control) }
+@media (max-width: 1080px) {
+  .device-controls { gap: 13px }
+  .device-controls .select select { width: 160px }
+  .device-detail dl>div { grid-template-columns: 86px 1fr }
+  .device-detail th, .device-detail td { padding: 9px 7px }
+  .device-spec div { padding-left: 9px }
+  .device-spec b, .device-detail table { font-size: 12px }
+}

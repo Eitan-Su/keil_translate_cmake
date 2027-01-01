@@ -25,6 +25,7 @@ import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path, PureWindowsPath
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+import devices
 from get_keil_mdk_info import find_keil_mdk_root, get_keil_mdk_info
 
 
@@ -859,6 +860,10 @@ class KeilProjectToCMake:
         self.output_name = ""
         self.target_name = ""
         self.device_name = ""
+        self.device_preset: Optional[devices.Preset] = None
+        self._preset_applied: List[str] = []
+        self._preset_review = ""
+        self._preset_cpu_conflict = False
         self.vendor = ""
         self.pack_id = ""
         self.cpu = ""
@@ -938,6 +943,7 @@ class KeilProjectToCMake:
 
             # 解析链接器设置
             self._parse_linker_settings(target)
+            self._apply_preset_memory()
 
             self._parse_project_rte_assets(root, self.target_name)
             self._parse_runtime_env(root, self.target_name)
@@ -1004,7 +1010,7 @@ class KeilProjectToCMake:
                 category = (file_node.get("category") or "").lower()
                 if suffix in {".h", ".hpp", ".hxx"}:
                     self.header_files.append(str(instance_path))
-                elif category == "source" and suffix in {
+                elif category in {"source", "sourcec", "sourcecpp", "sourceasm"} and suffix in {
                     ".c", ".cpp", ".cc", ".cxx", ".s", ".asm"
                 }:
                     self.source_files.append(str(instance_path))
@@ -1081,17 +1087,65 @@ class KeilProjectToCMake:
         self.ram_origin, self.ram_length = self._extract_memory_region(
             self.cpu_type, "IRAM"
         )
-        if self.flash_origin is None or self.flash_length is None:
-            self.flash_origin, self.flash_length = self._extract_memory_node(
-                root, "IROM"
-            )
-        if self.ram_origin is None or self.ram_length is None:
-            self.ram_origin, self.ram_length = self._extract_memory_node(
-                root, "IRAM"
-            )
+        # The Target memory editor can override the device defaults in Cpu.
+        for kind, nodes in (("flash", ("OCR_RVCT4", "IROM")), ("ram", ("OCR_RVCT9", "IRAM"))):
+            for name in nodes:
+                origin, size = self._extract_memory_node(root, name)
+                if size:
+                    setattr(self, kind + "_origin", origin)
+                    setattr(self, kind + "_length", size)
+                    break
 
-        if self.cpu_type == "":
+    def _selected_pack_directory(self) -> Optional[Path]:
+        return devices.pack_directory(self.pack_id, self._pack_roots())
+
+    def _pack_roots(self) -> List[str]:
+        return self._dedupe_keep_order([(self.mdk_info or {}).get("RTEPATH", ""), os.getenv("CMSIS_PACK_ROOT", "")])
+
+    def _select_device_preset(self, root: ET.Element) -> None:
+        definitions = self._get_element_text(root, ".//Cads/VariousControls/Define")
+        hints = dict(cpu=self.cpu, processor=self._get_element_text(root, ".//Pname"),
+                     defines={self._macro_name(d) for d in self._split_defines(definitions)})
+        try:
+            self.device_preset = devices.lookup(self.device_name, pack_dir=self._selected_pack_directory(), **hints)
+        except (OSError, ET.ParseError, ValueError) as error:
+            self.warnings.append(f"无法读取指定的器件包，使用离线器件资料。{error}")
+            self.device_preset = devices.lookup(self.device_name, **hints)
+        preset = self.device_preset
+        if not preset:
             return
+        if not self.vendor:
+            self.vendor = preset.vendor
+            self._preset_applied.append("vendor")
+        if not preset.core:
+            self._preset_review = devices.layout_reason(preset, set())
+        elif not self.cpu:
+            self.cpu = preset.core["cpu"]
+            self._preset_applied.append("cpu")
+        elif self._normalize_gcc_cpu_name(self.cpu) != self._normalize_gcc_cpu_name(preset.core["cpu"]):
+            self._preset_cpu_conflict = True
+            self._preset_review = f"工程内核 {self.cpu} 与器件内核 {preset.core['cpu']} 有差异，沿用工程配置"
+
+    def _apply_preset_memory(self) -> None:
+        preset = self.device_preset
+        if not preset:
+            return
+        defined = {self._macro_name(d) for d in self.defines}
+        self._preset_review = self._preset_review or devices.layout_reason(preset, defined, self.linker_script)
+        if self._preset_review:
+            if self._preset_cpu_conflict or not preset.core or not self.flash_length or not self.ram_length:
+                self.warnings.append(f"{preset.model} · {self._preset_review}")
+            return
+        for kind in ("flash", "ram"):
+            if getattr(self, kind + "_origin") is not None or getattr(self, kind + "_length") is not None:
+                continue
+            region = preset.region(kind)
+            if region:
+                setattr(self, kind + "_origin", region["start"])
+                setattr(self, kind + "_length", region["size"])
+                self._preset_applied.append(kind)
+        if {"flash", "ram"}.intersection(self._preset_applied):
+            self.warnings.append(f"{preset.model} · 工程内存信息缺失，采用器件默认主区。请核对引导程序和保留区。")
 
     @staticmethod
     def _extract_memory_region(cpu_desc: str, prefix: str) -> tuple[Optional[int], Optional[int]]:
@@ -1099,13 +1153,15 @@ class KeilProjectToCMake:
             return None, None
 
         pattern = re.compile(
-            rf"{prefix}\d*\((0x[0-9a-fA-F]+),(0x[0-9a-fA-F]+)\)", re.IGNORECASE
+            rf"\b{prefix}1?\(\s*(0x[\da-f]+)\s*([,-])\s*(0x[\da-f]+)\s*\)", re.IGNORECASE
         )
         match = pattern.search(cpu_desc)
         if match is None:
             return None, None
         try:
-            return int(match.group(1), 16), int(match.group(2), 16)
+            start, value = int(match[1], 16), int(match[3], 16)
+            size = value if match[2] == "," else value - start + 1
+            return start, size
         except ValueError:
             return None, None
 
@@ -1134,6 +1190,8 @@ class KeilProjectToCMake:
         return aliases.get(name, name)
 
     def _infer_cpu_from_device(self) -> str:
+        if self.device_preset:
+            return self.device_preset.core.get("cpu", "")
         clean_device = self._clean_device_name().upper()
         if clean_device.startswith("STM32F0"):
             return "Cortex-M0"
@@ -1478,6 +1536,7 @@ class KeilProjectToCMake:
             ads_cpu = self._get_element_text(root, ".//AdsCpuType").strip('"')
             if ads_cpu:
                 self.cpu = ads_cpu
+        self._select_device_preset(root)
         if not self.cpu:
             self.cpu = self._infer_cpu_from_device()
 
@@ -1487,10 +1546,16 @@ class KeilProjectToCMake:
 
         # FPU
         fpu_txt = self._get_element_text(root, ".//RvdsVP")
-        if not fpu_txt and (
-            "FPU2" in cpu_feature or cpu_feature.get("FPU") not in {None, "NO_FPU"}
-        ):
-            fpu_txt = "2"
+        if not fpu_txt:
+            if "FPU" in cpu_feature or "FPU2" in cpu_feature:
+                fpu = cpu_feature.get("FPU", "FPU2").upper()
+                fpu_txt = {"NO_FPU": "0", "0": "0", "DFPU": "3", "DP_FPU": "3"}.get(fpu, "2")
+            elif self.device_preset and not self._preset_review:
+                fpu_txt = {"double": "3", "single": "2", "none": "0"}.get(
+                    self.device_preset.core.get("fpu"), ""
+                )
+                if fpu_txt:
+                    self._preset_applied.append("fpu")
 
         if fpu_txt == "2" or fpu_txt == "3":
             self.cpu_flags += ["-mfloat-abi=hard"]
@@ -1764,6 +1829,8 @@ class KeilProjectToCMake:
         group: Optional[str],
         condition: Optional[str],
         sub: Optional[str] = None,
+        bundle: Optional[str] = None,
+        is_api: bool = False,
     ) -> None:
         """查找PDSC文件中指定类别和子类别的文件"""
         if not os.path.exists(filepath):
@@ -1777,9 +1844,19 @@ class KeilProjectToCMake:
             return
         root = tree.getroot()
 
-        for c_node in root.findall(".//component"):
+        # A component nested in a bundle inherits Cclass and Cbundle. Several
+        # boards can implement the same API with different sources.
+        if is_api:
+            candidates = root.findall("./apis/api")
+        else:
+            candidates = [c for c in root.findall("./components/component") if c.get("Cbundle") == bundle]
+            if bundle:
+                for b in root.findall("./components/bundle"):
+                    if b.get("Cclass") == cls and b.get("Cbundle") == bundle:
+                        candidates.extend(b.findall("component"))
+        for c_node in candidates:
             if (
-                c_node.get("Cclass") == cls
+                c_node.get("Cclass", cls if bundle else None) == cls
                 and c_node.get("Cgroup") == group
                 and c_node.get("Csub") == sub
                 and condition == c_node.get("condition")
@@ -1798,23 +1875,22 @@ class KeilProjectToCMake:
 
                     if c is None or p is None:
                         continue
-                    p = os.path.join(base, p).replace("\\", "/")
+                    path = devices.pack_file(Path(base), p)
+                    if path is None:
+                        continue
+                    p = str(path)
 
-                    if c == "source":
+                    if c in {"source", "sourceC", "sourceCpp", "sourceAsm"} and not is_api:
                         self.source_files.append(p)
                         source_parent = Path(p).parent
                         if source_parent.name.lower() == "src":
                             sibling_include = source_parent.parent / "inc"
                             if sibling_include.is_dir():
                                 self._add_include_path(str(sibling_include))
-                    else:
-                        if os.path.isdir(p):
-                            self._add_include_path(p)
-                        #
-                    #
-                #
-            #
-        # end-for
+                    elif path.is_dir():
+                        self._add_include_path(p)
+                    elif c == "header" and path.is_file():
+                        self._add_include_path(str(path.parent))
 
     def _add_cmsis_core_include(self) -> None:
         if "cortex-m" not in (self.cpu or "").lower():
@@ -1903,17 +1979,8 @@ class KeilProjectToCMake:
             self._add_include_path(str(selected))
 
     def _add_selected_device_pack_includes(self) -> None:
-        if not self.pack_id or not self.mdk_info:
-            return
-
-        rte_path = self.mdk_info.get("RTEPATH")
-        parts = self.pack_id.split(".", 2)
-        if not rte_path or len(parts) != 3:
-            return
-
-        vendor, package, version = parts
-        package_dir = Path(rte_path) / vendor / package / version
-        if not package_dir.is_dir():
+        package_dir = self._selected_pack_directory()
+        if not package_dir:
             return
 
         include_dirs: List[Path] = []
@@ -1953,23 +2020,39 @@ class KeilProjectToCMake:
         if runtime_env is None:
             return
 
-        if self.mdk_info is None or not self.mdk_info.get("RTEPATH"):
+        roots = self._pack_roots()
+        if not roots:
             self.warnings.append(
                 "未找到 Keil MDK RTEPATH，跳过 RTE 组件自动补全"
             )
             return
 
-        for c_node in runtime_env.findall(".//component"):
+        def installed(package: Optional[ET.Element]) -> Optional[Path]:
+            if package is None:
+                return None
+            package_id = ".".join(package.get(key, "") for key in ("vendor", "name", "version"))
+            path = devices.pack_directory(package_id, roots)
+            if path:
+                return path
+            # Some released examples retain the old component version while
+            # explicitly selecting a newer DFP. Never scan unrelated releases.
+            if package_id.split(".", 2)[:2] == self.pack_id.split(".", 2)[:2]:
+                path = self._selected_pack_directory()
+                if path:
+                    self._append_warning_once(f"未安装组件所列的 {package_id}，采用目标指定的 {self.pack_id}")
+            return path
+
+        for c_node in runtime_env.findall("./components/component") + runtime_env.findall("./apis/api"):
             targets = [n.get("name") for n in c_node.findall(".//targetInfo")]
-            if target_name not in targets:
+            if targets and target_name not in targets:
                 continue
 
             p_node = c_node.find(".//package")
             package_name = p_node.get("name") if p_node is not None else ""
             package_vendor = p_node.get("vendor") if p_node is not None else ""
-            package_version = p_node.get("version") if p_node is not None else ""
-
-            package_direpath = Path(self.mdk_info["RTEPATH"]) / Path(package_vendor) / Path(package_name) / Path(package_version)  # type: ignore
+            package_direpath = installed(p_node)
+            if not package_direpath:
+                continue
 
             package_filepath = (
                 package_direpath / f"{package_vendor}.{package_name}.pdsc"
@@ -1978,14 +2061,19 @@ class KeilProjectToCMake:
             c_class = c_node.get("Cclass")
             c_group = c_node.get("Cgroup")
             c_sub = c_node.get("Csub")
-            c_vendor = c_node.get("Cvendor")
             condition = c_node.get("condition")
+            if (package_vendor, package_name, c_group) == ("ARM", "CMSIS", "CORE"):
+                for rel in ("CMSIS/Core/Include", "CMSIS/Include"):
+                    if (package_direpath / rel).is_dir():
+                        self._add_include_path(str(package_direpath / rel))
+                        break
 
             self._search_pdsc_file(
-                str(package_filepath), c_class, c_group, condition, c_sub
+                str(package_filepath), c_class, c_group, condition, c_sub,
+                c_node.get("Cbundle"), is_api=c_node.tag == "api",
             )
 
-        for f_node in runtime_env.findall(".//file"):
+        for f_node in runtime_env.findall("./files/file"):
 
             targets = [n.get("name") for n in f_node.findall(".//targetInfo")]
             if target_name not in targets:
@@ -1995,16 +2083,20 @@ class KeilProjectToCMake:
             if name is None:
                 continue
 
-            package = f_node.find(".//package")
-            if package is not None:
-                package_name = package.get("name")
-                package_vendor = package.get("vendor")
-                package_version = package.get("version")
-
-                if package_name and package_vendor and package_version:
-                    p = Path(self.mdk_info["RTEPATH"]) / Path(package_vendor) / Path(package_name) / Path(package_version) / Path(name)  # type: ignore
-
-                    self.source_files.append(str(p))
+            if any(i.get("removed", "").lower() in {"1", "yes", "true"} for i in f_node.findall("instance")):
+                continue
+            if Path(name.replace("\\", "/")).name.lower() in self._project_rte_instance_names:
+                continue
+            folder = installed(f_node.find("package"))
+            file = devices.pack_file(folder, name) if folder else None
+            if file is None or not file.is_file():
+                self._append_warning_once(f"缺少工程引用的 Pack 文件 {name}")
+                continue
+            self._add_include_path(str(file.parent))
+            if file.suffix.lower() in {".h", ".hpp", ".hxx"}:
+                self.header_files.append(str(file))
+            elif file.suffix.lower() in {".c", ".cc", ".cpp", ".cxx", ".s", ".asm"}:
+                self.source_files.append(str(file))
 
     def _prepare_generation_options(
         self,
@@ -2071,8 +2163,16 @@ class KeilProjectToCMake:
     def _project_content_root(self) -> Path:
         project_dir = self._resolved_path(self.project_dir)
         paths = [project_dir]
+        pack_roots = [self._resolved_path(p) for p in self._pack_roots()]
 
         def add_project_path(path: Path) -> None:
+            # An installed CMSIS component outside the project's own pack
+            # must not expand recursive searches to the whole pack cache.
+            for root in pack_roots:
+                if path.is_relative_to(root):
+                    package = path.relative_to(root).parts[:3]
+                    if len(package) < 3 or not project_dir.is_relative_to(root.joinpath(*package)):
+                        return
             try:
                 common = Path(os.path.commonpath((str(project_dir), str(path))))
             except ValueError:
@@ -2293,6 +2393,18 @@ class KeilProjectToCMake:
         self, output_path: Path, options: GenerationOptions
     ) -> None:
         report = asdict(self.converted_target(output_path, options))
+        if self.device_preset:
+            report["device_preset"] = {
+                **asdict(self.device_preset),
+                "applied": self._preset_applied,
+                "review": self._preset_review,
+                "effective_defines": self._effective_defines(options.compiler),
+                "cpu_options": self._gcc_cpu_options() if options.compiler == "gcc" else self.cpu_flags,
+                "target_memory": {
+                    "flash": {"start": self.flash_origin, "size": self.flash_length},
+                    "ram": {"start": self.ram_origin, "size": self.ram_length},
+                },
+            }
         with open(output_path / "conversion-report.json", "w", encoding="utf-8") as f:
             json.dump(report, f, indent=2, ensure_ascii=False)
 
@@ -2503,20 +2615,30 @@ class KeilProjectToCMake:
 
     def _inferred_device_defines(self) -> List[str]:
         inferred: List[str] = []
+        preset = self.device_preset
+        explicit = {self._macro_name(d) for d in self.defines} | self.undefines
+        hardware = preset.core.get("defines", []) if preset else []
 
         startup_define = self._startup_device_define()
         if startup_define:
             inferred.append(startup_define)
 
         stm32f1_define = self._infer_stm32f1_stdperiph_define()
-        if stm32f1_define:
+        if stm32f1_define and not any(d.startswith("STM32F10X_") for d in hardware):
             inferred.append(stm32f1_define)
 
+        for define in hardware:
+            # Preserve the project's chosen device macro, including library
+            # variants such as STM32F10X_MD or GD32F30X_HD.
+            family = re.match(r"^(STM32F10X_|GD32\w{4}_|NRF\d{5}_|CORE_CM|CPU_)", define)
+            if family and any(d.startswith(family[1]) for d in explicit | set(inferred)):
+                continue
+            inferred.append(define)
         device_name = self._clean_device_name()
         if device_name and re.fullmatch(r"[A-Za-z_]\w*", device_name):
             inferred.append(device_name)
 
-        return self._dedupe_keep_order(inferred)
+        return [d for d in self._dedupe_keep_order(inferred) if d not in explicit]
 
     @staticmethod
     def _is_armasm_startup_source(path: Path) -> bool:
@@ -2654,7 +2776,14 @@ class KeilProjectToCMake:
         return self._dedupe_keep_order(calls)
 
     def _generate_gnu_startup_from_armasm(self, source_path: Path, dest: str) -> Optional[str]:
-        vector_entries = self._parse_armasm_vector_entries(source_path)
+        boot_routine: List[str] = []
+        if (self._clean_device_name().upper().startswith(("HT32F52342", "HT32F52352"))
+                and source_path.stem.lower() == "startup_ht32f52342_52"):
+            from devices.holtek import startup
+
+            vector_entries, boot_routine = startup(source_path.read_text(encoding="utf-8", errors="ignore"))
+        else:
+            vector_entries = self._parse_armasm_vector_entries(source_path)
         if len(vector_entries) < 2:
             return None
 
@@ -2741,6 +2870,7 @@ class KeilProjectToCMake:
                 "    b .Lhang",
                 ".size Reset_Handler, .-Reset_Handler",
                 "",
+                *boot_routine,
                 '.section .text.Default_Handler,"ax",%progbits',
                 ".type Default_Handler, %function",
                 "Default_Handler:",
@@ -3074,6 +3204,29 @@ class KeilProjectToCMake:
                     original_content, source_path, staged_dir
                 )
                 normalized_source = source_path.as_posix().lower()
+                if (source_path.name.lower() == "retarget.c" and "#include <rt_misc.h>" in content
+                        and "__use_no_semihosting_swi" in content and "SER_PutChar(" in content
+                        and "SER_GetChar(" in content and (source_path.parent / "Serial.h").is_file()):
+                    content = content.replace("#include <rt_misc.h>", "#undef ferror")
+                    content += """
+/* newlib serial hooks for the Arm C library retarget example. */
+__attribute__((weak)) int _write(int fd, const char *buf, int length) {
+    (void)fd;
+    for (int i = 0; i < length; ++i) {
+        if (SER_PutChar((unsigned char)buf[i]) < 0) return i ? i : -1;
+    }
+    return length;
+}
+__attribute__((weak)) int _read(int fd, char *buf, int length) {
+    (void)fd;
+    if (length <= 0) return 0;
+    int ch = SER_GetChar();
+    if (ch < 0) return -1;
+    *buf = (char)ch;
+    return 1;
+}
+"""
+                    self._append_warning_once("Retarget.c · 已在副本中补充 newlib 串口读写接口，请核对板级串口行为")
                 if (
                     source_path.name.lower() == "port.c"
                     and "/portable/rvds/arm_cm0/" in normalized_source
@@ -3364,12 +3517,13 @@ class KeilProjectToCMake:
             staged = self._stage_gcc_source_file(source_path, dest)
             if "startup_" in source_path.name.lower():
                 staged_path = Path(staged)
+                generated = self._asset_source(source_path, Path(dest)) == "generated"
                 self._record_asset(
                     "startup",
                     staged_path,
-                    self._asset_source(source_path),
-                    "exact",
-                    f"Reused GCC-compatible startup source: {source_path}",
+                    self._asset_source(source_path, Path(dest)),
+                    "review_required" if generated else "exact",
+                    f"Adapted startup source: {source}" if generated else f"Reused GCC-compatible startup source: {source_path}",
                 )
             append_prepared(staged)
         return self._dedupe_keep_order(prepared)
@@ -3378,6 +3532,11 @@ class KeilProjectToCMake:
         device = re.sub(r"[^a-z0-9_]+", "", self._clean_device_name().lower())
         primary = device.split("_", 1)[0]
         keys = [primary] if primary else []
+        if self.device_preset:
+            core = self.device_preset.core
+            for name in [self.device_preset.model, *core.get("defines", []), Path(core.get("header", "")).stem]:
+                if re.fullmatch(r"[A-Za-z0-9_]+", name) and any(ch.isdigit() for ch in name):
+                    keys.append(name.lower())
         family_match = re.match(r"([a-z]+)(\d{2})\d+", primary)
         if family_match:
             keys.append(f"{family_match.group(1)}{family_match.group(2)}")
@@ -3709,10 +3868,10 @@ class KeilProjectToCMake:
                 r"(?i)\bblx?\s+([A-Za-z_][A-Za-z0-9_]*)\b", content
             ),
         )
+        summary.quoted_includes = re.findall(
+            r'^\s*#\s*include\s*"([^"]+)"', content, re.MULTILINE
+        )
         if is_cxx:
-            summary.quoted_includes = re.findall(
-                r'^\s*#\s*include\s*"([^"]+)"', content, re.MULTILINE
-            )
             summary.class_names = set(re.findall(
                 r"\b(?:class|struct|union)\s+([A-Za-z_]\w*)", sanitized
             ))
@@ -4166,6 +4325,7 @@ class KeilProjectToCMake:
         inline_forced_names: Set[str] = set()
         uint32_function_names: Set[str] = set()
         static_function_names: Set[str] = set()
+        includes: Set[str] = set()
         for source in self.source_files:
             try:
                 summary = self._analyze_source_file(Path(source))
@@ -4173,6 +4333,7 @@ class KeilProjectToCMake:
                 continue
             uint32_function_names.update(summary.uint32_functions)
             static_function_names.update(summary.static_functions)
+            includes.update(summary.quoted_includes)
         include_pattern = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.MULTILINE)
         header_references: Dict[str, List[str]] = {}
         canonical_candidates = [str(self._resolved_path(path)) for path in candidates]
@@ -4182,9 +4343,11 @@ class KeilProjectToCMake:
                 content = header_path.read_text(encoding="utf-8", errors="ignore")
             except OSError:
                 continue
+            references = include_pattern.findall(content)
+            includes.update(references)
             header_references[header] = [
                 Path(included.replace("\\", "/")).name.lower()
-                for included in include_pattern.findall(content)
+                for included in references
             ]
             if header_path.name.lower() in generated_names:
                 continue
@@ -4216,6 +4379,7 @@ class KeilProjectToCMake:
                 f"GCC 兼容头: {header_path}"
             )
 
+        self._add_case_aliases(dest, canonical_candidates, includes)
         if generated_names:
             compat_dir_text = str(compat_dir.resolve(strict=False))
             self._add_include_path(compat_dir_text)
@@ -4807,6 +4971,8 @@ class KeilProjectToCMake:
         path_text = path.as_posix().lower()
         file_name = path.name.lower()
         normalized_file_name = re.sub(r"[^a-z0-9]", "", file_name)
+        if self.device_preset and self.device_preset.core.get("linker", "").lower() == file_name:
+            score += 100
 
         if "/startup/gcc/linker/" in path_text:
             score += 10
@@ -4851,6 +5017,56 @@ class KeilProjectToCMake:
             return False
         return re.search(r"(?m)^\s*(?:SECTIONS|INCLUDE)\b", content) is not None
 
+    def _matches_linker_device(self, path: Path) -> bool:
+        if not self.device_preset:
+            return True
+        # A matching density suffix alone is insufficient, especially when
+        # several SDKs share a common source tree.
+        name = path.stem.upper().removeprefix("GCC_").removesuffix("_FLASH")
+        expected = self.device_preset.core.get("linker", "").upper()
+        if expected and path.name.upper() == expected:
+            return True
+        nrf = re.match(r"(NRF5\d{4}_XX[A-Z]{2})(?:_|$)", name)
+        if nrf:
+            return nrf[1] in (self.device_preset.model.upper(), self._clean_device_name().upper())
+        if self.device_preset.layout == "density":
+            return False
+        token = re.match(
+            r"((?:STM32|AT32|GD32|CH32|APM32|HC32|MM32|N32|PY32|HT32)[A-Z]\w{3}|"
+            r"NRF\d{5}|LPC\d{4}|ATSAM[A-Z]\d{2}|MSPM0\w{5}|TM4C\d{3}|XMC\d{4})", name
+        )
+        if not token:
+            return True
+        model = self._clean_device_name().upper()
+        if not model.startswith(token[1]):
+            return False
+        if re.fullmatch(r"[A-Z0-9]+", name):
+            pattern = re.escape(name).replace("X", "[A-Z0-9]")
+            return bool(re.match(pattern, model) or re.match(pattern, self.device_preset.model.upper()))
+        return True
+
+    def _matches_linker_memory(self, path: Path) -> bool:
+        """Reject SDK defaults which would overwrite Keil application partitions."""
+        if not self.device_preset:
+            return True
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+        for name, start, size, unit in re.findall(
+            r"(?im)^\s*(FLASH|RAM)\s*(?:\([^)]*\))?\s*:\s*ORIGIN\s*=\s*(0x[0-9a-f]+|\d+)\s*,"
+            r"\s*LENGTH\s*=\s*(0x[0-9a-f]+|\d+)\s*([KM]?)\s*[;,]?[ \t]*(?://.*)?$", text
+        ):
+            kind = name.lower()
+            origin = getattr(self, kind + "_origin")
+            length = getattr(self, kind + "_length")
+            if origin is None or not length or kind in self._preset_applied:
+                continue
+            region_size = int(size, 16 if size.lower().startswith("0x") else 10) * {"": 1, "K": 1024, "M": 1 << 20}[unit.upper()]
+            region_start = int(start, 16 if start.lower().startswith("0x") else 10)
+            if (origin, length) != (region_start, region_size):
+                self._append_warning_once(f"{path.name} 与工程 {name} 分区有差异，跳过自动选择")
+                return False
+        return True
+
     def _guess_gcc_linker_script(self, dest: Optional[str] = None) -> Optional[str]:
         if self.linker_script and self.linker_script.lower().endswith(".ld"):
             return str(Path(self.linker_script).resolve(strict=False))
@@ -4878,8 +5094,24 @@ class KeilProjectToCMake:
         candidates = [
             candidate
             for candidate in candidates
-            if candidate.is_file() and self._is_gcc_linker_script_candidate(candidate)
+            if candidate.is_file() and self._matches_linker_device(candidate)
+            and self._is_gcc_linker_script_candidate(candidate)
+            and self._matches_linker_memory(candidate)
         ]
+        if candidates and any(
+            Path(s).stem.lower().startswith("startup_") and Path(s).suffix.lower() in {".s", ".asm"}
+            and self._is_armasm_startup_source(Path(s)) for s in self._gcc_source_files()
+        ):
+            # The generated GNU reset handler consumes these symbols. SDK
+            # scripts for a different reset sequence cannot be paired with it.
+            required = ("_estack", "_sidata", "_sdata", "_edata", "_sbss", "_ebss")
+            for candidate in candidates.copy():
+                text = candidate.read_text(encoding="utf-8", errors="ignore")
+                if not re.search(r"(?m)^\s*INCLUDE\b", text) and not all(
+                    re.search(rf"\b{symbol}\b", text) for symbol in required
+                ):
+                    candidates.remove(candidate)
+                    self._append_warning_once(f"{candidate.name} 与生成的启动文件所需符号不匹配，跳过自动选择")
         if dest:
             output_path = Path(dest).resolve(strict=False)
             filtered: List[Path] = []
@@ -4895,8 +5127,13 @@ class KeilProjectToCMake:
             return None
 
         candidates = list(dict.fromkeys(candidates))
-        best = max(candidates, key=self._score_linker_script_candidate)
-        return str(best)
+        scores = {p: self._score_linker_script_candidate(p) for p in candidates}
+        best = max(scores.values())
+        matches = [p for p in candidates if scores[p] == best]
+        if self.device_preset and len(matches) > 1:
+            self._append_warning_once(f"存在 {len(matches)} 份同等匹配的链接脚本，跳过自动选择")
+            return None
+        return str(matches[0])
 
     def _prepare_gcc_linker_script(self, linker_script: str, dest: str) -> str:
         source_path = Path(linker_script).resolve(strict=False)
@@ -4969,6 +5206,29 @@ class KeilProjectToCMake:
                 return match.group(0)
 
             content = include_pattern.sub(replace_include, content)
+            if (self.device_preset and self.device_preset.vendor == "STMicroelectronics"
+                    and self.ram_length and self.ram_origin is not None
+                    and (self.ram_origin + self.ram_length) % 8 == 0
+                    and current.name.upper().startswith("STM32") and not self.linker_script):
+                # Some older Cube GNU scripts set SP to the last byte. Only
+                # adjust that literal if it matches the target RAM exactly.
+                last_byte = self.ram_origin + self.ram_length - 1
+                content, fixed = re.subn(
+                    rf"(?im)^([ \t]*_estack\s*=\s*)0x0*{last_byte:x}\s*;",
+                    rf"\g<1>0x{last_byte & ~7:08X};", content,
+                )
+                if fixed:
+                    self.warnings.append(f"{current.name} · 已将链接脚本副本的初始栈地址向下调整至 8 字节边界")
+            if (self.device_preset and self.device_preset.vendor == "ArteryTek"
+                    and current.name == self.device_preset.core.get("linker")):
+                # Some SDKs subtract one word from the end of RAM. Keep the
+                # reserved word and align the stack down per AAPCS32.
+                content, fixed = re.subn(
+                    r"(?m)^(\s*_estack\s*=\s*)(ORIGIN\(RAM\)\s*\+\s*LENGTH\(RAM\)\s*-\s*4)\s*;",
+                    r"\1(\2) & ~7;", content,
+                )
+                if fixed:
+                    self.warnings.append(f"{current.name} · 已将链接脚本副本的初始栈地址向下调整至 8 字节边界")
             self._write_text_file(target, content)
             return target
 
@@ -5056,7 +5316,7 @@ SECTIONS
             "Added Nordic SDK GCC section-variable definitions",
         )
 
-    def _generate_fallback_gcc_linker_script(self, dest: str) -> Optional[str]:
+    def _generate_fallback_gcc_linker_script(self, dest: str, sam_layout=None) -> Optional[str]:
         flash_origin = self.flash_origin
         flash_length = self.flash_length
         ram_origin = self.ram_origin
@@ -5122,11 +5382,20 @@ SECTIONS
                     f"从 SCT 转换额外 RAM 区域: {scatter_path}"
                 )
 
+        if sam_layout:
+            extra_memory_lines.append(
+                f"  SDRAM (rw) : ORIGIN = 0x{sam_layout.sdram:X}, LENGTH = 0x{sam_layout.sdram_size:X}"
+            )
+            extra_section_lines.extend([
+                "  _vector_base = ADDR(.isr_vector);",
+                "  .sdram_region : { *(sdram_region) } > SDRAM AT > FLASH",
+                '  ASSERT(SIZEOF(.sdram_region) == 0, "SAME70: SDRAM initialization requires a board linker script")',
+            ])
         extra_memory = "\n".join(extra_memory_lines)
         extra_sections = "\n".join(extra_section_lines)
-        stack_size, heap_size = self._gcc_stack_heap_sizes()
+        stack_size, heap_size = (sam_layout.stack, sam_layout.heap) if sam_layout else self._gcc_stack_heap_sizes()
 
-        content = f"""/* Auto-generated fallback linker script from uvprojx memory info */
+        content = f"""/* Auto-generated fallback linker script from target memory and device defaults */
 ENTRY(Reset_Handler)
 
 _estack = ORIGIN(RAM) + LENGTH(RAM);
@@ -5367,7 +5636,13 @@ SECTIONS
             r"[^a-z0-9]", "", self._clean_device_name().lower()
         )
         no_fpu_devices = ("nrf52805", "nrf52810", "nrf52811", "nrf52820")
-        if normalized_device.startswith(no_fpu_devices):
+        preset = getattr(self, "device_preset", None)
+        no_hardware = self._normalize_gcc_cpu_name(self.cpu) in {
+            "cortex-m0", "cortex-m0plus", "cortex-m3", "cortex-m23",
+        } or (preset and not self._preset_cpu_conflict and preset.core.get("fpu") == "none")
+        if no_hardware or normalized_device.startswith(no_fpu_devices):
+            if preset and "-mfloat-abi=hard" in cpu_options:
+                self._append_warning_once(f"{self.device_name} 的内核没有硬件浮点单元，GCC 采用软件浮点 ABI")
             cpu_options = [
                 flag
                 for flag in cpu_options
@@ -5813,6 +6088,8 @@ SECTIONS
         return "interface/stlink.cfg"
 
     def _default_openocd_target_script(self) -> Optional[str]:
+        if self.device_preset and self.device_preset.openocd:
+            return self.device_preset.openocd
         clean_device = self._clean_device_name().upper()
         vendor = (self.vendor or "").upper()
 
@@ -7317,6 +7594,88 @@ SECTIONS
         )
         f.write('set_property(TARGET always_copy PROPERTY FOLDER "postbuild")\n')
 
+    def _has_c_vector_table(self) -> bool:
+        for path in map(Path, self.source_files):
+            if path.suffix.lower() != ".c" or not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            if "Reset_Handler" in text and re.search(r'section\s*\(\s*"\.isr_vector"\s*\)', text):
+                return True
+        return False
+
+    def _add_case_aliases(self, dest: str, headers: List[str], includes: Set[str]) -> None:
+        # Keil on Windows tolerates mismatched case (e.g. ch32F20x.h). Add
+        # wrappers last, only for unambiguous basenames in actual include dirs.
+        available: Dict[str, Set[Path]] = {}
+        roots = {self._resolved_path(p) for p in self._ordered_include_paths()}
+        for path in map(Path, headers):
+            if path.parent in roots:
+                available.setdefault(path.name.lower(), set()).add(path)
+        aliases = Path(dest).resolve() / "cmake" / "includes" / "case"
+        for name in sorted(includes):
+            matches = available.get(name.lower(), set())
+            if len(matches) != 1 or not re.fullmatch(r"[\w.-]+\.[hH]", name, re.ASCII):
+                continue
+            original = next(iter(matches))
+            if original.name == name or (original.parent / name).is_file():
+                continue
+            self._write_text_file(aliases / name, f"#include <{original.name}>\n")
+            self._record_asset("header", aliases / name, "generated", "review_required",
+                               f"Case-sensitive include alias for {original.name}")
+            self._add_include_path(str(aliases))
+
+    def _prepare_same70_flash(self, dest: str, replacements: Dict[str, Path]):
+        if not self._clean_device_name().upper().startswith("ATSAME70") or not self.linker_script:
+            return None
+        scatter = Path(self.linker_script)
+        sources = [Path(s) for s in self._gcc_source_files()]
+        if (scatter.suffix.lower() != ".sct" or scatter.parent / "startup_sam.c" not in sources
+                or "BOARD_SAME70_XPLD" not in self.defines):
+            return None
+        from devices.same70 import flash_layout, translate
+
+        if "ENABLE_TCM" in {self._macro_name(d) for d in self.defines}:
+            raise ValueError("SAME70 启用 TCM 时需使用专用链接脚本")
+        layout = flash_layout(scatter.read_text(encoding="utf-8"), self.flash_origin,
+                              self.flash_length, self.ram_origin, self.ram_length)
+        for source in sources:
+            if source.parent == scatter.parent and source.name in {"startup_sam.c", "workaround.s", "retarget.c"}:
+                output = Path(dest).resolve() / "cmake/same70" / source.name
+                self._write_text_file(output, translate(source))
+                self._record_asset("source", output, "generated", "review_required",
+                                   f"Translated SAME70 MDK compiler interfaces in {source}")
+                replacements[str(source)] = output
+        self._append_warning_once("SAME70 内部 Flash 工程沿用原始向量表和 LowLevelInit，请核对 TCM 和板级时钟")
+        return layout
+
+    def _xmc1100_gcc_pair(self) -> Optional[tuple[Path, Path, Path]]:
+        # The XMC1000 boot ROM uses clock words at 0x10 and a veneer table
+        # in RAM. A generic Cortex-M vector table would erase this contract.
+        device = re.fullmatch(r"XMC1100-[A-Z]\d{3}x(\d{4})", self._clean_device_name(), re.I)
+        if not device or not self.linker_script:
+            return None
+        original = [Path(s) for s in self._gcc_source_files() if Path(s).name.lower() == "startup_xmc1100.s"]
+        if len(original) != 1:
+            return None
+        startup = original[0]
+        scatter = Path(self.linker_script)
+        if scatter.suffix.lower() != ".sct" or not self.pack_id.startswith("Infineon.XMC1000_DFP."):
+            return None
+        pack = self._selected_pack_directory()
+        if not pack:
+            raise ValueError(f"XMC1100 启动代码需要工程指定的 {self.pack_id}")
+        source = pack / "Device/XMC1100_series/Source"
+        model = "XMC1100x" + device[1]
+        gnu_startup = source / "GCC/startup_XMC1100.S"
+        linker = source / "GCC" / (model + ".ld")
+        if (scatter.stem not in (model + "_ac5", model + "_ac6")
+                or not gnu_startup.is_file() or not linker.is_file()
+                or (source / "ARM/startup_XMC1100.s").read_bytes() != startup.read_bytes()
+                or (source / "ARM" / scatter.name).read_bytes() != scatter.read_bytes()):
+            raise ValueError("XMC1100 工程启动文件或分区与对应器件包有差异，请提供匹配的 GNU 启动文件与链接脚本")
+        self._append_warning_once(f"采用 {self.pack_id} 的 GNU 启动文件与 {linker.name}，保留 XMC 中断跳转表")
+        return startup, gnu_startup, linker
+
     def _write_gcc_cmake_content(
         self, f: TextIOWrapper, dest: str, options: GenerationOptions
     ) -> None:
@@ -7327,11 +7686,15 @@ SECTIONS
         slib_layout = self._read_slib_layout()
         startup_replacements: Dict[str, Path] = {}
         gd32_assets = None
-        if self._clean_device_name().upper().startswith("GD32"):
-            from gd32_assets import select_assets
-
+        gd32 = self._clean_device_name().upper().startswith("GD32")
+        xmc = self._xmc1100_gcc_pair()
+        sam = self._prepare_same70_flash(dest, startup_replacements)
+        if gd32:
             sources = [self._resolve_missing_source(Path(s)) for s in self._gcc_source_files()]
             startups = [s for s in sources if s.stem.lower().startswith("startup_gd32")]
+        if gd32 and (startups or not self._has_c_vector_table()):
+            from gd32_assets import select_assets
+
             if len(startups) != 1:
                 raise ValueError("GD32: exactly one SDK startup source is required")
             original = startups[0]
@@ -7342,6 +7705,12 @@ SECTIONS
             startup_replacements[str(original)] = gd32_assets.startup
             linker_script = str(gd32_assets.linker)
             self.warnings.extend(gd32_assets.notes)
+        elif xmc:
+            original, gcc_startup, linker = xmc
+            startup_replacements[str(original)] = gcc_startup
+            linker_script = str(linker)
+        elif sam:
+            linker_script = self._generate_fallback_gcc_linker_script(dest, sam_layout=sam)
         else:
             linker_script = (
                 self._generate_fallback_gcc_linker_script(dest)
@@ -7364,7 +7733,7 @@ SECTIONS
             linker_reason = "Generated from the original AT32 SLIB scatter layout and symbol contract"
         elif linker_source == "generated":
             linker_support = "review_required"
-            linker_reason = "Generated from the first uvprojx FLASH and RAM regions"
+            linker_reason = "Generated from target FLASH and RAM regions with recorded device defaults"
         else:
             linker_support = "exact"
             linker_reason = "Reused an existing GNU linker script"
@@ -7639,6 +8008,9 @@ endif()
             f.write("    -Wl,--require-defined=Reset_Handler\n")
         f.write("    -Wl,-Map=${MAP_FILE}\n")
         f.write("    -Wl,--print-memory-usage\n")
+        if xmc and any(Path(s).name.lower() == "syscalls.c" for s in source_files):
+            # The XMC GCC runtime owns _init and runs __libc_init_array.
+            f.write("    -nostartfiles\n")
         f.write("    -specs=nano.specs\n")
         f.write("    -specs=nosys.specs\n")
         if uses_printf_float:

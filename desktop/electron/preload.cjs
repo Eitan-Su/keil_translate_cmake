@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('desktop', {
   drop: file => webUtils.getPathForFile(file),
   inspect: invoke('inspect'),
   doctor: invoke('doctor'),
+  devices: invoke('devices'),
   convert: invoke('convert'),
   cancel: invoke('cancel'),
   preview: invoke('preview'),

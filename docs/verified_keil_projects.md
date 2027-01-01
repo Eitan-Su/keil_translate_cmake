@@ -1,6 +1,11 @@
 # Keil 工程转换验证清单
 
-本文档记录经过实际转换和 GCC 构建验证的 Keil 工程。统计日期为 2026 年 11 月 9 日。
+本文档记录经过实际转换和 GCC 构建验证的 Keil 工程。统计日期为 2027 年 1 月 2 日。
+累计通过 **206 个独立工程、42 种器件规格**。最近一次[十六家厂商原始工程验证](#2027-01-02-十六家厂商原始工程验证)
+覆盖 50 个原始工程、55 个目标，其中 23 个工程、15 种器件规格为新增记录。
+
+## 历史批次
+
 AT32F415 V2.1.8 SDK 首次全量测试通过 130 个工程、131 个目标。
 随后补充 FreeRTOS GCC 移植层选择和 SYMDEFS 输入解析，重新验证全部 132 个工程、134 个目标，
 转换、配置、编译、链接和产物检查全部通过。独立工程总数增加至 156 项，器件规格仍为 21 项。
@@ -23,7 +28,7 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 4. 使用 `arm-none-eabi-gcc` 完成源文件编译和最终链接。
 5. 输出目录中存在对应的 ELF 固件。
 
-多数工程还生成 BIN、HEX、MAP 和构建诊断报告。验证环境为 Windows、CMake 4.3.1、Ninja 1.13.2、MinGW Makefiles 和 GNU Arm Embedded Toolchain 13.3.1。
+多数工程还生成 BIN、HEX、MAP 和构建诊断报告。早期验证使用 Windows、CMake 4.3.1、Ninja 1.13.2、MinGW Makefiles 和 GNU Arm Embedded Toolchain 13.3.1。各 Linux 批次的环境记录见相应章节。
 
 本清单证明所列工程在当前样本和工具链环境下通过构建。相同芯片的其他 SDK 版本、启动文件、链接脚本和中间件组合仍需单独验证。
 
@@ -31,17 +36,17 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 
 | 项目 | 数量 |
 | --- | ---: |
-| 通过验证的独立 Keil 工程 | 183 |
-| 通过验证的器件规格 | 27 |
-| AT32F415 官方 examples | 118 |
+| 通过验证的独立 Keil 工程 | 206 |
+| 通过验证的器件规格 | 42 |
+| AT32F415 官方 examples，含 2.1.9 的 3 个 GPIO 工程 | 121 |
 | GD32 官方例程和模板 | 27 |
-| 其他代表工程、utility 工程和模板 | 38 |
+| 其他代表工程、utility 工程和模板 | 58 |
 
 ## 器件规格
 
 | 厂商 | 器件规格 | 通过工程数 | 验证范围 |
 | --- | --- | ---: | --- |
-| ArteryTek | `AT32F415RCT7` | 132 | 官方 examples 118 项、utility 12 项、模板 2 项 |
+| ArteryTek | `AT32F415RCT7` | 136 | 官方 examples 121 项、utility 12 项、模板 3 项 |
 | ArteryTek | `AT32F415CBT7` | 1 | EEPROM/FOC ESC 代表工程 |
 | ArteryTek | `AT32F421K8T7` | 1 | FOC 代表工程 |
 | ArteryTek | `AT32F435RGT7` | 2 | SDIO 与 E-Track 代表工程 |
@@ -52,22 +57,37 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 | GigaDevice | `GD32F307VG` | 1 | ENET Telnet 官方例程 |
 | GigaDevice | `GD32E230C8` | 1 | 官方 MDK5 模板 |
 | Texas Instruments | `MSP432P401R` | 1 | GPIO LED 代表工程 |
+| Texas Instruments | `TM4C1294NCPDT` | 1 | EK-TM4C1294XL Blinky，含两个目标 |
 | Nationstech | `N32WB031` | 3 | HID、RF Test、WWDG |
 | Nationstech | `N32WB031KEQ6-2` | 1 | Beacon/TOTP 工程 |
+| Nationstech | `N32G457QEL7` | 1 | GPIO LedBlink |
 | Nordic Semiconductor | `nRF52810_xxAA` | 1 | ESB PTX |
 | Nordic Semiconductor | `nRF52811_xxAA` | 1 | ESB PTX |
 | Nordic Semiconductor | `nRF52820_xxAA` | 1 | ESB PTX |
-| Nordic Semiconductor | `nRF52832_xxAA` | 1 | Gazell 动态配对 |
+| Nordic Semiconductor | `nRF52832_xxAA` | 2 | Gazell 动态配对、PCA10040 Blinky |
 | Nordic Semiconductor | `nRF52833_xxAA` | 1 | ESB PTX |
-| Nordic Semiconductor | `nRF52840_xxAA` | 1 | Gazell 动态配对 |
+| Nordic Semiconductor | `nRF52840_xxAA` | 2 | Gazell 动态配对、PCA10056 Blinky |
 | Puya | `PY32F002Bx5` | 1 | USART Idle 中断 |
+| Puya | `PY32F030x8` | 1 | STK GPIO Toggle |
 | Puya | `PY32MD320x8` | 2 | LL 模板和六步 BLDC |
 | STMicroelectronics | `STM32F100ZE` | 1 | 标准外设库模板 |
 | STMicroelectronics | `STM32F103C8` | 1 | PWM LED 工程 |
+| STMicroelectronics | `STM32F103RB` | 1 | Nucleo GPIO IOToggle |
 | STMicroelectronics | `STM32F103ZE` | 1 | USART 工程 |
 | STMicroelectronics | `STM32F401VCTx` | 1 | SPI Receiver |
 | STMicroelectronics | `STM32F401VE` | 1 | RTE 环境检测工程 |
 | STMicroelectronics | `STM32F407VGTx` | 1 | SPI Transmitter |
+| WCH | `CH32F203C8` | 1 | GPIO Toggle |
+| HDSC | `HC32F460PETB` | 1 | EmptyMain |
+| MindMotion | `MM32F103RBT` | 1 | GPIO LED |
+| MindMotion | `MM32F031C8T` | 1 | IOToggle |
+| Holtek | `HT32F52352` | 1 | ESK32-30501 LED Blinky |
+| Geehy | `APM32F030R8` | 1 | F030 MINI Blinky |
+| Geehy | `APM32F407IG` | 1 | F407 MINI Blinky |
+| Nuvoton | `M032SE3AE` | 2 | Template、GPIO_INT |
+| Infineon | `XMC1100-Q024x0064` | 1 | XMC 2Go Blinky |
+| NXP | `LPC1768` | 2 | TestProject、BlinkLED |
+| Microchip | `ATSAME70Q21` | 1 | getting-started 的 flash 目标 |
 
 GD32F30x 的两个模板工程分别包含三种器件目标，因此器件表中的工程数量合计大于
 独立工程总数。独立工程按原始 Keil 文件去重，每种器件行内按该器件对应的工程文件去重。
@@ -631,3 +651,73 @@ CMSIS 目录的识别后，批量工具与桌面 Go 程序调用独立打包的�
 
 本轮覆盖 6 种已有器件。独立工程仍为 183 项，器件规格仍为 27 项，器件表和分类统计保持原值。
 执行命令见 [参与开发](../CONTRIBUTING.md)，结果文件为 `summary.json` 与 `desktop-results.json`。
+
+## 2027-01-02 十六家厂商原始工程验证
+
+使用 Debian 12 x86-64、Python 3.11.2、CMake 3.25.1、Ninja 1.11.1 和 GNU Arm GCC 12.2.1。
+从原始 Keil 文件分别通过批量工具与桌面 Go 核心调用生成器。无手工修改工程或生成源码。
+两个入口均完成 55 个目标的生成、CMake 配置、全部编译、链接及 ELF、HEX、BIN 产物检查。
+批量工具还逐项核对 ELF 入口、可加载段、内存范围、向量和栈，55 项均为 `verified`。
+
+| 样本分类 | 工程 | 目标 | 新增工程 | 新增器件规格 |
+| --- | ---: | ---: | ---: | ---: |
+| GD32F30x 3.0.3、GD32E23x 2.5.0 复测 | 27 | 31 | 0 | 0 |
+| AT32F415 2.1.9 的 3 个 GPIO 工程和 1 个模板 | 4 | 4 | 4 | 0 |
+| CH32F20x GPIO Toggle | 1 | 1 | 1 | 1 |
+| 8 个器件包的板级例程与模板 | 8 | 9 | 8 | 8 |
+| 另外 7 个公开源码库的工程 | 10 | 10 | 10 | 6 |
+| 合计 | 50 | 55 | 23 | 15 |
+
+累计从 183 个独立工程、27 种器件规格增加至 206 个工程、42 种规格。
+AT32F415 SDK 版本取自固件库版本宏，工程 PackID 仍标记为 2.1.8。按不同 SDK 版本分别计数。
+TM4C 的 Flash 和 RAM 是同一文件的两个目标。两种入口的重复构建只计一次。
+另有 50 个[最小工程](regression_baseline.md)用于测试缺省参数，单独统计。
+
+### 工程与资料
+
+GD32 的项目目录和目标与 2026 年 11 月 9 日的修复记录相同。下表列出其余工程的相对位置。
+适用的文件和目标筛选见[固定 SDK 清单](../tools/sdk_catalog.json)及[本地扩展清单](../tools/device_projects.json)。
+
+| 来源 | 器件 | 原始工程 | 通过目标 |
+| --- | --- | --- | --- |
+| [ArteryTek/AT32F415_Firmware_Library `169f2de8932d`](https://github.com/ArteryTek/AT32F415_Firmware_Library/tree/169f2de8932dcb0d96e42bc7f58e53bb3fcdeef1) | `AT32F415RCT7` | `project/at_start_f415/examples/gpio/io_toggle/mdk_v5/io_toggle.uvprojx` | `io_toggle` |
+| [ArteryTek/AT32F415_Firmware_Library `169f2de8932d`](https://github.com/ArteryTek/AT32F415_Firmware_Library/tree/169f2de8932dcb0d96e42bc7f58e53bb3fcdeef1) | `AT32F415RCT7` | `project/at_start_f415/examples/gpio/led_toggle/mdk_v5/led_toggle.uvprojx` | `led_toggle` |
+| [ArteryTek/AT32F415_Firmware_Library `169f2de8932d`](https://github.com/ArteryTek/AT32F415_Firmware_Library/tree/169f2de8932dcb0d96e42bc7f58e53bb3fcdeef1) | `AT32F415RCT7` | `project/at_start_f415/examples/gpio/swjtag_remap/mdk_v5/swjtag_remap.uvprojx` | `swjtag_remap` |
+| [ArteryTek/AT32F415_Firmware_Library `169f2de8932d`](https://github.com/ArteryTek/AT32F415_Firmware_Library/tree/169f2de8932dcb0d96e42bc7f58e53bb3fcdeef1) | `AT32F415RCT7` | `project/at_start_f415/templates/mdk_v5/template.uvprojx` | `template` |
+| [openwch/ch32f20x `d54bae0574c2`](https://github.com/openwch/ch32f20x/tree/d54bae0574c23504c31c40f036718d4320962950) | `CH32F203C8` | `EVT/EXAM/GPIO/GPIO_Toggle/CH32F20x.uvprojx` | `CH32F20x` |
+| [HDSC.HC32F460.1.0.11](https://www.keil.com/pack/HDSC.HC32F460.1.0.11.pack) | `HC32F460PETB` | `Examples/EmptyMain/ARM/EmptyMain.uvprojx` | `Target 1` |
+| [MindMotion.MM32F103x8xB_DFP.1.4.8](https://www.keil.com/pack/MindMotion.MM32F103x8xB_DFP.1.4.8.pack) | `MM32F103RBT` | `Boards/MBF103R_Boardreg/RegSample/GPIO_LED/KEILPRJ/BLINK.uvprojx` | `MM32Series` |
+| [MindMotion.MM32F031_DFP.1.4.3](https://www.keil.com/pack/MindMotion.MM32F031_DFP.1.4.3.pack) | `MM32F031C8T` | `Boards/MBF031_Boardreg/RegSample/GPIO_LED/KEIL_PRJ/IOToggle.uvprojx` | `project` |
+| [Holtek.HT32_DFP.1.0.82](https://www.keil.com/pack/Holtek.HT32_DFP.1.0.82.pack) | `HT32F52352` | `ARM/Boards/Holtek/ESK32-30501_HT32F52352/LED_Blinky/MDK_ARMv5/Project.uvprojx` | `HT32` |
+| [Keil.TM4C_DFP.1.1.0](https://www.keil.com/pack/Keil.TM4C_DFP.1.1.0.pack) | `TM4C1294NCPDT` | `Boards/TI/EK-TM4C1294XL/Blinky/Blinky.uvprojx` | `TM4C129 Flash`、`TM4C129 RAM` |
+| [Geehy.APM32F0xx_DFP.1.1.5](https://www.keil.com/pack/Geehy.APM32F0xx_DFP.1.1.5.pack) | `APM32F030R8` | `Boards/Geehy/APM32F030MINI/Blinky/APM32F030MINI-Blinky.uvprojx` | `APM32F030MINI` |
+| [Geehy.APM32F4xx_DFP.1.0.12](https://www.keil.com/pack/Geehy.APM32F4xx_DFP.1.0.12.pack) | `APM32F407IG` | `Boards/Geehy/APM32F407MINI/Blinky/APM32F407MINI-Blinky.uvprojx` | `APM32F407MINI` |
+| [OpenNuvoton/M031BSP `ccc1db445193`](https://github.com/OpenNuvoton/M031BSP/tree/ccc1db4451934a53a210043de1461e5fdaae91af) | `M032SE3AE` | `SampleCode/StdDriver/GPIO_INT/KEIL/GPIO_INT.uvprojx` | `GPIO_INT` |
+| [OpenNuvoton/M031BSP `ccc1db445193`](https://github.com/OpenNuvoton/M031BSP/tree/ccc1db4451934a53a210043de1461e5fdaae91af) | `M032SE3AE` | `SampleCode/Template/Keil/Template.uvprojx` | `Template` |
+| [OpenPuya/PY32F0xx_Firmware `ae83041d2ed8`](https://github.com/OpenPuya/PY32F0xx_Firmware/tree/ae83041d2ed88a0eace4fb4ab522a41c83882a92) | `PY32F030x8` | `Projects/PY32F030-STK/Example/GPIO/GPIO_Toggle/MDK-ARM/Project.uvprojx` | `Project` |
+| [STMicroelectronics/STM32CubeF1 `00d2a981b489`](https://github.com/STMicroelectronics/STM32CubeF1/tree/00d2a981b48948ac03d3fc7cd4940eeb5414cc5a) | `STM32F103RB` | `Projects/STM32F103RB-Nucleo/Examples/GPIO/GPIO_IOToggle/MDK-ARM/Project.uvprojx` | `STM32F103RB_Nucleo` |
+| [greenlsi/nrf5-sdk `bd4841e2e9b4`](https://github.com/greenlsi/nrf5-sdk/tree/bd4841e2e9b459b1ac45781807db5cedad2ce633) | `nRF52832_xxAA` | `examples/peripheral/blinky/pca10040/blank/arm5_no_packs/blinky_pca10040.uvprojx` | `nrf52832_xxaa` |
+| [greenlsi/nrf5-sdk `bd4841e2e9b4`](https://github.com/greenlsi/nrf5-sdk/tree/bd4841e2e9b459b1ac45781807db5cedad2ce633) | `nRF52840_xxAA` | `examples/peripheral/blinky/pca10056/blank/arm5_no_packs/blinky_pca10056.uvprojx` | `nrf52840_xxaa` |
+| [axfnull/N32G45x_CodeLib `69597af15f99`](https://github.com/axfnull/N32G45x_CodeLib/tree/69597af15f9970fcc0c4e4a1342c8632431391e4) | `N32G457QEL7` | `projects/n32g45x_EVAL/examples/GPIO/LedBlink/MDK-ARM/LedBlink.uvprojx` | `N32G45x` |
+| [Infineon.XMC1000_DFP.2.12.0](https://www.keil.com/pack/Infineon.XMC1000_DFP.2.12.0.pack) | `XMC1100-Q024x0064` | `Boards/Infineon/XMC_2Go/Blinky/ARM/Blinky.uvprojx` | `KIT_XMC_2GO_XMC1100` |
+| [mrk7711/LPC1768-KeilCodes `892976ecba89`](https://github.com/mrk7711/LPC1768-KeilCodes/tree/892976ecba898fd23f8a2056de2913362865afd0) | `LPC1768` | `1.TestProject/prj/arm/TestProject.uvprojx` | `Target 1` |
+| [mrk7711/LPC1768-KeilCodes `892976ecba89`](https://github.com/mrk7711/LPC1768-KeilCodes/tree/892976ecba898fd23f8a2056de2913362865afd0) | `LPC1768` | `2.BlinkLED/prj/arm/FirstGPIO_Blink.uvprojx` | `Target 1` |
+| [qiupq/keil-E70_201710 `9a1bef9d2c4a`](https://github.com/qiupq/keil-E70_201710/tree/9a1bef9d2c4a3cc667bdbc9857aeb71c1bc229d7) | `ATSAME70Q21` | `examples/getting-started/build/mdk/getting-started.uvprojx` | `flash` |
+
+STM32CubeF1 的三个依赖使用相同提交指定的子模块版本。
+
+* `Drivers/BSP/STM32F1xx_Nucleo` 使用 [STMicroelectronics/stm32f1xx-nucleo-bsp `7cf1eeded2cf`](https://github.com/STMicroelectronics/stm32f1xx-nucleo-bsp/tree/7cf1eeded2cf3c8c441b685bb60f696544ba285a)。
+* `Drivers/CMSIS/Device/ST/STM32F1xx` 使用 [STMicroelectronics/cmsis-device-f1 `c8e9a4a4f16b`](https://github.com/STMicroelectronics/cmsis-device-f1/tree/c8e9a4a4f16b6d2cb2a2083cbe5161025280fb22)。
+* `Drivers/STM32F1xx_HAL_Driver` 使用 [STMicroelectronics/stm32f1xx-hal-driver `a56ee24aeeff`](https://github.com/STMicroelectronics/stm32f1xx-hal-driver/tree/a56ee24aeeff053494f33c4e8fc9598cf569f0d0)。
+
+Nordic 和国民技术例程取自公开 SDK 镜像。LPC1768 和 SAME70 使用公开第三方工程。表中器件包版本表示例程来源，工程引用的组件版本可能更早。
+本次设置 `CMSIS_PACK_ROOT`，使用 ARM.CMSIS 3.20.4、4.3.0、4.5.0、5.3.0、5.6.0、5.7.0、5.8.0 等版本。
+HT32 和 APM32 工程另用 Holtek.HT32_DFP 1.0.18、Geehy.APM32F0xx_DFP 1.1.0、Geehy.APM32F4xx_DFP 1.0.8。
+TM4C 另用 Keil.TM4C_DFP 1.0.0，LPC1768 使用 Keil.LPC1700_DFP 2.4.0，XMC1100 的 Board_LED 接口使用 Keil.MDK-Middleware 7.11.1。
+
+### 验证边界
+
+1. 原始 SDK、器件包及构建产物只保留在本机。验证记录在 `.cache/presets/all` 和 `.cache/presets/extended` 各自的 `plan.json`、`summary.json`、`desktop-results.json` 与 `runs` 目录。
+2. SAME70 只验证内部 Flash 目标。SRAM、QSPI、TCM 和外部 SDRAM 初始化另需检查。nRF52 样本使用 blank 目标，未验证 SoftDevice。TM4C 目标名称沿用工程，尚未验证从 RAM 启动。
+3. XMC1100 检查专用中断跳转代码和 `.no_init` 中的 4 字节系统时钟变量。LPC1768 例程存在宽字符 ABI 链接警告，其中 TestProject 的 SDK 代码还有循环越界警告。启动校验字和开发板运行需另行验证。
+4. 本轮只验证构建与固件结构。烧录、上电启动、中断响应、外设、调试探针和 ArmClang 未在本轮测试。

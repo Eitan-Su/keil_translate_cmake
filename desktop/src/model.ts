@@ -1,13 +1,14 @@
 export type Host = 'windows' | 'linux' | 'macos'
 export type Compiler = 'gcc' | 'armclang'
 export type Theme = 'light' | 'dark' | 'system'
-export type Page = 'convert' | 'history' | 'tools' | 'settings'
+export type Page = 'convert' | 'history' | 'devices' | 'tools' | 'settings'
 export type Phase = 'parse' | 'generate' | 'configure' | 'compile' | 'link' | 'artifact'
 export type Status = 'idle' | 'reading' | 'running' | 'success' | 'failed' | 'cancelled'
 
 export interface Target {
   name: string
   device: string
+  preset?: string
   vendor: string
   cpu: string
   pack: string
@@ -72,6 +73,21 @@ export type StreamEvent = (Progress | { type: 'log'; message: string }) & { acti
 export interface Tool { id: string; version: string; path: string }
 export interface Agent { id: string; name: string; path: string; available: boolean }
 
+export interface Core {
+  name?: string
+  cpu: string
+  fpu: 'unknown' | 'none' | 'single' | 'double'
+  header?: string
+  defines?: string[]
+  linker?: string
+  memory: { name: string; kind: 'flash' | 'ram'; start: number; size: number; startup?: boolean; default?: boolean }[]
+}
+export interface DeviceCatalog {
+  sources: Record<string, { vendor: string; version: string; kind: string }>
+  profiles: { models: string[]; cores: Core[]; source: string; openocd?: string; layout?: string }[]
+  aliases: Record<string, string>
+}
+
 export type Reply<T> = { type: 'result'; data: T } | { type: 'error'; message: string } | { type: 'cancelled' }
 
 interface Desktop {
@@ -83,6 +99,7 @@ interface Desktop {
   drop(file: File): string
   inspect(project: string): Promise<Reply<Project>>
   doctor(): Promise<Reply<Tool[]>>
+  devices(): Promise<Reply<DeviceCatalog>>
   convert(data: Build): Promise<Reply<Result>>
   cancel(): Promise<void>
   openOutput(output: string): Promise<void>

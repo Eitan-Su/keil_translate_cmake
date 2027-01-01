@@ -26,6 +26,12 @@ npm run package
 
 转换结果区分生成完成和编译验证通过。可查看运行日志、CMakeLists.txt、转换和构建报告。遇到问题时，先检查首条错误、工具版本和器件配置，修复后点击“重试”。
 
+## 芯片库
+
+左侧“芯片库”可按中英文厂商名、型号或已收录的封装别名筛选。已识别型号的工程可点击器件名查看预设，选择“返回工程”继续转换。多核芯片的内核按钮用于查阅各核配置，实际目标以工程为准。内存表分列独立区域和映射，主区容量仅指单个区域。
+
+实际生效的器件宏、编译参数、内存和配置来源见转换报告中的 `device_preset`。配套器件包的安装目录可由 `CMSIS_PACK_ROOT` 指定，详见[器件预配置说明](../docs/device_presets.md)。
+
 ## 本地 Agent 与隐私
 
 点击“请求 Agent 帮助”才会查找本机命令行工具，支持 Codex、Claude Code、Antigravity、Gemini CLI 和 OpenCode。程序按 PATH 和常见安装位置检测，列表显示实际位置。Windows 支持原生程序，以及有可识别入口和 Node 的常见 npm 安装。工具须自行完成登录，版本和授权可能影响可用性。
@@ -46,4 +52,4 @@ npm run package
 | `../cmd/keilforge` | Go 工程识别、工具检测、配置编译、产物检查、提示词生成与 Agent 调用 |
 | `../tools/desktop_engine.py` | 桥接现有 Python 转换规则，仅在指定目录生成工程与编辑器配置 |
 
-Go 命令每次接收一行 JSON 并输出逐行事件。支持 `inspect`、`doctor`、`convert`、`agents`、`prompt` 和 `assist`。Electron 使用异步标准管道，取消任务会停止派生的构建进程。渲染进程启用沙箱与上下文隔离，文件内容仅作为文本显示。
+Go 命令每次接收一行 JSON 并输出逐行事件。支持 `inspect`、`devices`、`doctor`、`convert`、`agents`、`prompt` 和 `assist`。`devices` 返回内嵌目录，`inspect` 在识别到器件时附带规范名称。Electron 使用异步标准管道，取消任务会停止派生的构建进程。渲染进程启用沙箱与上下文隔离，文件内容仅作为文本显示。
