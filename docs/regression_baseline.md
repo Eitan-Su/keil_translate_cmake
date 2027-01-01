@@ -1,17 +1,51 @@
 # 批量验证基线
 
-## 2027-01-02 十六家厂商最小工程
+## 2027-01-02 全目录最小固件
+
+`python -B tools/check_device_matrix.py` 按 [离线目录](device_presets.md)生成 8,461 个器件及封装名称的
+8,695 个目标。同一封装每个处理器单独构建一次。别名仅验证匹配结果。
+
+| 测试输入 | 名称数 | 目标数 |
+| --- | ---: | ---: |
+| Device | 7,314 | 7,314 |
+| Device 与处理器名，默认使用该核专用区 | 29 | 58 |
+| 明确给出 IROM 和 IRAM，按需指定处理器 | 1,118 | 1,323 |
+| 合计 | 8,461 | 8,695 |
+
+测试用最小 C 文件包含中断向量、复位函数、一个有初值变量和一个零初始化变量。
+生成器逐目标读取 Keil XML，使用 CMake、Ninja 和 GNU Arm GCC 编译、链接。
+检查器核对内核、宏、浮点 ABI、DSP 或 MVE 选项、主区来源、向量、入口、8 字节栈边界、
+可加载段和 BIN、HEX。首轮 8,690 个目标通过，LPC55S69 系列的 5 个第二核样本因
+ELF 文件头映射到分区之前而失败。按执行区起始地址调整 GNU 链接器的最大页大小后，
+这 5 个名称的 10 个目标全部通过复测。
+
+GitHub Actions 使用 GNU Arm GCC 14.2.1，首次全量构建有 8,494 项通过、201 项
+英飞凌目标出现同类分区越界。其中 115 项的执行区起始地址偏离 64 KiB 边界 4 KiB，
+86 项偏离 32 KiB。在本地为 GNU ld 设置 `-z max-page-size=65536` 后，
+CYB06447、XMC1100 与 XMC5100 的首段均覆盖前面的地址。修复后，
+当应用从 64 KiB 页中间开始时，自动生成或匹配的脚本将最大页限制为
+能整除起始地址且最多为 4 KiB 的二次幂。
+显式指定的 GNU 脚本沿用工程设置。ELF 内存边界检查保持原有标准。
+本地复测上述 206 个目录名称的所有内核，297 个目标均通过。
+
+共享主区在测试样本内划分，i.MX RT 使用片内 ITCM 执行，MA35 的 M4 核使用片内 SRAM，
+部分 SAM 芯片假设关闭 TCM。IROM 在这些样本中表示执行区。板级分区需从实际工程获取。
+目录值和预期区间使用同一批厂商资料，另有独立预期表与原始 SDK 工程作交叉检查。
+结果写入 `.cache/catalog-builds/results.jsonl` 和 `summary.json`。失败时保留该目标的工程和日志。
+GitHub Actions 的 [Device catalog](../.github/workflows/catalog.yml) 将目标按序号分成八组，结果分别上传。
+
+## 2027-01-02 十六家厂商独立预期表
 
 在 Debian 12 x86-64、Python 3.11.2、CMake 3.25.1、Ninja 1.11.1、
 GNU Arm GCC 12.2.1 上执行 `python -B tools/check_device_presets.py`。
-[独立预期表](../tests/samples/presets.csv)涵盖 16 家厂商的 50 种输入。
+[独立预期表](../tests/samples/presets.csv)涵盖 16 家厂商的 60 种输入。
 工具只在 Keil 的设备配置中填写 Device，另外提供最小 C 向量表与 Reset_Handler。
 每个输入均由命令行生成器生成工程，执行 CMake、Ninja、GNU Arm GCC 和链接，
 并核对器件宏、浮点 ABI、ELF 可加载段、复位入口、向量和栈的范围。
-50 项全部通过。摘要位于 `.cache/device-checks/summary.json`，CI 随构建上传摘要。
+60 项全部通过。摘要位于 `.cache/device-checks/summary.json`，CI 随构建上传摘要。
 
 此批次仅检查默认配置。原始 SDK 工程、开发板调试与外设行为单独统计。
-同日两种入口通过的 50 个原始工程、55 个目标见[工程清单](verified_keil_projects.md)。
+同日通过的 98 个原始工程、104 个目标见[工程清单](verified_keil_projects.md#2027-01-02-扩展工程验证)。
 
 ## 2026-11-09 工具验收
 

@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 from sdk_sources import BatchError
 
 
-def target_regions(target: ET.Element) -> list[dict]:
+def target_regions(target: ET.Element, project_dir: Path | None = None) -> list[dict]:
     regions = []
 
     def add_memory(node, kind):
@@ -43,6 +43,16 @@ def target_regions(target: ET.Element) -> list[dict]:
     # XMC1100 reserves the final word for SystemCoreClock in both the ARM
     # scatter and GNU scripts. It is not general-purpose SRAM or stack space.
     common = "TargetOption/TargetCommonOption/"
+    device = target.findtext(common + "Device", "").strip().lstrip("-")
+    if project_dir is not None and device.upper().startswith("M55M1"):
+        from devices.nuvoton import M55_EXTRA, m55m1_linker
+
+        scatter = project_dir / target.findtext(".//LDads/ScatterFile", "").strip().replace("\\", "/")
+        if scatter.name == "M55M1.scf":
+            def primary(kind):
+                return next(((r["origin"], r["length"]) for r in regions if r["kind"] == kind), ())
+            m55m1_linker(scatter, primary("flash"), primary("ram"))
+            regions.extend(dict(kind=k, origin=o, length=n) for k, o, n in M55_EXTRA)
     if (re.fullmatch(r"XMC1100-[A-Z]\d{3}x0064", target.findtext(common + "Device", ""), re.I)
             and target.findtext(common + "PackID", "").startswith("Infineon.XMC1000_DFP.")
             and {"kind": "ram", "origin": 0x20000000, "length": 0x3FFC} in regions):

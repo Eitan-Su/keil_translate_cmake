@@ -59,6 +59,68 @@
       ]
     },
     {
+      "id": "at32f402-405",
+      "version": "b7892df432e2",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/ArteryTek/AT32F402_405_Firmware_Library/zip/b7892df432e2fded996626a4c9363a7ffba62171",
+        "sha256": "4c757e93d00fe52e74cc76dcb938faf78fbd94a43d87b3fc89f1e60d8ea790b2",
+        "format": "zip",
+        "root": "AT32F402_405_Firmware_Library-b7892df432e2fded996626a4c9363a7ffba62171"
+      },
+      "include": [
+        "project/at_start_f402/examples/gpio/*/mdk_v5/*.uvprojx",
+        "project/at_start_f402/templates/mdk_v5/template.uvprojx",
+        "project/at_start_f405/examples/gpio/*/mdk_v5/*.uvprojx",
+        "project/at_start_f405/templates/mdk_v5/template.uvprojx"
+      ]
+    },
+    {
+      "id": "at32f423",
+      "version": "a18f83a5e69f",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/ArteryTek/AT32F423_Firmware_Library/zip/a18f83a5e69f8c140ac75e694359c08e2973de85",
+        "sha256": "e77ffc509584e610dea23c815692daa8f900eb7651f13513f2484bc3c9a0e2a1",
+        "format": "zip",
+        "root": "AT32F423_Firmware_Library-a18f83a5e69f8c140ac75e694359c08e2973de85"
+      },
+      "include": [
+        "project/at_start_f423/examples/gpio/*/mdk_v5/*.uvprojx",
+        "project/at_start_f423/templates/mdk_v5/template.uvprojx"
+      ]
+    },
+    {
+      "id": "at32l021",
+      "version": "14bcd992ee2d",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/ArteryTek/AT32L021_Firmware_Library/zip/14bcd992ee2dde1a2218e5e33f132a45a0c6abaf",
+        "sha256": "7c2ed37db30e0e37c3e853a62107acd334ceb4aa24a97d20f75eee14ae847b9d",
+        "format": "zip",
+        "root": "AT32L021_Firmware_Library-14bcd992ee2dde1a2218e5e33f132a45a0c6abaf"
+      },
+      "include": [
+        "project/at_start_l021/examples/gpio/*/mdk_v5/*.uvprojx",
+        "project/at_start_l021/templates/mdk_v5/template.uvprojx"
+      ]
+    },
+    {
+      "id": "at32wb415",
+      "version": "491fe6b757a8",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/ArteryTek/AT32WB415_Firmware_Library/zip/491fe6b757a8af7b3a646c897361580487d8b96d",
+        "sha256": "0639dafaab9231cc9fea3870237db41d68cc00a0222319dd81611c943d629072",
+        "format": "zip",
+        "root": "AT32WB415_Firmware_Library-491fe6b757a8af7b3a646c897361580487d8b96d"
+      },
+      "include": [
+        "project/at_start_wb415/examples/gpio/*/mdk_v5/*.uvprojx",
+        "project/at_start_wb415/templates/mdk_v5/template.uvprojx"
+      ]
+    },
+    {
       "id": "ch32f20x",
       "version": "d54bae0574c2",
       "source": {

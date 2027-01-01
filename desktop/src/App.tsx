@@ -130,7 +130,8 @@ export function App() {
     try {
       const data = unwrap(await api.inspect(file))
       setProject(data)
-      setTarget(data.targets.find(t => t.name === previous?.target)?.name ?? data.targets[0].name)
+      const programs = data.targets.filter(t => !t.prebuilt)
+      setTarget(programs.find(t => t.name === previous?.target)?.name ?? programs[0]?.name ?? data.targets[0].name)
       if (project || !customOutput) {
         setOutput(data.output)
         setCustomOutput(false)
@@ -154,7 +155,7 @@ export function App() {
   }
 
   async function convert() {
-    if (!project || !target || busy) return
+    if (!project || !target || target.prebuilt || busy) return
     reset()
     setStatus('running')
     try {

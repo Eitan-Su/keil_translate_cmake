@@ -46,3 +46,23 @@ func TestCatalogAliases(t *testing.T) {
 		}
 	}
 }
+
+func TestProcessorSelection(t *testing.T) {
+	for _, row := range []struct{ model, pname, cpu, defs, processor, wantCPU string }{
+		{"STM32H745ZIT6:CM4", "", "Cortex-M7", "", "CM4", "Cortex-M4"},
+		{"STM32H745ZIT6", "Cortex-M7", "", "", "CM7", "Cortex-M7"},
+		{"STM32H745ZIT6", "", "", "CORE_CM4=1", "CM4", "Cortex-M4"},
+		{"nRF5340", "", "Cortex-M33", "NRF_NETWORK,NRF_APPLICATION", "", ""},
+		{"nRF5340", "", "", "NRF_NETWORK;DEBUG", "Network", "Cortex-M33"},
+		{"LPC55S69", "", "Cortex-M33", "", "", ""},
+		{"LPC55S69", "cm33_core1", "", "", "cm33_core1", "Cortex-M33"},
+	} {
+		got := LookupTarget(row.model, row.pname, row.cpu, row.defs)
+		if got.Model == "" || got.CPU != row.wantCPU || got.Processor != row.processor {
+			t.Errorf("%+v resolved to %+v", row, got)
+		}
+	}
+	if got := LookupTarget("nRF52832", "", "", "NRF52832_XXAB"); got.Model != "nRF52832_xxAB" {
+		t.Errorf("density macro was ignored: %+v", got)
+	}
+}

@@ -57,7 +57,9 @@ func TestMultipleTargetsAndFileExclusion(t *testing.T) {
 	xml := `<Project><Targets><Target><TargetName> A </TargetName><Groups><Group><Files>
     <File><FilePath>skip.c</FilePath><FileOption><CommonProperty><IncludeInBuild>0</IncludeInBuild></CommonProperty></FileOption></File>
     <File><FilePath>build.c</FilePath></File>
-  </Files></Group></Groups></Target>
+  </Files></Group>
+  <Group><GroupOption><CommonProperty><IncludeInBuild> 0 </IncludeInBuild></CommonProperty></GroupOption>
+  <Files><File><FilePath>other_core/main.c</FilePath></File></Files></Group></Groups></Target>
   <Target><TargetName>固件</TargetName><TargetOption><TargetCommonOption><OutputName>main</OutputName></TargetCommonOption></TargetOption></Target>
   </Targets></Project>`
 	if err := os.WriteFile(src, []byte(xml), 0600); err != nil {
@@ -84,6 +86,35 @@ func TestInspectInvalid(t *testing.T) {
 	}
 	if _, err := inspect("relative.uvprojx"); err == nil {
 		t.Fatal("accepted relative path")
+	}
+}
+
+func TestInspectProcessorAndFlashOnlyTarget(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "sample.uvprojx")
+	doc := `<Project><Targets>
+	<Target><TargetName>flash_mbr</TargetName><TargetOption><TargetCommonOption>
+	<OutputDirectory>..\components\softdevice\mbr\hex\</OutputDirectory><OutputName>mbr.hex</OutputName>
+	</TargetCommonOption></TargetOption></Target>
+	<Target><TargetName>flash_app</TargetName><TargetOption><TargetCommonOption>
+	<Device>nRF5340_xxAA</Device><Pname>Application</Pname><OutputName>app.hex</OutputName>
+	</TargetCommonOption></TargetOption></Target>
+	<Target><TargetName>network</TargetName><TargetOption><TargetCommonOption>
+	<Device>nRF5340</Device></TargetCommonOption><TargetArmAds><Cads><VariousControls>
+	<Define>DEBUG,NRF_NETWORK</Define></VariousControls></Cads></TargetArmAds></TargetOption></Target>
+	</Targets></Project>`
+	if err := os.WriteFile(path, []byte(doc), 0600); err != nil {
+		t.Fatal(err)
+	}
+	project, err := inspect(path)
+	if err != nil || len(project.Targets) != 3 {
+		t.Fatalf("%+v: %v", project, err)
+	}
+	flash, app, net := project.Targets[0], project.Targets[1], project.Targets[2]
+	if !flash.Prebuilt || app.Prebuilt || app.Processor != "Application" || net.Processor != "Network" {
+		t.Fatalf("unexpected selection: %+v", project.Targets)
+	}
+	if _, err := convert(context.Background(), Request{Project: path, Output: t.TempDir(), Target: flash.Name}); err == nil || !strings.Contains(err.Error(), "HEX") {
+		t.Fatalf("prebuilt target must stop before generation: %v", err)
 	}
 }
 

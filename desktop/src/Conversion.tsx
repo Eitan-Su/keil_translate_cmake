@@ -170,8 +170,8 @@ export function Conversion(props: Props) {
         </div>
       </div>
       <div className="action-bar">
-        <span><ShieldCheck/>原始工程保持不变</span>
-        <button className="btn primary action" disabled={!project || props.reading} onClick={props.convert} title={shortcut + ' + Enter'}>
+        <span><ShieldCheck/>{props.target?.prebuilt ? '此目标仅烧录预编译 HEX，请选择应用程序目标' : '原始工程保持不变'}</span>
+        <button className="btn primary action" disabled={!project || props.reading || props.target?.prebuilt} onClick={props.convert} title={shortcut + ' + Enter'}>
           开始转换<ArrowRight/>
         </button>
       </div>

@@ -46,7 +46,10 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - name: Verify SDK archives and compile official projects
-        run: python tools/run_regression.py run --sdk gd32f30x --sdk gd32e23x --sdk at32f415-gpio --sdk ch32f20x --jobs 2
+        run: >-
+          python tools/run_regression.py run --jobs 2
+          --sdk gd32f30x --sdk gd32e23x --sdk ch32f20x
+          --sdk at32f415-gpio --sdk at32f402-405 --sdk at32f423 --sdk at32l021 --sdk at32wb415
       - name: Rebuild the same targets through the desktop engine
         run: |
           node desktop/scripts/build-core.cjs

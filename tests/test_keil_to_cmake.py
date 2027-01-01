@@ -136,6 +136,7 @@ class KeilToCMakeTests(unittest.TestCase):
         )
         return uvprojx
 
+    @patch.dict("os.environ", CMSIS_PACK_ROOT="")
     def test_generates_gcc_project_without_mdk_and_filters_disabled_files(self):
         with TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

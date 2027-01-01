@@ -894,6 +894,7 @@ class KeilProjectToCMake:
         self.keil_optimize_for_time: Optional[str] = None
         self.linker_script = ""
         self.linker_inputs: List[str] = []
+        self._bsp_linker_overrides = False
 
         # 库文件
         self.libraries: List[str] = []
@@ -919,7 +920,7 @@ class KeilProjectToCMake:
             tree = ET.parse(self.uvprojx_path)
             root = tree.getroot()
 
-            targets = root.findall(".//Target")
+            targets = root.findall(".//Targets/Target")
 
             if len(targets) == 0:
                 self.last_error = "项目文件中没有 Target 节点"
@@ -1032,15 +1033,30 @@ class KeilProjectToCMake:
             preferred.append(source)
         self.source_files = self._dedupe_keep_order(preferred)
 
+    @staticmethod
+    def _prebuilt_nordic_target(target: ET.Element) -> bool:
+        common = "TargetOption/TargetCommonOption/"
+        directory = target.findtext(common + "OutputDirectory", "").strip().replace("\\", "/")
+        return (target.findtext("TargetName", "").strip().lower().startswith("flash_")
+                and target.findtext(common + "OutputName", "").strip().lower().endswith(".hex")
+                and re.search(r"(?:^|/)components/softdevice/(?:mbr|s\d{3})/hex/?$", directory, re.I) is not None)
+
     def _select_target(self, targets: List[ET.Element]) -> Optional[ET.Element]:
         if not self.requested_target_name:
-            return targets[0]
+            for target in targets:
+                if not self._prebuilt_nordic_target(target):
+                    return target
+            self.last_error = "工程仅包含 Nordic 预编译 HEX 烧录目标，请选择带有应用源码的工程"
+            return None
 
         available_names = [
             self._get_element_text(target, ".//TargetName") for target in targets
         ]
         for target, target_name in zip(targets, available_names):
             if target_name == self.requested_target_name:
+                if self._prebuilt_nordic_target(target):
+                    self.last_error = f"{target_name} 仅用于烧录 Nordic 预编译 HEX，请选择应用程序目标"
+                    return None
                 return target
 
         names = ", ".join(name for name in available_names if name) or "(unnamed)"
@@ -1136,10 +1152,17 @@ class KeilProjectToCMake:
             if self._preset_cpu_conflict or not preset.core or not self.flash_length or not self.ram_length:
                 self.warnings.append(f"{preset.model} · {self._preset_review}")
             return
+        dedicated = preset.core.get("dedicated", False)
+        if dedicated and (self.flash_length or self.ram_length):
+            # 自定义任何一个区时，另一块内存也必须来自同一工程配置。
+            if not self.flash_length or not self.ram_length:
+                self._preset_review = "工程更改了双核布局，请同时提供 IROM 和 IRAM"
+                self.warnings.append(f"{preset.model} · {self._preset_review}")
+            return
         for kind in ("flash", "ram"):
             if getattr(self, kind + "_origin") is not None or getattr(self, kind + "_length") is not None:
                 continue
-            region = preset.region(kind)
+            region = devices.primary_region(preset.core, kind) if dedicated else preset.region(kind)
             if region:
                 setattr(self, kind + "_origin", region["start"])
                 setattr(self, kind + "_length", region["size"])
@@ -1223,6 +1246,8 @@ class KeilProjectToCMake:
         groups = root.findall(".//Group")
 
         for group in groups:
+            if self._get_element_text(group, "GroupOption/CommonProperty/IncludeInBuild").strip() == "0":
+                continue
             group_settings = self._parse_local_controls(
                 group, ".//GroupOption"
             )
@@ -1571,8 +1596,12 @@ class KeilProjectToCMake:
                         print(f"MVE类型: {mve_txt}")
 
                 # FPU
-                # 重新获取FPU类型用于后续处理
-                fpu_txt = self._get_element_text(root, ".//RvdsVP")
+                # 缺少工程字段时沿用前面解析的 CPU 或器件包设置。
+                if not mve_txt and self.device_preset and not self._preset_cpu_conflict:
+                    mode = self.device_preset.core.get("mve")
+                    mve_txt = {"INT_MVE": "1", "FP_MVE": "2"}.get(mode, "") if fpu_txt == "3" else ""
+                    if mve_txt:
+                        self._preset_applied.append("mve")
                 if fpu_txt:
                     if self.verbose:
                         print(f"FVP类型: {fpu_txt}")
@@ -1778,6 +1807,11 @@ class KeilProjectToCMake:
 
     def _parse_linker_settings(self, root: ET.Element):
         """解析链接器设置"""
+        self._bsp_linker_overrides = (
+            self._get_element_text(root, ".//ArmAdsMisc/nSecure").strip() == "1"
+            or any(re.search(r"(?:-mcmse|\b(?:STACK_SIZE|HEAP_SIZE|__ARM_FEATURE_CMSE)\b)", node.text or "")
+                   for node in root.iter() if node.tag in {"Define", "Misc", "MiscControls"})
+        )
         linker = root.find(".//LDads")
         if linker is not None:
             # 链接器脚本
@@ -2419,7 +2453,7 @@ class KeilProjectToCMake:
         return languages
 
     def _clean_device_name(self) -> str:
-        return self.device_name.lstrip("-").strip()
+        return self.device_name.lstrip("-").partition(":")[0].strip()
 
     def _mcu_family_token(self) -> str:
         for source in self._gcc_source_files():
@@ -2725,6 +2759,17 @@ class KeilProjectToCMake:
                 stack_size if stack_size is not None else default_stack_size,
                 heap_size if heap_size is not None else default_heap_size,
             )
+        # 启动文件明确指定的保留量始终优先。小容量目标继续使用各 1 KiB
+        # 会占满 SRAM，连一个静态变量都无法放入。以下仅调整生成脚本的缺省值。
+        if self.ram_length and self.ram_length <= default_stack_size + default_heap_size:
+            stack = (self.ram_length // (2 if self.ram_length < 512 else 4)) & ~7
+            heap = 0 if self.ram_length < 512 else (self.ram_length // 8) & ~7
+            if stack >= 64:
+                self._append_warning_once(
+                    f"可用 RAM 为 {self.ram_length} 字节。默认预留栈 {stack} 字节、堆 {heap} 字节，"
+                    "请根据中断嵌套和动态分配需求核对。"
+                )
+                return stack, heap
         return default_stack_size, default_heap_size
 
     def _parse_armasm_pre_system_init_calls(self, path: Path) -> List[str]:
@@ -5023,6 +5068,10 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
         # A matching density suffix alone is insufficient, especially when
         # several SDKs share a common source tree.
         name = path.stem.upper().removeprefix("GCC_").removesuffix("_FLASH")
+        if self.device_preset.vendor == "STMicroelectronics" and self.device_preset.layout == "multicore":
+            processors = re.findall(r"(?:^|[/_.-])(CM[47])(?=$|[/_.-])", path.as_posix().upper())
+            if any(p != self.device_preset.core.get("name", "").upper() for p in processors):
+                return False
         expected = self.device_preset.core.get("linker", "").upper()
         if expected and path.name.upper() == expected:
             return True
@@ -5045,10 +5094,11 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
             return bool(re.match(pattern, model) or re.match(pattern, self.device_preset.model.upper()))
         return True
 
-    def _matches_linker_memory(self, path: Path) -> bool:
+    def _matches_linker_memory(self, path: Path, require_both: bool = False) -> bool:
         """Reject SDK defaults which would overwrite Keil application partitions."""
         if not self.device_preset:
-            return True
+            return not require_both
+        matched = []
         text = path.read_text(encoding="utf-8", errors="ignore")
         text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
         for name, start, size, unit in re.findall(
@@ -5065,11 +5115,34 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
             if (origin, length) != (region_start, region_size):
                 self._append_warning_once(f"{path.name} 与工程 {name} 分区有差异，跳过自动选择")
                 return False
-        return True
+            matched.append(kind)
+        return not require_both or sorted(matched) == ["flash", "ram"]
+
+    def _nordic_common_linker(self) -> Optional[Path]:
+        # nRF5 SDK 的应用脚本引用与实际启动文件配套的 nrf_common.ld。
+        candidates = {Path(s).parent / "nrf_common.ld" for s in self._gcc_source_files()
+                      if Path(s).name.lower().startswith(("gcc_startup_nrf", "arm_startup_nrf"))}
+        existing = [p for p in candidates if p.is_file()]
+        return existing[0] if len(existing) == 1 else None
+
+    def _nordic_application_linker(self) -> Optional[Path]:
+        if (self.linker_script or not self.device_preset or not self.device_preset.model.lower().startswith(("nrf51", "nrf52"))
+                or not self._nordic_common_linker()):
+            return None
+        # 只在当前开发板和协议栈版本下查找。要求两个区均与 Keil 设置完全相符。
+        folder = self.project_dir.parent / "armgcc"
+        candidates = [p for p in folder.glob("*.ld") if p.is_file() and self._matches_linker_device(p)
+                      and self._matches_linker_memory(p, require_both=True)
+                      and re.search(r'''(?im)^\s*INCLUDE\s+["']?nrf_common\.ld["']?\s*;?\s*$''',
+                                    p.read_text(encoding="utf-8", errors="ignore"))]
+        return candidates[0] if len(candidates) == 1 else None
 
     def _guess_gcc_linker_script(self, dest: Optional[str] = None) -> Optional[str]:
         if self.linker_script and self.linker_script.lower().endswith(".ld"):
             return str(Path(self.linker_script).resolve(strict=False))
+        application = self._nordic_application_linker()
+        if application:
+            return str(application.resolve())
 
         adjacent_candidates: List[Path] = []
         for source in self._gcc_source_files():
@@ -5091,12 +5164,14 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
                 candidates.extend(sorted(search_root.rglob("*.ld")))
 
         candidates = [candidate.resolve(strict=False) for candidate in candidates]
+        strict_regions = bool(self.device_preset and self.device_preset.vendor == "STMicroelectronics"
+                              and self.device_preset.layout in {"trustzone", "multicore"})
         candidates = [
             candidate
             for candidate in candidates
             if candidate.is_file() and self._matches_linker_device(candidate)
             and self._is_gcc_linker_script_candidate(candidate)
-            and self._matches_linker_memory(candidate)
+            and self._matches_linker_memory(candidate, require_both=strict_regions)
         ]
         if candidates and any(
             Path(s).stem.lower().startswith("startup_") and Path(s).suffix.lower() in {".s", ".asm"}
@@ -5191,6 +5266,8 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
                 include_path = Path(include_name)
                 if not include_path.is_absolute():
                     include_path = current.parent / include_path
+                if include_name == "nrf_common.ld" and not include_path.is_file():
+                    include_path = self._nordic_common_linker() or include_path
                 include_path = include_path.resolve(strict=False)
                 if include_path.is_file():
                     included_target = copy_with_includes(include_path)
@@ -5219,8 +5296,8 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
                 )
                 if fixed:
                     self.warnings.append(f"{current.name} · 已将链接脚本副本的初始栈地址向下调整至 8 字节边界")
-            if (self.device_preset and self.device_preset.vendor == "ArteryTek"
-                    and current.name == self.device_preset.core.get("linker")):
+            if (self.device_preset and self.device_preset.vendor == "ArteryTek" and current == source_path
+                    and not self.linker_script and self._artery_default_linker(current)):
                 # Some SDKs subtract one word from the end of RAM. Keep the
                 # reserved word and align the stack down per AAPCS32.
                 content, fixed = re.subn(
@@ -5235,6 +5312,18 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
         prepared_path = copy_with_includes(source_path)
         self._augment_nordic_linker_script(prepared_path)
         return str(prepared_path)
+
+    def _artery_default_linker(self, path: Path) -> bool:
+        if path.name == self.device_preset.core.get("linker"):
+            return True
+        # 新版 DFP 未提供 ld 文件名，仅在系列、容量码、两个实际分区均匹配时
+        # 校正厂商的栈顶表达式。自定义脚本和 INCLUDE 文件保持原样。
+        match = re.fullmatch(r"(AT32[A-Z]{1,2}\d{3,4}[AE]?)x([0-9A-Z])_FLASH\.ld", path.name)
+        if not match:
+            return False
+        model = self.device_preset.model.removeprefix(match[1])
+        return (model != self.device_preset.model and len(model) >= 2 and model[1] == match[2]
+                and self._matches_linker_memory(path, require_both=True))
 
     def _augment_nordic_linker_script(self, linker_path: Path) -> None:
         device = self._clean_device_name().lower()
@@ -5398,7 +5487,7 @@ SECTIONS
         content = f"""/* Auto-generated fallback linker script from target memory and device defaults */
 ENTRY(Reset_Handler)
 
-_estack = ORIGIN(RAM) + LENGTH(RAM);
+_estack = (ORIGIN(RAM) + LENGTH(RAM)) & ~7;
 _sstack = ORIGIN(RAM);
 _Min_Heap_Size = 0x{heap_size:X};
 _Min_Stack_Size = 0x{stack_size:X};
@@ -5637,6 +5726,16 @@ SECTIONS
         )
         no_fpu_devices = ("nrf52805", "nrf52810", "nrf52811", "nrf52820")
         preset = getattr(self, "device_preset", None)
+        # GCC 12 的 M55 未实现 ArmClang 的 +nopacbti 和 +nofp.dp 扩展。
+        # 仅在 GNU 参数中改用等价的浮点单元选项。
+        for i, option in enumerate(cpu_options):
+            if option.startswith("-mcpu=cortex-m55"):
+                if "+nofp.dp" in option:
+                    cpu_options.append("-mfpu=fpv5-sp-d16")
+                cpu_options[i] = option.replace("+nopacbti", "").replace("+nofp.dp", "")
+            if (option == "-mcpu=cortex-m33" and preset and not self._preset_cpu_conflict
+                    and preset.core.get("dsp") is False):
+                cpu_options[i] = option + "+nodsp"
         no_hardware = self._normalize_gcc_cpu_name(self.cpu) in {
             "cortex-m0", "cortex-m0plus", "cortex-m3", "cortex-m23",
         } or (preset and not self._preset_cpu_conflict and preset.core.get("fpu") == "none")
@@ -7676,10 +7775,46 @@ SECTIONS
         self._append_warning_once(f"采用 {self.pack_id} 的 GNU 启动文件与 {linker.name}，保留 XMC 中断跳转表")
         return startup, gnu_startup, linker
 
+    def _nuvoton_linker(self, dest: str, replacements: Dict[str, Path]) -> Optional[str]:
+        model = self._clean_device_name().upper()
+        if not model.startswith(("M2351", "M55M1")):
+            return None
+        from devices.nuvoton import m2351_linker, m2351_startup, m55m1_linker
+
+        flash = self.flash_origin, self.flash_length
+        ram = self.ram_origin, self.ram_length
+        scatter = Path(self.linker_script)
+        if model.startswith("M55M1") and scatter.suffix.lower() == ".scf":
+            if self._bsp_linker_overrides:
+                raise ValueError("M55M1 自定义栈或安全区需要配套的 GNU 链接脚本")
+            linker = m55m1_linker(scatter, flash, ram)
+            self._append_warning_once("采用 M55M1 BSP 配套的链接脚本，保留 ITCM、DTCM 栈和低功耗 SRAM")
+            return str(linker)
+        if not model.startswith("M2351") or self.linker_script:
+            return None
+        startups = [Path(s) for s in self._gcc_source_files() if Path(s).name == "startup_M2351.S"]
+        if len(startups) != 1 or startups[0].parent.name != "ARM":
+            return None
+        arm = startups[0].resolve()
+        gnu = arm.parent.parent / "GCC/startup_M2351.S"
+        linker = self.project_dir.parent / "GCC" / (self.uvprojx_path.stem + ".ld")
+        if self._bsp_linker_overrides or not gnu.is_file() or not linker.is_file():
+            raise ValueError("M2351 需要与当前分区配套的 GCC 启动文件和链接脚本")
+        startup_text = m2351_startup(arm.read_text(encoding="utf-8"), gnu.read_text(encoding="utf-8"))
+        linker_text = m2351_linker(linker.read_text(encoding="utf-8"), flash, ram)
+        output = Path(dest) / "cmake"
+        replacements[str(arm)] = output / gnu.name
+        self._write_text_file(replacements[str(arm)], startup_text)
+        self._write_text_file(output / "generated_linker.ld", linker_text)
+        self._append_warning_once(f"M2351 使用 {gnu} 和 {linker} 的副本，保留 Keil 主区、向量次序与堆栈大小")
+        return str(output / "generated_linker.ld")
+
     def _write_gcc_cmake_content(
         self, f: TextIOWrapper, dest: str, options: GenerationOptions
     ) -> None:
         self._emit_generation_progress(2, "解析 GCC 设备与链接配置")
+        if self.device_preset and not self.device_preset.core:
+            raise ValueError(f"{self.device_preset.model} · 需在所选 Keil 目标中明确处理器内核或 Pname")
         cmake_target = self._cmake_target_name()
         artifacts_target = self._cmake_artifacts_target_name()
         self._add_gcc_device_assets()
@@ -7689,6 +7824,7 @@ SECTIONS
         gd32 = self._clean_device_name().upper().startswith("GD32")
         xmc = self._xmc1100_gcc_pair()
         sam = self._prepare_same70_flash(dest, startup_replacements)
+        nuvoton = self._nuvoton_linker(dest, startup_replacements)
         if gd32:
             sources = [self._resolve_missing_source(Path(s)) for s in self._gcc_source_files()]
             startups = [s for s in sources if s.stem.lower().startswith("startup_gd32")]
@@ -7711,6 +7847,8 @@ SECTIONS
             linker_script = str(linker)
         elif sam:
             linker_script = self._generate_fallback_gcc_linker_script(dest, sam_layout=sam)
+        elif nuvoton:
+            linker_script = nuvoton
         else:
             linker_script = (
                 self._generate_fallback_gcc_linker_script(dest)
@@ -7719,6 +7857,11 @@ SECTIONS
         if linker_script is None:
             linker_script = self._generate_fallback_gcc_linker_script(dest)
         if linker_script is None:
+            if self.device_preset and self._preset_review:
+                raise FileNotFoundError(
+                    f"{self.device_preset.model} · {self._preset_review}。"
+                    "请提供此目标的 IROM、IRAM 或配套的 GNU 链接脚本。"
+                )
             raise FileNotFoundError(
                 "Unable to locate a GCC linker script (.ld), and failed to auto-generate one from uvprojx memory info."
             )
@@ -8006,6 +8149,13 @@ endif()
         f.write("    -Wl,--relax\n")
         if linker_source == "generated":
             f.write("    -Wl,--require-defined=Reset_Handler\n")
+        # GNU Arm ld defaults vary between 4 and 64 KiB. A partially occupied
+        # first page can map the ELF headers into the preceding firmware.
+        # Bound the page for generated and matched SDK scripts only.
+        if (self.flash_origin and self.flash_origin % 0x10000
+                and not self.linker_script.lower().endswith(".ld")):
+            page_size = min(4096, self.flash_origin & -self.flash_origin)
+            f.write(f"    -Wl,-z,max-page-size={page_size}\n")
         f.write("    -Wl,-Map=${MAP_FILE}\n")
         f.write("    -Wl,--print-memory-usage\n")
         if xmc and any(Path(s).name.lower() == "syscalls.c" for s in source_files):

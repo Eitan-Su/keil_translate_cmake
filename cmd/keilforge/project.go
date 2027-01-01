@@ -13,14 +13,16 @@ import (
 )
 
 type Target struct {
-	Name     string `json:"name"`
-	Device   string `json:"device"`
-	Preset   string `json:"preset,omitempty"`
-	Vendor   string `json:"vendor"`
-	CPU      string `json:"cpu"`
-	Pack     string `json:"pack"`
-	Artifact string `json:"artifact"`
-	Files    int    `json:"files"`
+	Name      string `json:"name"`
+	Device    string `json:"device"`
+	Preset    string `json:"preset,omitempty"`
+	Processor string `json:"processor,omitempty"`
+	Prebuilt  bool   `json:"prebuilt,omitempty"`
+	Vendor    string `json:"vendor"`
+	CPU       string `json:"cpu"`
+	Pack      string `json:"pack"`
+	Artifact  string `json:"artifact"`
+	Files     int    `json:"files"`
 }
 
 type Project struct {
@@ -29,16 +31,21 @@ type Project struct {
 	Targets []Target `json:"targets"`
 }
 type keilTarget struct {
-	AdsCPU  string                                                   `xml:"TargetOption>TargetArmAds>ArmAdsMisc>AdsCpuType"`
-	Name    string                                                   `xml:"TargetName"`
-	Options struct{ Device, Vendor, Cpu, PackID, OutputName string } `xml:"TargetOption>TargetCommonOption"`
-	Files   []struct {
-		Path    string `xml:"FilePath"`
-		Include string `xml:"FileOption>CommonProperty>IncludeInBuild"`
-	} `xml:"Groups>Group>Files>File"`
+	AdsCPU  string                                                                           `xml:"TargetOption>TargetArmAds>ArmAdsMisc>AdsCpuType"`
+	Name    string                                                                           `xml:"TargetName"`
+	Defines string                                                                           `xml:"TargetOption>TargetArmAds>Cads>VariousControls>Define"`
+	Options struct{ Device, Vendor, Cpu, Pname, PackID, OutputName, OutputDirectory string } `xml:"TargetOption>TargetCommonOption"`
+	Groups  []struct {
+		Include string `xml:"GroupOption>CommonProperty>IncludeInBuild"`
+		Files   []struct {
+			Path    string `xml:"FilePath"`
+			Include string `xml:"FileOption>CommonProperty>IncludeInBuild"`
+		} `xml:"Files>File"`
+	} `xml:"Groups>Group"`
 }
 
 var cpuPattern = regexp.MustCompile(`(?i)CPUTYPE\(\s*["']?([^"')]+)`)
+var nordicHexFolder = regexp.MustCompile("(?i)(^|/)components/softdevice/(mbr|s[0-9]{3})/hex/?$")
 
 func inspect(path string) (Project, error) {
 	p := Project{Path: path, Name: filepath.Base(path)}
@@ -69,8 +76,9 @@ func inspect(path string) (Project, error) {
 		} else {
 			t.CPU = strings.Trim(strings.TrimSpace(raw.AdsCPU), "\"")
 		}
-		if info := devices.Lookup(t.Device); info.Model != "" {
+		if info := devices.LookupTarget(t.Device, strings.TrimSpace(o.Pname), t.CPU, raw.Defines); info.Model != "" {
 			t.Preset = info.Model
+			t.Processor = info.Processor
 			if t.CPU == "" {
 				t.CPU = info.CPU
 			}
@@ -78,15 +86,23 @@ func inspect(path string) (Project, error) {
 				t.Vendor = info.Vendor
 			}
 		}
+		t.Prebuilt = strings.HasPrefix(strings.ToLower(t.Name), "flash_") &&
+			strings.HasSuffix(strings.ToLower(t.Artifact), ".hex") &&
+			nordicHexFolder.MatchString(strings.ReplaceAll(strings.TrimSpace(o.OutputDirectory), "\\", "/"))
 		if t.Artifact == "" {
 			t.Artifact = t.Name
 		}
 		if t.Artifact == "" {
 			t.Artifact = strings.TrimSuffix(p.Name, filepath.Ext(p.Name))
 		}
-		for _, file := range raw.Files {
-			if strings.TrimSpace(file.Path) != "" && strings.TrimSpace(file.Include) != "0" {
-				t.Files++
+		for _, group := range raw.Groups {
+			if strings.TrimSpace(group.Include) == "0" {
+				continue
+			}
+			for _, file := range group.Files {
+				if strings.TrimSpace(file.Path) != "" && strings.TrimSpace(file.Include) != "0" {
+					t.Files++
+				}
 			}
 		}
 		p.Targets = append(p.Targets, t)

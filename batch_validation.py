@@ -55,7 +55,8 @@ def discover(entry: dict, root: Path) -> tuple[list[dict], list[dict]]:
                     "version": entry["version"], "project": str(project), "relative_project": relative,
                     "target": name, "output_name": output_name,
                     "device": target.findtext("TargetOption/TargetCommonOption/Device", ""),
-                    "cpu": target.findtext("TargetOption/TargetCommonOption/Cpu", ""), "regions": target_regions(target)})
+                    "cpu": target.findtext("TargetOption/TargetCommonOption/Cpu", ""),
+                    "regions": target_regions(target, project.parent)})
         except (ET.ParseError, ValueError, OSError) as exc:
             errors.append({"sdk": entry["id"], "project": relative, "stage": "discover", "message": str(exc)})
     return sorted(targets, key=lambda t: (t["relative_project"], t["target"])), errors

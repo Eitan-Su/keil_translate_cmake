@@ -70,16 +70,24 @@ def _installed(pack_dir, names):
     return None
 
 
+def _processor_key(name):
+    # 仅合并同一内核的等价写法，保留 cm33_core0 与 cm33_core1 的区别。
+    return re.sub(r"^CORTEX-M", "CM", name.strip().upper()).replace("CM0PLUS", "CM0P").replace("CM0+", "CM0P")
+
+
 def _choose_core(cores, cpu, processor, defines):
     if processor:
-        matches = [c for c in cores if c.get("name", "").upper() == processor.upper()]
+        matches = [c for c in cores if _processor_key(c.get("name", "")) == _processor_key(processor)]
+        if not matches:
+            matches = [c for c in cores if _processor_key(c["cpu"]) == _processor_key(processor)]
     elif len(cores) == 1:
         return cores[0]
     else:
-        matches = [c for c in cores if c["cpu"].upper() == cpu.upper()]
+        matches = [c for c in cores if _processor_key(c["cpu"]) == _processor_key(cpu)]
         if len(matches) != 1:
             matches = [c for c in cores if any(d in defines for d in c.get("defines", [])
-                                               if d.startswith(("CORE_", "CPU_")))]
+                                               if d.startswith(("CORE_", "CPU_"))
+                                               or d in {"NRF_NETWORK", "NRF_APPLICATION"})]
     return matches[0] if len(matches) == 1 else {}
 
 
@@ -133,7 +141,7 @@ def layout_reason(preset, defines, scatter=""):
     """Layouts whose placement must come from the project or matching SDK."""
     if not preset.core:
         return "请在工程中指定处理器内核"
-    if preset.layout:
+    if preset.layout and not preset.core.get("dedicated"):
         return {
             "multicore": "多核设备需指定各核的内存分区",
             "external": "外接 Flash 需提供开发板的链接脚本",
@@ -144,7 +152,7 @@ def layout_reason(preset, defines, scatter=""):
         }[preset.layout]
     if scatter:
         return "工程指定了链接脚本，需保留原有分区"
-    if any(re.fullmatch(r"(?:SOFTDEVICE_PRESENT|S1[0-9]{2}|.*BOOTLOADER.*|.*TRUSTZONE.*)", s.upper())
+    if any(re.fullmatch(r"(?:MBR_PRESENT|SOFTDEVICE_PRESENT|S1[0-9]{2}|.*BOOTLOADER.*|.*TRUSTZONE.*)", s.upper())
            for s in defines):
         return "固件保留区域需由工程指定"
     return ""

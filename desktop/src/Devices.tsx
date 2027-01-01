@@ -27,8 +27,10 @@ const address = (n: number) => '0x' + n.toString(16).toUpperCase().padStart(8, '
 const pageSize = 40
 
 function memory(core: Core, kind: 'flash' | 'ram') {
-  const initial = core.memory.filter(m => m.kind === kind && m.startup)
-  return initial.length > 1 ? undefined : initial[0] ?? core.memory.find(m => m.kind === kind && m.default)
+  const banks = core.memory.filter(m => m.kind === kind)
+  const initial = banks.filter(m => kind === 'flash' && m.startup)
+  const selected = initial.length > 1 ? initial.filter(m => m.default) : initial
+  return initial.length ? (selected.length === 1 ? selected[0] : undefined) : banks.find(m => m.default)
 }
 
 function regionLabel(model: string, region: Core['memory'][number]) {
@@ -39,18 +41,24 @@ function regionLabel(model: string, region: Core['memory'][number]) {
   return region.name
 }
 
-function DeviceDetails({ entry, model, catalog, current }: {
-  entry: DeviceCatalog['profiles'][number]; model: string; catalog: DeviceCatalog; current: boolean
+function DeviceDetails({ entry, model, catalog, current, processor }: {
+  entry: DeviceCatalog['profiles'][number]; model: string; catalog: DeviceCatalog; current: boolean; processor?: string
 }) {
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(() => Math.max(0, entry.cores.findIndex(c => c.name === processor)))
   const source = catalog.sources[entry.source]
   const core = entry.cores[index]
   const regions = [...core.memory].sort((a, b) => a.kind.localeCompare(b.kind) || Number(!a.default) - Number(!b.default))
-  const flash = !entry.layout && memory(core, 'flash')
-  const ram = !entry.layout && memory(core, 'ram')
-  const review = entry.layout ? layouts[entry.layout] : (!flash || !ram) && '器件资料缺少默认内存区，需核对工程分区。'
-  const info = [
+  const defaults = !entry.layout || core.dedicated
+  const flash = defaults && memory(core, 'flash')
+  const ram = defaults && memory(core, 'ram')
+  const review = core.dedicated ? '选择内核后可采用该核专用的主区。自定义布局需同时指定 Flash 和 RAM。'
+    : entry.layout ? layouts[entry.layout] : (!flash || !ram) && '器件资料缺少默认内存区，需核对工程分区。'
+  const basis = regions.some(r => r.basis === 'variants') ? '同一器件的各封装给出相同的内存配置'
+    : regions.some(r => r.basis === 'single-iram') ? '器件包仅列出一个片内 RAM 区域' : undefined
+  const info: [string, string | undefined][] = [
     ['器件宏', core.defines?.join('  ') || '沿用工程定义'],
+    ['指令扩展', core.mve === 'FP_MVE' ? 'MVE · 含浮点指令' : core.dsp === false ? '无 DSP 指令' : undefined],
+    ['主区依据', basis],
     ['设备头文件', core.header], ['链接脚本', core.linker], ['OpenOCD', entry.openocd],
     ['资料来源', entry.source + ' · ' + source.version],
   ]
@@ -117,7 +125,7 @@ export function Devices({ target, back }: { target?: Target; back: () => void })
     return choices
   }, [rows])
   const results = useMemo(() => {
-    const q = query.trim().replace(/^-/, '').toUpperCase()
+    const q = query.trim().replace(/^-/, '').split(':')[0].trim().toUpperCase()
     const alias = catalog?.aliases[q]
     return rows.filter(({ model, brand }) => (!vendor || brand === vendor) &&
       (!q || model === alias || model.toUpperCase().includes(q) ||
@@ -125,6 +133,9 @@ export function Devices({ target, back }: { target?: Target; back: () => void })
   }, [rows, query, vendor, catalog])
   const visible = results.slice(offset, offset + pageSize)
   const focused = visible.find(item => item.model === selected) ?? visible[0]
+  const processor = query.split(':')[1]?.trim() ||
+    (target?.preset === focused?.model ? target?.processor : undefined)
+  const coreName = focused?.entry.cores.find(c => c.name?.toUpperCase() === processor?.toUpperCase())?.name
   function filter(text: string, manufacturer: string) {
     setQuery(text)
     setVendor(manufacturer)
@@ -162,7 +173,7 @@ export function Devices({ target, back }: { target?: Target; back: () => void })
             <button className="icon-btn" aria-label="下一页" disabled={offset + pageSize >= results.length} onClick={() => setOffset(offset + pageSize)}><ChevronRight/></button>
           </footer>}
         </section>
-        {focused ? <DeviceDetails key={focused.model} catalog={catalog} model={focused.model} entry={focused.entry}
+        {focused ? <DeviceDetails key={focused.model + coreName} processor={coreName} catalog={catalog} model={focused.model} entry={focused.entry}
           current={focused.model === target?.preset}/> : <section className="panel device-empty">
           <Search/><h3>未找到匹配的芯片</h3><p>可尝试输入系列名称，或使用工程内的器件配置。</p>
           <button className="btn" onClick={() => filter('', '')}>清除筛选</button>

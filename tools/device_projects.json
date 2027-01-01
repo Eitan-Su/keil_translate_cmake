@@ -120,8 +120,10 @@
         "root_env": "KEILFORGE_SDK_NRF5"
       },
       "include": [
-        "examples/peripheral/blinky/pca10040/blank/arm5_no_packs/blinky_pca10040.uvprojx",
-        "examples/peripheral/blinky/pca10056/blank/arm5_no_packs/blinky_pca10056.uvprojx"
+        "examples/peripheral/blinky/*/*/arm5_no_packs/*.uvprojx"
+      ],
+      "targets": [
+        "nrf52*_xxaa"
       ]
     },
     {
@@ -170,6 +172,102 @@
       },
       "include": [
         "examples/getting-started/build/mdk/getting-started.uvprojx"
+      ]
+    },
+    {
+      "id": "m2351bsp",
+      "version": "5aa8ff415c48",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_M2351BSP"
+      },
+      "include": [
+        "SampleCode/StdDriver/GPIO_INT/Keil/GPIO_INT.uvprojx"
+      ]
+    },
+    {
+      "id": "m471m-r1-s-bsp",
+      "version": "9689d425e998",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_M471M_R1_S_BSP"
+      },
+      "include": [
+        "SampleCode/StdDriver/GPIO_INT/KEIL/GPIO_INT.uvprojx",
+        "SampleCode/Template/Keil/Template.uvprojx"
+      ]
+    },
+    {
+      "id": "m55m1bsp",
+      "version": "066a66f97d5e",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_M55M1BSP"
+      },
+      "include": [
+        "SampleCode/StdDriver/GPIO_INT/Keil/GPIO_INT.uvprojx",
+        "SampleCode/Template/Project/Keil/Project.uvprojx"
+      ]
+    },
+    {
+      "id": "stm32cubef3",
+      "version": "928cd199ed63",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_STM32CUBEF3"
+      },
+      "include": [
+        "Projects/STM32F303RE-Nucleo/Examples/GPIO/GPIO_IOToggle/MDK-ARM/Project.uvprojx",
+        "Projects/STM32F3348-Discovery/Examples/GPIO/GPIO_IOToggle/MDK-ARM/Project.uvprojx",
+        "Projects/STM32F334R8-Nucleo/Examples/GPIO/GPIO_IOToggle/MDK-ARM/Project.uvprojx"
+      ]
+    },
+    {
+      "id": "stm32cubeh5",
+      "version": "395a1e8865bc",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_STM32CUBEH5"
+      },
+      "include": [
+        "Projects/NUCLEO-H503RB/Examples/GPIO/GPIO_IOToggle/MDK-ARM/GPIO_IOToggle.uvprojx",
+        "Projects/NUCLEO-H563ZI/Examples/GPIO/GPIO_IOToggle/MDK-ARM/GPIO_IOToggle.uvprojx"
+      ]
+    },
+    {
+      "id": "stm32cubeh7",
+      "version": "0d7d86cca26e",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_STM32CUBEH7"
+      },
+      "include": [
+        "Projects/NUCLEO-H743ZI/Examples/GPIO/GPIO_Demo/MDK-ARM/Project.uvprojx",
+        "Projects/NUCLEO-H745ZI-Q/Examples/GPIO/GPIO_Demo/MDK-ARM/Project.uvprojx"
+      ]
+    },
+    {
+      "id": "stm32cubeu0",
+      "version": "c87491e6bd00",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_STM32CUBEU0"
+      },
+      "include": [
+        "Projects/NUCLEO-U031R8/Examples/GPIO/GPIO_IOToggle/MDK-ARM/GPIO_IOToggle.uvprojx",
+        "Projects/NUCLEO-U083RC/Examples/GPIO/GPIO_IOToggle/MDK-ARM/GPIO_IOToggle.uvprojx"
+      ]
+    },
+    {
+      "id": "stm32cubeu5",
+      "version": "91d576d48e92",
+      "source": {
+        "type": "local",
+        "root_env": "KEILFORGE_SDK_STM32CUBEU5"
+      },
+      "include": [
+        "Projects/NUCLEO-U545RE-Q/Examples/GPIO/GPIO_IOToggle/MDK-ARM/GPIO_IOToggle.uvprojx",
+        "Projects/NUCLEO-U575ZI-Q/Examples/GPIO/GPIO_IOToggle/MDK-ARM/GPIO_IOToggle.uvprojx"
       ]
     }
   ]
