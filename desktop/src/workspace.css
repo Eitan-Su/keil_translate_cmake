@@ -1,0 +1,105 @@
+.conversion .hero {
+  position: relative; display: flex; align-items: center; isolation: isolate; overflow: hidden;
+  border: 1.5px dashed #afbefc; border-radius: var(--corner);
+  min-height: 190px; height: clamp(190px, 27vh, 280px); flex: none;
+  background: linear-gradient(110deg,#f4f7ff 5%,#eff3ff 45%,#e9edff 76%,#f1f4ff);
+  padding: 0 clamp(28px, 3.4vw, 54px);
+}
+[data-theme="dark"] .conversion .hero { border-color: #4a5590; background: linear-gradient(110deg,#1e253d,#242b51 65%,#202545) }
+.hero::after {
+  content: ""; position: absolute; inset: 0; z-index: -2;
+  background: radial-gradient(#8094da44 .85px, transparent 1.1px) 0 0 / 15px 15px;
+  mask-image: linear-gradient(to right, transparent 20%, #000 72%);
+}
+.hero .chip { position: absolute; width: 57%; height: 111%; right: -1%; top: -5%; z-index: -1; pointer-events: none; mask-image: linear-gradient(to right, transparent,black 17%,black 94%,transparent) }
+.hero .chip { stroke-width: 1 }
+.conversion .hero.dragging { border-color: var(--blue); outline: 2px solid var(--blue); outline-offset: -2px }
+.hero-text { max-width: 60%; display: flex; flex-direction: column; align-items: flex-start }
+.hero-text h2 { font-size: clamp(23px, 2.1vw, 32px); line-height: 1.35; color: var(--ink); letter-spacing: -.6px }
+.hero-text p { margin-top: 7px; font-size: 14px; color: var(--subtle) }
+.hero-actions { display: flex; gap: 12px; align-items: center; margin-top: clamp(17px, 2.9vh, 30px); max-width: 100% }
+.hero-actions .btn { min-height: 41px; font-size: 14px; padding: 0 19px }
+.hero-actions .glass { border-color: #cdd6f0; background: #ffffffb8; color: #3f4a68 }
+[data-theme="dark"] .hero-actions .glass { background: #30385c; border-color: #515d8a; color: var(--ink) }
+.hero-actions .glass svg { width: 15px; height: 15px }
+.conversion .hero.loaded { border-style: solid; border-width: 1px }
+.source-title { display: flex; gap: 16px; align-items: center; max-width: 100% }
+.source-icon, .result-icon { display: grid; place-items: center; height: 54px; width: 54px; flex: none; border-radius: 15px; background: var(--paper); color: var(--blue); box-shadow: 0 3px 8px #34457f0d }
+.source-icon svg, .result-icon svg { width: 27px; height: 27px }
+.source-title h2 { font-size: 23px }
+.specs { display: flex; flex-wrap: wrap; align-items: center; margin-top: 6px; color: var(--subtle); font-size: 13px; gap: 0 }
+.specs span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; overflow-wrap: anywhere }
+.specs span + span::before { content: ""; height: 12px; width: 1px; margin: 0 7px 0 12px; background: var(--control) }
+.specs span svg { width: 15px; height: 15px }
+.inline-select { display: flex; gap: 10px; align-items: center; font-size: 13px; font-weight: 510; min-width: 0 }
+.inline-select>span { flex: none }
+.inline-select .select select { min-width: 112px; max-width: 250px; height: 35px }
+.loaded .hero-actions { gap: 19px }
+.loaded .hero-actions .icon-btn { margin-left: -10px }
+.conversion-panels { grid-template-columns: minmax(0,1.5fr) minmax(315px,1fr); flex: 1; max-height: 475px }
+.conversion-panels .panel { display: flex; flex-direction: column; gap: clamp(16px, 2.1vh, 25px) }
+.conversion-panels .config { justify-content: space-between }
+.fields { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px }
+.field { display: flex; flex-direction: column; gap: 7px; min-width: 0 }
+.field>span { font-size: 13px; font-weight: 500; line-height: 19px; color: var(--text) }
+.field>span small { margin-left: 4px; font-weight: 400 }
+.select { position: relative; display: flex; align-items: center; min-width: 0 }
+.select svg { position: absolute; left: 13px; color: var(--subtle); pointer-events: none; width: 16px; height: 16px }
+.select svg:last-child { left: auto; right: 11px; width: 15px; height: 15px }
+.select select, .field input, .field textarea, .folder-field>div, .search {
+  width: 100%; background: var(--paper); border: 1px solid var(--control); border-radius: 8px; height: var(--field);
+  padding: 0 12px; font-size: 13.5px; color: var(--ink); box-shadow: var(--shadow); transition: border-color var(--transition);
+}
+.select select { cursor: pointer; appearance: none; padding-right: 31px; text-overflow: ellipsis }
+.select svg + select { padding-left: 37px }
+.select select:hover, .folder-field>div:hover, .field input:hover { border-color: var(--muted) }
+.folder-field>div { display: flex; align-items: center; padding-right: 5px; overflow: hidden; gap: 3px }
+.folder-path { justify-content: flex-start; flex: 1; min-width: 0; height: 100%; gap: 9px }
+.folder-path svg { color: var(--subtle) }
+.folder-path bdi { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: isolate }
+.folder-field .browse { height: calc(var(--field) - 12px); border-radius: 5px; background-color: var(--soft); color: var(--text); font-size: 12px; padding: 0 12px }
+.folder-field .browse:hover { color: var(--blue); background-color: var(--active) }
+.switches { border-top: 1px solid var(--line); padding-top: 10px; margin-bottom: -6px }
+.toggle { display: flex; width: 100%; gap: 11px; min-height: 42px; font-size: 13.5px; text-align: left; white-space: normal }
+.toggle>span { flex: 1 }
+.toggle>svg { color: var(--subtle); width: 17px; height: 17px }
+.toggle small { display: block; margin-top: 2px }
+.toggle>i { width: 34px; height: 20px; background: var(--control); padding: 3px; border-radius: 30px; transition: background-color var(--transition) }
+.toggle>i::before { content: ""; display: block; height: 14px; width: 14px; background: white; border-radius: 50%; box-shadow: 0 1px 2px #20254139; transition: transform var(--transition) }
+.toggle[aria-checked="true"]>i { background: var(--primary) }
+.toggle[aria-checked="true"]>i::before { transform: translateX(14px) }
+.toggle:hover:not(:disabled)>i { box-shadow: 0 0 0 3px var(--active) }
+.host { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--subtle) }
+.host svg { width: 14px; height: 14px }
+.file-tree { display: flex; flex-direction: column; flex: 1; padding-bottom: 1px }
+.tree-base { display: flex; align-items: center; gap: 9px; color: var(--ink); font-size: 14px; font-weight: 550; padding: 4px 0 }
+.tree-base svg { color: #6583ed; fill: #dce5ff; width: 19px; height: 19px }
+.file-tree ul { list-style: none; flex: 1; display: flex; flex-direction: column; padding: 0 0 0 10px }
+.file-tree li { font-family: var(--mono); font-size: 13px; display: flex; align-items: center; flex: 1; min-height: 33px; max-height: 51px; gap: 10px; padding-left: 22px; position: relative; white-space: nowrap }
+.file-tree li::before, .file-tree li::after { position: absolute; content: ""; background: var(--line); top: 0; left: 0; width: 1px; height: 100% }
+.file-tree li:last-child::before { height: 50% }
+.file-tree li::after { height: 1px; width: 14px; top: 50% }
+.file-tree li>span { font: 12px/1.5 system-ui, sans-serif; color: var(--muted) }
+.file-tree li b { font-weight: normal; color: inherit }
+.exts { display: flex; gap: 4px; margin-left: auto }
+.exts i { border-radius: 4px; font-size: 10px; font-style: normal; font-weight: 570; line-height: 18px; color: var(--subtle); padding: 0 5px; background: var(--soft); border: 1px solid var(--line) }
+@media (max-width: 1080px) {
+  .conversion-panels { grid-template-columns: minmax(0,1.4fr) minmax(283px,1fr) }
+  .file-tree li { font-size: 12px; gap: 7px; padding-left: 18px }
+  .fields { gap: 12px }
+  .select select { font-size: 13px }
+  .inline-select .select select { max-width: 155px }
+  .source-icon { display: none }
+  .source-title h2 { font-size: 21px }
+  .loaded .hero-actions { gap: 12px }
+}
+@media (max-height: 760px) {
+  .conversion .hero { height: 24vh; min-height: 158px }
+  .hero-text h2 { font-size: 23px }
+  .hero-text p, .specs { margin-top: 3px }
+  .hero-actions { margin-top: 15px }
+  .hero-actions .btn { min-height: 37px }
+  .toggle { min-height: 37px }
+  .conversion-panels .panel { gap: 13px }
+  .switches { padding-top: 7px }
+}

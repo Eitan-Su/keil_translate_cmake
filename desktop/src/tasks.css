@@ -1,0 +1,101 @@
+.run-banner {
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 16px; align-items: center;
+  padding: clamp(20px, 2.6vw, 38px) var(--pad); border-radius: var(--corner);
+  color: var(--blue); background: linear-gradient(110deg,var(--active),var(--soft));
+  border: 1px solid color-mix(in srgb, currentColor 18%, var(--line)); flex: none;
+}
+.run-banner.success { color: var(--ok); background: linear-gradient(110deg, var(--ok-tint), var(--paper)) }
+.run-banner.failed { color: var(--red); background: linear-gradient(110deg, var(--red-tint), var(--paper)) }
+.run-banner.cancelled { color: var(--subtle); background: var(--soft) }
+.run-banner .result-icon { color: inherit }
+.run-title { color: var(--text) }
+.run-title h2 { font-size: 22px; line-height: 1.45; word-break: break-word }
+.artifacts { display: flex; align-items: center; gap: 4px }
+.artifacts div { display: flex; flex-direction: column; text-align: center; min-width: 74px }
+.artifacts div + div { border-left: 1px solid var(--line) }
+.artifacts b { color: var(--ok); line-height: 1.75; font-size: 14px; letter-spacing: .3px }
+.artifacts small { color: var(--text); font-size: 12px }
+.diagnostic, .warnings { grid-column: 1 / -1; max-height: 122px; overflow: auto; line-height: 1.65; overflow-wrap: anywhere; font-size: 13px }
+.diagnostic { border-radius: 7px; padding: 10px 14px; background: var(--paper); border: 1px solid color-mix(in srgb, var(--red) 19%, transparent) }
+.warnings summary { cursor: pointer; color: var(--amber); display: flex; align-items: center; gap: 7px }
+.warnings p { font-size: 12px; color: var(--subtle); padding: 5px 22px }
+.warnings summary svg { width: 16px; height: 16px }
+.warnings[open] summary svg:last-child { transform: rotate(90deg) }
+.run-panels { grid-template-columns: clamp(187px, 18vw, 255px) minmax(0, 1fr); flex: 1; min-height: 352px }
+.timeline { display: flex; flex-direction: column }
+.timeline ol { padding: 0; list-style: none; flex: 1; display: flex; flex-direction: column; margin-top: 14px }
+.timeline li {
+  display: flex; align-items: center; gap: 12px; flex: 1; min-height: 40px; max-height: 68px;
+  color: var(--muted); position: relative; font-size: 13px;
+}
+.timeline li>span { font-size: 11px; margin-left: auto; white-space: nowrap }
+.timeline li i {
+  width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--soft);
+  font-size: 12px; font-style: normal; flex-shrink: 0;
+}
+.timeline li::before { content: ""; position: absolute; width: 1px; height: calc(100% - 28px); top: calc(50% + 14px); left: 11.5px; background: var(--line) }
+.timeline li:last-child::before { display: none }
+.timeline li.done { color: var(--text) }
+.timeline li.done::before { background: color-mix(in srgb, var(--ok) 35%, transparent) }
+.timeline .done i { background: var(--ok-tint); color: var(--ok) }
+.timeline .done i svg { width: 14px; height: 14px; stroke-width: 2.5 }
+.timeline .running, .timeline .failed { font-weight: 560 }
+.timeline .running { color: var(--blue) }
+.timeline .running i { background: var(--active) }
+.timeline .failed { color: var(--red) }
+.timeline .failed i { background: var(--red-tint) }
+.panel.output { display: flex; flex-direction: column; padding: 0; overflow: hidden }
+.output header, .tabs { display: flex; gap: 15px; align-items: center }
+.output header { padding: 0 16px 0 21px; border-bottom: 1px solid var(--line); justify-content: space-between }
+.output .tabs { overflow-x: auto; scrollbar-width: none; gap: 20px }
+.tabs button { height: 57px; color: var(--subtle); border-bottom: 2px solid transparent; font-size: 13px; gap: 6px }
+.tabs button svg { width: 16px; height: 16px }
+.tabs button:hover { color: var(--text) }
+.tabs button[aria-pressed="true"] { color: var(--blue); border-color: var(--blue); font-weight: 560 }
+.terminal {
+  flex: 1; height: 0; min-height: 170px; padding: 18px 22px; color: #d2def7; background: #191f31;
+  white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.78 var(--mono); overflow: auto;
+}
+.terminal::selection { background: #4067d8; color: white }
+[data-theme="dark"] .terminal { background: #101421 }
+.subpage .panel { padding: var(--pad) calc(var(--pad) + 3px) }
+.subpage .panel-heading { margin-bottom: 17px }
+.subpage .panel .toggle { padding: 13px 0; font-weight: 500; font-size: 14px }
+.subpage .panel .toggle small { font-weight: 400 }
+.subpage .panel .toggle + .toggle, .tool-list>div, .record { border-top: 1px solid var(--line) }
+.keys { display: flex; flex-wrap: wrap; gap: 18px 38px }
+.keys span { display: inline-flex; align-items: center; gap: 15px; font-size: 13px }
+kbd { font: 12px/1.5 var(--mono); border: 1px solid var(--control); box-shadow: 0 1px 1px var(--line); padding: 2px 7px; border-radius: 5px; background: var(--soft) }
+.tools>p { margin-bottom: 17px; font-size: 13px }
+.tools .btn, .records .btn { font-size: 13px; min-height: 33px; padding: 0 12px; gap: 7px }
+.tools .btn svg, .records .btn svg { width: 15px; height: 15px }
+.tool-list>div, .record {
+  display: grid; grid-template-columns: 22px minmax(0,1fr) minmax(100px,45%);
+  align-items: center; gap: 14px; padding: 15px 0;
+}
+.tool-list>div>svg, .record>svg { width: 19px; height: 19px }
+.tool-list>div>span { font-size: 13px; color: var(--subtle); text-align: right }
+.tool-list em { background: var(--active); color: var(--blue); padding: 2px 6px; border-radius: 4px; font-size: 11px; font-style: normal; vertical-align: 1px; margin-left: 9px }
+.tool-list small, .record small, .record b { display: block; margin-top: 2px }
+.record { grid-template-columns: 22px minmax(0,1fr) 155px 36px auto; gap: 10px }
+.record span { font-size: 13px }
+.records .search { width: min(320px, 65%); display: flex; gap: 9px; align-items: center; height: 36px }
+.search svg { width: 16px; height: 16px; color: var(--muted) }
+.search input { width: 100%; background: none; border: 0; padding: 0; outline: none; font-size: 13px }
+.search:focus-within { border-color: var(--blue) }
+.empty { padding: 90px 0 120px; display: grid; justify-items: center; gap: 10px }
+.empty>svg { width: 42px; height: 42px; margin-bottom: 6px; color: var(--blue); stroke-width: 1.4 }
+.empty p { font-size: 13px }
+@media (max-width: 1080px) {
+  .run-title h2 { font-size: 20px }
+  .run-title .specs { font-size: 12px }
+  .artifacts div { min-width: 60px }
+  .timeline li { gap: 8px }
+  .output .tabs { gap: 14px }
+  .output .tabs svg { display: none }
+}
+@media (max-height: 760px) {
+  .run-banner { padding: 18px }
+  .run-panels { min-height: 325px }
+  .run .panel-heading { margin-bottom: 0 }
+}

@@ -1,0 +1,36 @@
+appId: io.github.eitan-su.keilforge
+productName: KeilForge
+copyright: Copyright KeilForge contributors
+directories:
+  output: release
+  buildResources: icons
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+files:
+  - dist/**/*
+  - electron/**/*
+  - icons/icon.png
+  - package.json
+  - "!node_modules/**/*"
+asar: true
+extraResources:
+  - from: bin
+    to: bin
+  - from: ../tests/samples/pulse
+    to: sample
+    filter: ["Pulse.uvprojx", "main.c"]
+  - from: ../LICENSE
+    to: LICENSE
+win:
+  target: [nsis, zip]
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+linux:
+  target: [AppImage, tar.gz]
+  category: Development
+  executableName: keilforge
+mac:
+  target: [dmg, zip]
+  category: public.app-category.developer-tools
+  identity: null
+publish: null

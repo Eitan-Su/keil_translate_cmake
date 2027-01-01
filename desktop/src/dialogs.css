@@ -1,0 +1,66 @@
+.overlay { position: fixed; inset: 0; background: #0c15344d; backdrop-filter: blur(3px); z-index: 5 }
+.modal {
+  position: fixed; top: 50%; left: 50%; translate: -50% -50%; width: 550px; padding: 26px;
+  display: flex; flex-direction: column; gap: 19px; z-index: 6;
+  max-width: 90vw; max-height: calc(100vh - 48px); overflow: auto;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 17px;
+  box-shadow: 0 25px 72px #0b163637, 0 1px 8px #151b390d; animation: appear .17s ease;
+}
+.modal header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px }
+.modal header p { color: var(--subtle); font-size: 13px; margin-top: 4px }
+.modal header .icon-btn { margin: -3px -4px 0 0 }
+.modal footer { display: flex; justify-content: flex-end; gap: 10px; padding-top: 17px; border-top: 1px solid var(--line) }
+.modal footer svg { height: 16px; width: 16px }
+.modal p { font-size: 13px; line-height: 1.6 }
+.modal .info, .guide p, .privacy, .modal .ok, .modal .error, .agent-state, .empty-agents {
+  display: flex; gap: 8px; align-items: flex-start; overflow-wrap: anywhere;
+}
+.modal :is(p, .privacy, .agent-state, .empty-agents)>svg { width: 16px; height: 16px; margin-top: 2px }
+.modal .info { background: var(--active); padding: 12px 14px; border-radius: 9px; color: var(--blue-deep) }
+.guide p { margin-bottom: 14px; color: var(--text) }
+.guide p:last-child { margin-bottom: 0 }
+.guide p svg { color: var(--blue) }
+.segments { display: flex; border-radius: 10px; background: var(--soft); border: 1px solid var(--line); padding: 4px; gap: 4px }
+.segments button { flex: 1; border-radius: 7px; height: 34px; font-size: 13.5px; color: var(--subtle) }
+.segments button[aria-pressed="true"] { background: var(--paper); color: var(--blue); box-shadow: 0 1px 4px #131f4419; font-weight: 590 }
+.segments button:hover:not([aria-pressed="true"]) { background: var(--hover) }
+.themes { max-width: 460px }
+.modal.agent-modal { width: 680px; gap: 16px }
+.agent-picker header { align-items: center; margin-bottom: 10px }
+.agent-picker header b { font-size: 13px; font-weight: 500 }
+.agent-picker header button { font-size: 12px }
+.agent-picker p, .empty-agents { font-size: 13px; color: var(--subtle) }
+.empty-agents { border-radius: 8px; background: var(--soft); padding: 14px }
+.agent-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; max-height: 146px; overflow: auto; padding: 1px }
+.agent-list button {
+  border: 1px solid var(--control); border-radius: 10px; padding: 10px 12px;
+  justify-content: flex-start; text-align: left; gap: 10px;
+}
+.agent-list button>svg { padding: 7px; background: var(--soft); border-radius: 9px; width: 32px; height: 32px; color: var(--subtle) }
+.agent-list button:focus-visible { outline-offset: -3px }
+.agent-list button:hover:enabled { border-color: var(--blue) }
+.agent-list button small { display: block; font-size: 11px; margin-top: 2px }
+.agent-list button b { font-size: 13.5px }
+.agent-list button i { display: grid; place-items: center; margin-left: auto; width: 17px; height: 17px; border-radius: 50%; border: 1px solid var(--control); flex: none }
+.agent-list button i svg { width: 13px; height: 13px; stroke-width: 2.5 }
+.agent-list button[aria-pressed="true"] { border-color: var(--blue); background: color-mix(in srgb,var(--active) 52%,var(--paper)) }
+.agent-list button[aria-pressed="true"] i { border-color: var(--primary); background: var(--primary); color: white }
+.agent-list button[aria-pressed="true"]>svg { background: var(--paper); color: var(--blue) }
+.agent-modal .field textarea {
+  resize: vertical; height: clamp(154px, 26vh, 300px); min-height: 135px; padding: 13px 15px;
+  font: 12.5px/1.75 var(--mono); background: var(--canvas); color: var(--text);
+}
+.privacy { font-size: 12px; color: var(--subtle); line-height: 1.65 }
+.privacy svg { color: var(--blue) }
+.agent-modal .agent-response { border-radius: 10px; height: 41vh; flex: auto }
+.toast {
+  position: fixed; bottom: 25px; left: 50%; translate: -50%; z-index: 10; display: flex; align-items: center; gap: 14px;
+  padding: 12px 16px; max-width: 70vw; overflow-wrap: anywhere; border-radius: 9px; color: white; background: #222a40;
+  box-shadow: 0 8px 20px #10173022; font-size: 13px;
+}
+@media (max-height: 760px) {
+  .modal, .modal.agent-modal { padding: 20px 23px; gap: 13px; max-height: calc(100vh - 30px) }
+  .modal.agent-modal .field textarea { height: 22vh }
+  .agent-list { max-height: 126px }
+  .agent-list button { padding: 8px 12px }
+}
