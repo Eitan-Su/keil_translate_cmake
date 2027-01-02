@@ -223,7 +223,17 @@ def _loads(text):
 
 
 def _any_ram(selectors):
-    return re.sub(r"\s+", "", selectors).upper() in (".ANY(+RW+ZI)", ".ANY(+ZI+RW)")
+    body = re.sub(r"\s+", "", selectors).upper()
+    return body in (".ANY(+RW).ANY(+ZI)", ".ANY(+ZI).ANY(+RW)") or bool(
+        re.fullmatch(r"(?:\.ANY|\*)\((?:\+RW,?\+ZI|\+ZI,?\+RW)\)", body))
+
+
+def _standard_code(selectors):
+    """GNU 的向量表和通用 .text 只对应默认的 RESET、根段与只读代码规则。"""
+    body = re.sub(r"\s+", "", selectors).upper()
+    return bool(re.fullmatch(
+        r"(?:\*(?:\.O)?\(RESET,\+FIRST\))?(?:\*\(INROOT\$\$SECTIONS\))?"
+        r"(?:\.ANY|\*)\(\+RO(?:,?\+XO)?\)(?:\.ANY\(\+XO\))?", body))
 
 
 def primary_regions(text):
@@ -236,7 +246,7 @@ def primary_regions(text):
     areas = list(_blocks(body))
     rw = [fields for fields, selectors in areas if _any_ram(selectors)]
     if (not areas or len(areas[0][0]) < 3 or len(rw) != 1 or len(rw[0]) != 3
-            or not re.search(r"\.ANY\s*\(\s*\+RO\b", areas[0][1], re.I)):
+            or not _standard_code(areas[0][1])):
         raise ValueError("SCT 缺少唯一的主代码区或主 RAM 区，请补充目标内存配置")
     address = areas[0][0][1]
     if address != "+0" and _number(address) != flash[0]:
@@ -267,7 +277,7 @@ def needs_layout(path: Path, flash, ram):
     if tuple(map(_number, head[1:])) != flash:
         return True
     areas = list(_blocks(body))
-    if len(areas) != 2:
+    if len(areas) != 2 or not _standard_code(areas[0][1]) or not _any_ram(areas[1][1]):
         return True
     for (fields, _), expected in zip(areas, (flash, ram)):
         if fields[1] == "+0" and expected == flash:
@@ -283,6 +293,7 @@ def scatter(text: str, layout: Layout):
     if not loads:
         raise ValueError("SCT 缺少加载域")
     code_seen = ram_seen = False
+    names = set()
     for i, (head, body) in enumerate(loads):
         if len(head) != 3:
             raise ValueError(f"SCT 加载域 {head[0]} 需要确定的起点和长度")
@@ -299,6 +310,9 @@ def scatter(text: str, layout: Layout):
             raise ValueError(f"SCT 加载域 {head[0]} 缺少执行域")
         for index, (fields, selectors) in enumerate(children):
             name = fields[0]
+            if name in names:
+                raise ValueError(f"SCT 执行域 {name} 重复")
+            names.add(name)
             if fields[1] == "+0" and index == 0:
                 fields[1] = head[1]
             if len(fields) < 3 or len(fields) > 4 or "{" in selectors:
@@ -310,10 +324,14 @@ def scatter(text: str, layout: Layout):
             if i == 0 and address == origin:
                 if code_seen or option == "UNINIT" or not 0 < length <= limit:
                     raise ValueError(f"SCT 主代码区 {name} 边界错误")
+                if not _standard_code(selectors):
+                    raise ValueError(f"SCT 主代码区 {name} 含有专用输入段或排序规则，请提供配套 GNU 链接脚本")
                 code_seen = True
                 layout.flash = origin, length
                 continue
             if i == 0 and (address == layout.ram[0] or _any_ram(selectors)):
+                if not _any_ram(selectors):
+                    raise ValueError(f"SCT 主 RAM 区 {name} 含有专用输入段，请提供配套 GNU 链接脚本")
                 if (ram_seen or option or address < layout.ram[0]
                         or not 0 < length <= sum(layout.ram) - address):
                     raise ValueError(f"SCT 主 RAM 区 {name} 的初始化方式或边界需要核对")
@@ -399,13 +417,12 @@ def alternate_ram(build: Build, flash, first, second):
                 or (records[0].origin, records[0].limit) != expected or records[0].uninit
                 or records[0].used > records[0].limit):
             raise ValueError(f"{fields[0]} 的目标、SCT 与 MAP 地址或容量不符")
-        if i:
-            if re.sub(r"\s+", "", body) != ".ANY(+RW+ZI)":
-                raise ValueError(f"{fields[0]} 含有专用输入段，需提供板级脚本")
-            if records[0].used:
-                used.append(records[0])
+        if not (_any_ram(body) if i else _standard_code(body)):
+            raise ValueError(f"{fields[0]} 含有专用输入段，需提供板级脚本")
+        if i and records[0].used:
+            used.append(records[0])
     if (len(used) != 1 or used[0].origin != second[0] or not second[1]
             or not second[0] < build.stack <= second[0] + used[0].used
-            or build.stack % 8 or not flash[0] <= (used[0].load or 0) < sum(flash)):
+            or build.stack % 8 or used[0].load is None or not flash[0] <= used[0].load < sum(flash)):
         raise ValueError("无法从 MAP 和原始向量表确认所需的第二 RAM 区域")
     return second

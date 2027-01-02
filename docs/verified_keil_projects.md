@@ -1166,6 +1166,13 @@ Ninja 1.11.1、Go 1.25.14、Node.js 24.24.0、PyInstaller 6.22.3。未手工修�
 [十六家厂商样本](#2027-01-02-扩展工程验证)重新构建 98 个独立工程的 104 个目标，全部通过。
 本机复测摘要保存在 `.cache/memory-layout-20270102/`。
 
+[PR #9 首轮应用与固件检查](https://github.com/Eitan-Su/keil_translate_cmake/actions/runs/53267372606)
+使用 GNU Arm GCC 13.2.1 完成 25 个第三方工程与 22 个厂商中间件工程的双端构建和镜像比较。
+另有[公开 SDK 的 59 个目标](https://github.com/Eitan-Su/keil_translate_cmake/actions/runs/53267372617)、
+[器件目录的 8,695 个合成固件](https://github.com/Eitan-Su/keil_translate_cmake/actions/runs/53267372596)
+及[四种桌面包](https://github.com/Eitan-Su/keil_translate_cmake/actions/runs/53267372635)通过检查。
+补测发现主区中的对象过滤及特殊排序不能由通用段规则保留，已增加转换前检查和对应测试。
+
 ### STM32F103ZE 以太网文件传输
 
 [Keil 增量构建日志](https://github.com/xaowang96/Transfer-files-by-Ethernet/blob/41bb9dad4fc68583cce3adaf95c3a42a397ac9d0/FreeRTOSTCPServer/OBJ/Template.build_log.htm)

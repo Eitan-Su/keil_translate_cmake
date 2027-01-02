@@ -257,10 +257,26 @@ class LayoutTests(unittest.TestCase):
             ("UNINIT", "OVERLAY"), ("UNINIT 0x100", "UNINIT 0"), ("0x4000", "0x6000"),
             ("ASSETS 0x90000000", "ASSETS 0x90000010"), ("0x90000000", "0xFFFFFFF0"),
             ("LR_RES", "} LR_RES"), ("0x8000000", "0x8000200"),
+            ("RW_HOLD", "ER_CODE"), (".ANY (+RW +ZI)", "network.o(+RW +ZI)"),
+            (".ANY (+RO)", "app.o(.text, +LAST) .ANY (+RO)"),
+            ("*.o (RESET, +First)", "secure.o (RESET, +First)"),
         ):
             with self.subTest(original=original, changed=changed):
                 with self.assertRaises(ValueError):
                     memory.scatter(scatter_file().replace(original, changed), memory.Layout(self.flash, self.ram))
+
+    def test_special_primary_input_must_not_be_replaced_by_a_neighboring_script(self):
+        path = self.root / "layout.sct"
+        text = """LR 0x8000000 0x10000 {
+            ER 0x8000000 0x10000 { *.o(RESET,+First) *(InRoot$$Sections) .ANY(+RO) .ANY(+XO) }
+            RW 0x20000000 0x5000 { .ANY(+RW,+ZI) }
+        }"""
+        path.write_text(text)
+        self.assertFalse(memory.needs_layout(path, self.flash, self.ram))
+        path.write_text(text.replace(".ANY(+RO)", "app.o(.text, +LAST) .ANY(+RO)"))
+        self.assertTrue(memory.needs_layout(path, self.flash, self.ram))
+        with self.assertRaisesRegex(ValueError, "专用输入段或排序"):
+            memory.scatter(path.read_text(), memory.Layout(self.flash, self.ram))
 
     def test_reset_order_cannot_drop_unknown_instructions_or_arguments(self):
         self.assertEqual(memory.reset_sequence(STARTUP), ["    bl SystemInit"])
