@@ -63,6 +63,23 @@ def _legacy_cm4(include: Path) -> bool:
     return digest(files) == "766a54034af9c054ed653fe7898aa15698a8f6d8226622cc9a7860b5bdc175a7"
 
 
+def _has_legacy_gcc(header: Path) -> bool:
+    # CMSIS 3/4 supplies GCC intrinsics in core_cmInstr.h and core_cmFunc.h.
+    # A later RTE CORE entry can coexist with this self-contained SDK.
+    text = header.read_text(encoding="utf-8", errors="ignore")
+    dependencies = set(re.findall(r'(?m)^[ \t]*#[ \t]*include[ \t]*[<"](\w+\.h)[>"]', text))
+    if not {"core_cmInstr.h", "core_cmFunc.h"} <= dependencies:
+        return False
+    for name in {header.name, *(n for n in dependencies if n.startswith("core_cm"))}:
+        path = header.parent / name
+        if not path.is_file():
+            return False
+        body = text if path == header else path.read_text(encoding="utf-8", errors="ignore")
+        if "__GNUC__" not in body or "cmsis_gcc.h" in body or "cmsis_compiler.h" in body:
+            return False
+    return True
+
+
 def stage(cpu: str, versions: set[str], includes: list[Path], dest: Path) -> Path | None:
     """Append missing headers only. Keep existing SDK and installed Pack files first."""
     core = re.fullmatch(r"cortex-m(\d+(?:plus)?)", cpu.lower())
@@ -78,6 +95,8 @@ def stage(cpu: str, versions: set[str], includes: list[Path], dest: Path) -> Pat
     if version not in COMPONENTS or not re.fullmatch(r"\d+\.\d+\.\d+", version):
         return None
     if version == "5.4.0" and not (local and _legacy_cm4(next(iter(local)))):
+        return None
+    if local and _has_legacy_gcc(next(iter(local)) / header):
         return None
     if not BUNDLE.is_file():
         raise ValueError(f"缺少 ARM.CMSIS.{version} 内核文件，请先执行 python tools/prepare_cmsis.py")

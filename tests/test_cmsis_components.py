@@ -73,6 +73,24 @@ class ComponentTests(unittest.TestCase):
                 prepare_cmsis.prepare()
         self.assertEqual(self.bundle.read_bytes(), original)
 
+    def test_legacy_gcc_intrinsics_take_precedence_over_rte_core(self):
+        # The GD32F30x Keil5 targets specify Pack 5.8.0 and ship older GCC-aware headers.
+        main = self.root / "core_cm4.h"
+        main.write_text("#ifdef __GNUC__\n#include <core_cmInstr.h>\n#include <core_cmFunc.h>\n"
+                        "#include <core_cm4_simd.h>\n#endif\n")
+        for name in ("core_cmInstr.h", "core_cmFunc.h", "core_cm4_simd.h"):
+            (self.root / name).write_text("#ifdef __GNUC__\n#endif\n")
+        with patch("urllib.request.urlopen", side_effect=AssertionError("unexpected network")):
+            self.assertIsNone(core.stage("cortex-m4", {"5.8.0"}, [self.root], self.out))
+            self.assertFalse(self.out.exists())
+        simd = self.root / "core_cm4_simd.h"
+        simd.write_text("#ifdef __GNUC__\n#include <cmsis_gcc.h>\n#endif\n")
+        with self.assertRaisesRegex(ValueError, "prepare_cmsis"):
+            core.stage("cortex-m4", {"5.8.0"}, [self.root], self.out)
+        simd.unlink()
+        with self.assertRaisesRegex(ValueError, "prepare_cmsis"):
+            core.stage("cortex-m4", {"5.8.0"}, [self.root], self.out)
+
     def test_core_and_rtos_share_one_verified_download(self):
         data = io.BytesIO()
         with zipfile.ZipFile(data, "w") as pack:

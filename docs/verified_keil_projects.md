@@ -1060,6 +1060,17 @@ HTTP 的 socket 和 netconn 接口、TFTP 客户端与服务端。各目标均�
 5. 部分旧工程与 newlib 的时间类型重复，或同时依赖浮点输入与输出。在生成目录提供特定头文件的兼容副本，
    分别传递 `_printf_float` 和 `_scanf_float` 链接选项。工程源码保持原值。
 
+### 持续构建和兼容性复测
+
+[GitHub Actions 应用检查](https://github.com/Eitan-Su/keil_translate_cmake/actions/runs/53254508710)
+在 Ubuntu 24.04 上使用 GNU Arm GCC 13.2.1、CMake 3.31.6、Ninja 1.13.2。第三方组 24 个工程、
+25 个目标和厂商中间件组 22 个工程、30 个目标均通过两种构建及镜像比较。
+
+[原有 SDK 检查](https://github.com/Eitan-Su/keil_translate_cmake/actions/runs/53254508675)
+首次发现 GD32F30x Telnet 和 MDK5 模板的 4 个目标转换失败。RTE 引用 ARM.CMSIS 5.8.0，
+SDK 已在旧版内核头及其配套文件中提供 GCC 实现。识别完整的旧版实现后，分别在空缓存和有离线组件
+的环境重新构建 4 个目标。两次均通过 ELF 检查，BIN 和 HEX 逐对一致。以上复测保持原工程计数。
+
 ### 筛选范围与未通过项目
 
 新选的非 STM32 第三方样本共 21 个工程、25 个目标，纳入 14 个工程、15 个目标。
