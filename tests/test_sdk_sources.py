@@ -150,6 +150,43 @@ class SdkSourceTests(unittest.TestCase):
         self.assertEqual(len(list((self.root / "cache/downloads").glob("*.part"))), 1)
         self.assertFalse(list((self.root / "cache").rglob("ready.json")))
 
+    def test_clean_sdk_extractions_give_the_same_source_names(self):
+        archive = self.zip([("SDK/main.c", "const char *file = __FILE__;")])
+        content = archive.read_bytes()
+        source = {"type": "archive", "url": "https://example.invalid/sdk.zip", "format": "zip",
+                  "sha256": digest(archive), "root": "SDK"}
+        cache = self.root / "cache"
+
+        def extract():
+            response = io.BytesIO(content)
+            response.url = source["url"]
+            with patch("sdk_sources.urllib.request.urlopen", return_value=response):
+                return prepare_sdk(self.workspace, cache, {"source": source})
+
+        first = extract()
+        cache.rename(self.root / "previous")
+        second = extract()
+        self.assertEqual(first, second)
+        self.assertEqual(snapshot(second), snapshot(self.root / "previous" / first.relative_to(cache)))
+        self.assertEqual(extract(), second)
+
+    def test_unmarked_sdk_is_neither_used_nor_overwritten(self):
+        archive = self.zip([("main.c", "fresh")])
+        source = {"type": "archive", "url": "https://example.invalid/sdk.zip",
+                  "format": "zip", "sha256": digest(archive)}
+        cache = self.root / "cache"
+        response = io.BytesIO(archive.read_bytes())
+        response.url = source["url"]
+        with patch("sdk_sources.urllib.request.urlopen", return_value=response):
+            old = prepare_sdk(self.workspace, cache, {"source": source})
+        next(cache.rglob("ready.json")).unlink()
+        (old / "main.c").write_text("interrupted")
+        sdk = prepare_sdk(self.workspace, cache, {"source": source})
+        self.assertNotEqual(sdk, old)
+        self.assertEqual((old / "main.c").read_text(), "interrupted")
+        self.assertEqual((sdk / "main.c").read_text(), "fresh")
+        self.assertEqual(prepare_sdk(self.workspace, cache, {"source": source}), sdk)
+
 
 if __name__ == "__main__":
     unittest.main()

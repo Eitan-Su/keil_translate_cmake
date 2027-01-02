@@ -358,5 +358,12 @@ def prepare_sdk(workspace: Workspace, cache: Path, entry: dict, seven_zip: str |
     root = destination if source.get("root", ".") == "." else destination / member_path(source["root"])
     if not root.is_dir():
         raise BatchError(f"SDK root is absent from archive: {root}")
-    workspace.json(marker, {"source": source, "root": root.relative_to(location).as_posix(), "files": snapshot(root)})
+    manifest = snapshot(root)
+    # 断言中的 __FILE__ 会进入固件。完成解包和校验后，再将临时目录改为固定名称。
+    # 如果中断留下无 ready.json 的旧目录，保留旧文件，使用本次独立解包的结果。
+    published = workspace.output(location / "source")
+    if not published.exists():
+        attempt.rename(published)
+        root = published / root.relative_to(attempt)
+    workspace.json(marker, {"source": source, "root": root.relative_to(location).as_posix(), "files": manifest})
     return root
