@@ -60,6 +60,29 @@ class ComponentTests(unittest.TestCase):
             self.assertIsNone(core.stage("cortex-m3", versions, [self.root], self.out))
             self.assertEqual(local.read_bytes(), b"cmsis\r\n")
 
+    def test_lpc17xx_fallback_needs_matching_cpu_and_missing_project_headers(self):
+        source = self.root / "system_LPC17xx.c"
+        source.write_text('#include "LPC17xx.h"\n')
+
+        def stage(cpu="cortex-m3", package="", versions=()):
+            return core.lpc_headers("LPC1768", cpu, package, versions, [self.root], [source], self.out)
+
+        self.assertFalse(stage(cpu="cortex-m4"))
+        self.assertFalse(stage(package="Keil.LPC1700_DFP.2.7.1"))
+        self.assertFalse(stage(versions={"5.8.0"}))
+        with self.assertRaisesRegex(ValueError, "prepare_cmsis"):
+            stage()
+        self.bundle_files({core.LPC_PACK: {"LPC17xx.h": b"header", "system_LPC17xx.h": b"system",
+                                           "LICENSE": b"license"},
+                           "5.9.0": {"core_cm3.h": b"cmsis", "cmsis_gcc.h": b"gcc"}})
+        device, cmsis = stage(package=core.LPC_PACK)
+        self.assertTrue((device / "lpc17xx.h").is_file())
+        self.assertEqual((device / "LPC17xx.h").read_bytes(), b"header")
+        self.assertEqual((device / "LICENSE").read_bytes(), b"license")
+        self.assertEqual((cmsis / "core_cm3.h").read_bytes(), b"cmsis")
+        (self.root / "LPC17xx.h").write_bytes(b"original")
+        self.assertFalse(stage())
+
     def test_reject_unexpected_members_and_corrupt_downloads(self):
         self.bundle_files({"5.8.0": {"core_cm3.h": b"cmsis"}})
         with zipfile.ZipFile(self.bundle, "a") as archive:

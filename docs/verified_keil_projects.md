@@ -1,7 +1,12 @@
 # Keil 工程转换验证清单
 
 本文档记录经过实际转换和 GCC 构建验证的 Keil 工程。统计日期为 2027 年 1 月 2 日。
-按现存清单和失败记录去重，共核对 **314 个独立工程，302 个通过，12 个未通过**。通过项涉及 79 种器件规格。
+按现存清单和失败记录去重，共核对 **474 个独立工程，470 个通过，4 个未通过**。通过项涉及 85 种器件规格。
+[应用与配套固件扩展验证](#2027-01-02-应用与配套固件扩展验证)复测原有 12 个未通过工程，9 个转为通过。
+另外新增 160 个工程，159 个通过。应用、中间件及配套固件共 220 个工程，216 个通过。
+[公开工程及目标索引](application_targets.md)列出其中可在 GitHub Actions 构建的 215 个工程。
+[当前未通过的四个工程](#当前未通过的四个工程)另列。后文各历史章节保留当批结果。
+
 [多区内存验证](#2027-01-02-多区内存验证)新增 1 个 STM32F103ZE 工程及已登记 GD32F470 工程的另外 3 个目标。
 [器件包复测](#2027-01-02-器件包复测与未通过工程核对)新增 1 个本地通过项。
 [多厂商应用与中间件批次](#2027-01-02-多厂商应用与中间件)
@@ -42,27 +47,29 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 
 | 项目 | 数量 |
 | --- | ---: |
-| 通过验证的独立 Keil 工程 | 302 |
-| 通过验证的器件规格 | 79 |
-| AT32F415 官方 examples，含 2.1.9 的 3 个 GPIO 和 2 个 FatFs 工程 | 123 |
+| 通过验证的独立 Keil 工程 | 470 |
+| 通过验证的器件规格 | 85 |
+| AT32F415 官方 examples，含 2.1.9 的 3 个 GPIO、2 个 FatFs、15 个 USB 和 2 个 SDIO 工程 | 140 |
 | GD32 官方例程和模板 | 27 |
 | AT32F402、F405、F423、L021、WB415 的 GPIO 工程与模板 | 23 |
 | 多厂商批次新增的 STM32Cube、NuMicro BSP 与 nRF5 SDK 工程 | 25 |
-| 第三方应用及配套固件，含 22 个公开仓库 | 26 |
+| 第三方应用及配套固件，来自 28 个公开仓库 | 32 |
 | 新增 SDK 中间件工程，另有 2 个 AT32F415 FatFs 工程计入首项 examples | 20 |
-| 其余代表工程、utility 工程和模板 | 58 |
+| 扩展批次其余 SDK 工程，含 74 个雅特力、41 个沁恒、28 个新唐工程 | 143 |
+| 其余代表工程、utility 工程和模板，含新增的 2 个 AT32F415 IAP 工程 | 60 |
 
 ## 器件规格
 
 | 厂商 | 器件规格 | 通过工程数 | 验证范围 |
 | --- | --- | ---: | --- |
-| ArteryTek | `AT32F402RCT7` | 7 | GPIO、模板、FreeRTOS、USB 主机 FatFs |
-| ArteryTek | `AT32F405RCT7` | 7 | GPIO、模板、FreeRTOS、USB 主机 FatFs |
+| ArteryTek | `AT32F402RCT7` | 27 | GPIO、模板、FreeRTOS、USB、FatFs、QSPI、IAP |
+| ArteryTek | `AT32F405RCT7` | 27 | GPIO、模板、FreeRTOS、USB、FatFs、QSPI、IAP |
 | ArteryTek | `AT32F403ACGU7` | 1 | LVGL 界面与显示驱动 |
-| ArteryTek | `AT32F423VCT7` | 7 | GPIO、模板、FreeRTOS、USB 主机 FatFs |
-| ArteryTek | `AT32L021C8T7` | 5 | GPIO、模板、FreeRTOS |
-| ArteryTek | `AT32WB415CCU7-7` | 6 | GPIO、模板、FreeRTOS、USB 主机 FatFs |
-| ArteryTek | `AT32F415RCT7` | 139 | 官方 examples 123 项、utility 13 项、模板 3 项 |
+| ArteryTek | `AT32F413RCT7` | 1 | FreeRTOS、C++ 驱动与 LVGL 显示 |
+| ArteryTek | `AT32F423VCT7` | 27 | GPIO、模板、FreeRTOS、USB、FatFs、XMC、IAP |
+| ArteryTek | `AT32L021C8T7` | 6 | GPIO、模板、FreeRTOS、IAP |
+| ArteryTek | `AT32WB415CCU7-7` | 21 | GPIO、模板、FreeRTOS、USB、FatFs、IAP |
+| ArteryTek | `AT32F415RCT7` | 158 | 官方 examples 140 项、utility 15 项、模板 3 项 |
 | ArteryTek | `AT32F415CBT7` | 2 | EEPROM 与 FOC ESC、FreeRTOS 任务 |
 | ArteryTek | `AT32F415CCT7` | 1 | FreeRTOS 任务 |
 | ArteryTek | `AT32F456RCT7` | 1 | AGV 底盘控制与里程计 |
@@ -76,6 +83,7 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 | GigaDevice | `GD32E230C8` | 1 | 官方 MDK5 模板 |
 | GigaDevice | `GD32H759IM` | 1 | FreeRTOS、libmodbus RTU 与串口 DMA |
 | GigaDevice | `GD32F470IK` | 1 | 片内 Flash、片内 RAM 执行、SDRAM 重映射和引导分区，4 个目标 |
+| GigaDevice | `GD32F407VE` | 1 | SquareLine 导出界面与 LVGL |
 | Texas Instruments | `MSP432P401R` | 1 | GPIO LED 代表工程 |
 | Texas Instruments | `TM4C1294NCPDT` | 1 | EK-TM4C1294XL Blinky，含两个目标 |
 | Nationstech | `N32WB031` | 3 | HID、RF Test、WWDG |
@@ -116,8 +124,12 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 | STMicroelectronics | `STM32F407ZETx` | 1 | 分拣机网关 |
 | STMicroelectronics | `STM32F407ZGTx` | 2 | Photon 网络与电机控制、溶氧仪 |
 | STMicroelectronics | `STM32F407ZG` | 1 | NTP 服务与外部 SRAM |
-| WCH | `CH32F203C8` | 1 | GPIO Toggle |
-| WCH | `CH32F207VC` | 2 | FreeRTOS、RT-Thread 与 FinSH |
+| STMicroelectronics | `STM32L475VETx` | 1 | FreeRTOS 采集、显示与 WICED 组件编译 |
+| WCH | `CH32F203C8` | 11 | GPIO、USB、SDIO、CAN、IAP、SPI |
+| WCH | `CH32F203RC` | 15 | USB、FSMC、DVP、IAP |
+| WCH | `CH32F207VC` | 18 | FreeRTOS、RT-Thread、FinSH、USB |
+| HDSC | `HC32L136K8TA` | 1 | FreeRTOS 9.0.0、系统时钟 |
+| HDSC | `HC32L196PCTA` | 1 | FreeRTOS 11.1.0、中断转发与 OLED |
 | HDSC | `HC32F460PETB` | 2 | EmptyMain、FreeRTOS LED 任务 |
 | HDSC | `HC32F460JEUA` | 1 | FreeRTOS、LCD 与命令表 |
 | HDSC | `HC32F072KATA` | 1 | FreeRTOS 与 LED 任务 |
@@ -130,14 +142,15 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 | Geehy | `APM32F103CB` | 1 | Qi 无线充电与解调 |
 | Nuvoton | `M2351KIAAE` | 1 | GPIO_INT |
 | Nuvoton | `M471R1E6AE` | 2 | GPIO_INT、模板 |
-| Nuvoton | `M55M1H2LJAE` | 11 | GPIO_INT、模板、9 个 FreeRTOS 与 lwIP 工程 |
+| Nuvoton | `M55M1H2LJAE` | 39 | GPIO_INT、模板、FreeRTOS、lwIP、FatFs、音视频、USB、EBI、SPIM |
 | Nuvoton | `M032SE3AE` | 2 | Template、GPIO_INT |
 | Infineon | `XMC1100-Q024x0064` | 1 | XMC 2Go Blinky |
-| NXP | `LPC1768` | 2 | TestProject、BlinkLED |
+| NXP | `LPC1768` | 3 | TestProject、BlinkLED、FreeRTOS 7.2.0 任务切换 |
 | Microchip | `ATSAME70Q21` | 1 | getting-started 的 flash 目标 |
 
 同一版本的原始 Keil 工程文件只计一次。GD32F30x 的两个模板各含三种器件，STM32H745 双核工程、
-AT32F415 双型号工程及 AT32F402 与 F405 共用的 FreeRTOS 工程各含两种器件，因此器件表共 309 项。
+AT32F415 双型号工程及 AT32F402 与 F405 共用的 1 个 FreeRTOS 和 2 个 IAP 工程各含两种器件，
+因此器件表共 479 项，对应 470 个独立工程。
 同一器件的多个目标在器件行内去重。器件名省略前导连字符，`GD32F47 0IK` 去除空格。
 `STM32F407ZG` 与 `STM32F407ZGTx` 保留原始命名差异，规格数不能用于推算物理芯片种类。
 
@@ -1216,3 +1229,88 @@ GNU 脚本使用同一分区的顶端。代码保留在 Flash。首次访问栈�
 Intel HEX 加载地址。QEMU 7.2.22 在 `lm3s6965evb` 的片内空间划分多个区域，验证复位后且在主函数之前
 构造函数读到正确数据。合成样本独立统计。外部 Flash 下载算法、总线时序、真实重映射、实板启动、
 文件读写和网络传输均待硬件验证。
+
+## 2027-01-02 应用与配套固件扩展验证
+
+在 Debian 12 x86-64 上使用 Python 3.11.2、CMake 3.25.1、Ninja 1.11.1、GNU Arm GCC 12.2.1、
+Binutils 2.40 和 newlib。AT32F413 的 C++ 目标还使用对应的 Arm `libstdc++_nano`。
+原始工程、工程启用的源文件和生成后的源码均未经过手工修改。按版本和工程文件去重，
+同一工程有多个目标时，至少一个目标完成转换、配置、全部编译、链接和 ELF 生成才能计入通过项。
+
+| 来源 | 工程 | 通过 | 未通过 |
+| --- | ---: | ---: | ---: |
+| 早期代表工程及 AT32F415 V2.1.8 | 156 | 156 | 0 |
+| 十六家厂商基础批次 | 98 | 98 | 0 |
+| STM32 第三方应用与配套固件 | 14 | 12 | 2 |
+| 非 STM32 第三方应用与配套固件 | 21 | 20 | 1 |
+| 厂商 SDK 中间件及扩展例程 | 185 | 184 | 1 |
+| 合计 | 474 | 470 | 4 |
+
+原 314 个工程中的 12 个未通过项复测后有 9 个通过。新增 160 个工程，其中 159 个通过。
+本轮通过清单包含 168 个工程的 186 个目标，13 份输入在构建前后均通过内容校验。
+逐目标核对实际编译文件、业务函数、ELF 装载段、向量表、初始栈和固件。原始文件组中共有 5,476 个编译单元，
+另有 14 个本地组件编译单元。保留了未使用参数、可能未初始化、格式符类型、宽字符 ABI 等警告。
+本轮仅重新构建所列批次，表中的早期批次沿用历史记录。
+
+应用、中间件与配套固件包含 220 个工程，216 个通过，比例为 98.18%。其中 206 个工程使用非 STM32 器件，
+占 93.64%。第三方仓库占 35 个工程，32 个通过。新增样本主要来自厂商 SDK，包含 USB、存储、
+引导程序等单项示例，同一 SDK 的多个工程可能共用驱动。这些比例仅适用于所列样本。
+[公开索引](application_targets.md)包含 215 个通过工程，另有 1 个
+[HC32F460PETB 工程](#hc32f460petb-复测)使用本地器件包。
+
+### 复测通过的九个工程
+
+| 工程与固定版本 | 原因及修复 | 实际检查项 |
+| --- | --- | --- |
+| [AT32F413RCT7](https://github.com/fkrnmb/AT32-LVGL/blob/b4c99292b05b16488c5c02e3a7603de78e9d2eb6/AT32.uvprojx) | C++ 寄存器类型在 GCC 下不同，补充同宽的 volatile 引用重载 | 208 个原始编译单元、任务入口、硬件初始化、LVGL 显示 |
+| [LPC1768](https://github.com/ExploreEmbedded/LPC1768-FreeRTOS/blob/2162e6ffac4d25cb1e3b920a4bd4d0dec934313a/RTOS_TaskSwitching/RTOS_01.uvproj) | 补齐 LPC17xx 与 CMSIS 头文件，转换 FreeRTOS 7.2.0 移植层的五个 ARMCC 汇编入口 | 初始栈 `0x10008000`、任务切换、SVC、PendSV、SysTick、UART |
+| [HC32L196PCTA](https://github.com/MyLoveJayChou/HC32L19x_BASE_PROJECT_BY_FREERTOS/blob/039aa6cd6cfcde84aaa4feac8597a3b8e2cf5d98/MDK-ARM/HC32L19X.uvprojx) | 识别分设 Inc 和 Src 的 FreeRTOS 11.1.0 移植层，保留工程中断转发 | 三个异常入口、移植层处理函数、OLED 显示 |
+| [HC32L136K8TA](https://github.com/ChJhonas/FreeRTOS-in-HC32L13X/blob/e0cfbf3b3372a39dd24fa33dca245ca6b970e107/MDK/HC32_FreeRTOS.uvprojx) | 转换 FreeRTOS 9.0.0 CM0 汇编，从工程内唯一匹配的系统头文件取得时钟声明 | 调度入口、LED 与 UART 任务 |
+| [GD32F407VE](https://github.com/no744/GD32F407_Template/blob/824a1eed576665658157babde8f793dddfd5f442/Project/GD32F407.uvprojx) | 核对两份 SquareLine 清单、LVGL 配置及图片与字体引用，恢复 14 个本地文件 | 185 个原始编译单元、界面、显示、输入、GIF 和主题初始化 |
+| [STM32L475VETx](https://github.com/AirMaxSys/stm32l475_freertos_iot/blob/3e700097b11e48f52b6b1ef59596db7245a6f3f0/MDK-ARM/stm32l475_freertos_iot.uvprojx) | 为独立 SysTick 补充器件头文件选择，核对 WICED CRC 引用 | 245 个原始编译单元、采样、温度、红外、蜂鸣器和显示任务 |
+| [M55M1 Blinky](https://github.com/OpenNuvoton/M55M1BSP/blob/066a66f97d5e7e20b8b4e4faf650db631dd02615/SampleCode/FreeRTOS/Blinky/Keil/Blinky.uvprojx) | 核对工程自身配套的 SCF 与 GNU 脚本 | Flash 向量、FreeRTOS、8 KiB 栈、16 KiB 堆 |
+| [M55M1 TicklessIdle](https://github.com/OpenNuvoton/M55M1BSP/blob/066a66f97d5e7e20b8b4e4faf650db631dd02615/SampleCode/FreeRTOS/TicklessIdle/Keil/TicklessIdle.uvprojx) | 核对低功耗目标专用脚本及向量宏 | Flash 向量、FreeRTOS、8 KiB 栈、16 KiB 堆 |
+| [M55M1 SDH_FATFS](https://github.com/OpenNuvoton/M55M1BSP/blob/066a66f97d5e7e20b8b4e4faf650db631dd02615/SampleCode/StdDriver/SDH_FATFS/Keil/SDH_FATFS.uvprojx) | 目标选用 BSP 的 SCF，核对器件主区后忽略未启用的编辑器地址 | DTCM 运行向量、栈和堆、FatFs 读写 |
+
+前三个工程保留了[历史 Keil 成功日志和 AXF](#其余-12-项与原版-keil-证据)。其中两个记录完整重建，
+一个记录增量构建。本机没有 Keil，原工程未在 µVision 中重新编译。
+
+SquareLine 样本的清单列出 `ui_events.c`，导出目录仅有已核对的无事件模板头文件。
+转换报告列出差异，未创建替代函数。IoT 工程按最终 ELF 中的任务计算覆盖范围，
+被链接器移除的网络功能没有计入通信验证。
+
+### SDK 扩展批次
+
+| 来源与完整清单 | 通过工程 | 通过目标 | 分类与数量 |
+| --- | ---: | ---: | --- |
+| [AT32F402 和 F405](application_targets.md#artery) | 38 | 55 | USB 设备 27、USB 主机 5、QSPI 4、IAP 2 |
+| [AT32F415 V2.1.9](application_targets.md#artery) | 19 | 19 | USB 设备 13、USB 主机 2、SDIO 2、IAP 2 |
+| [AT32F423](application_targets.md#artery) | 20 | 20 | USB 设备 13、USB 主机 2、XMC 3、IAP 2 |
+| [AT32L021](application_targets.md#artery) | 1 | 1 | IAP 1 |
+| [AT32WB415](application_targets.md#artery) | 15 | 15 | USB 设备 11、USB 主机 2、IAP 2 |
+| [CH32F20x](application_targets.md#boards) | 41 | 41 | USB 31、FSMC 3、IAP 2、SDIO 2、CAN、DVP 和 SPI 各 1 |
+| [M55M1](application_targets.md#boards) | 28 | 29 | FreeRTOS 2、NuMaker 7、StdDriver 19 |
+| 合计 | 162 | 180 | 含 M55M1 的 3 个复测通过工程 |
+
+原始工程目录、归档 SHA-256、目标和检查项见[雅特力清单](../tools/artery_projects.json)、
+[沁恒与新唐清单](../tools/board_projects.json)和[应用清单](../tools/application_projects.json)。
+M55M1 另测了一个未通过的升级工程，详见下一节。
+
+CH32F20x 的 18 个目标选用的启动文件与工程器件的默认系列不同。转换器在工程未指定系列宏、
+启动文件唯一且 SDK 头文件具有对应条件开关时，按启动文件选择 D6、D8、D8C 或 D8W，保留工程器件与容量。
+报告提示核对实际板卡。M55M1 的专用 SCF 如果只有堆栈常数变化，恢复常数后还要核验模板及配套 GNU 脚本。
+例如 JPEG 显示保留 16 KiB 栈和 72 KiB 堆，两个 lwIP SSL 目标均保留 64 KiB 栈和 64 KiB 堆。
+硬件启动、USB 枚举、低功耗、中断时序、外部存储时序、任务调度与网络通信均待实板验证。
+
+### 当前未通过的四个工程
+
+| 固定版本的原始工程 | 停止阶段 | 依据与待核对内容 |
+| --- | --- | --- |
+| [工业记录仪](https://github.com/cmx0968/stm32-industrial-data-logger/blob/17f3a6b772dfb3b88beeac4457e35378b56b1d59/MDK-ARM/Industrial_Logger.uvprojx) | CMake 配置 | 目标启用了 `BSP/APP/stack_monitor.c`，快照中缺少同名文件，需要原业务实现 |
+| [GD32F407VE LVGL](https://github.com/Elichikaa/GD32F407VET6-FreeRTOS-LVGL-SPI-DMA/blob/912b128dda6bb590cd96f4f2b141c5c1e77b7fbb/project/MDK/project.uvprojx) | 转换 | `project.sct` 指定 1 MiB Flash 和 448 KiB 连续 RAM，工程声明 512 KiB Flash、128 KiB 主 RAM 和地址不连续的 64 KiB 第二 RAM，需要板级分区依据 |
+| [STM32F103RC MP3](https://github.com/lzzZzZZZzzL/STM32-MP3-Project/blob/e8b0a39a189ef178614d555957b8c44fa6489767/MDK-ARM/STM32MP3.uvprojx) | GCC 链接 | 宏、结构体、Helix 汇编与菜单根节点适配后，全部源码编译完成。Debug 的 Flash 超出 15,428 字节，RAM 超出 112 字节 |
+| [M55M1 USB 主机升级](https://github.com/OpenNuvoton/M55M1BSP/blob/066a66f97d5e7e20b8b4e4faf650db631dd02615/SampleCode/StdDriver/HSUSBH_USBH_FirmwareUpdate/Keil/HSUSBH_USBH_FirmwareUpdate.uvprojx) | 工程发现及单独转换 | SCF 和 GNU 脚本的升级区起点均为 `0x00120000`，长度分别为 `0x20000` 和 `0x50000`，LDROM 向量及对象放置规则需要另行核对 |
+
+前三项来自原有失败清单。最后一项为本次新增失败。MP3 的 Release 构建仍超出 Flash 5,144 字节和 RAM 88 字节。
+另行启用 Release LTO 后，Flash 使用 250,900 字节，RAM 仍超出 80 字节。保留原 43 KiB FreeRTOS 堆、
+256 字节中断栈和 FatFs 中文编码表。以上工程均未通过，现有材料也无法确认这四个快照可以在 Keil 中从头构建。

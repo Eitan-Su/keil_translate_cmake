@@ -9,11 +9,12 @@ import urllib.request
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from cmsis_core import BUNDLE, COMPONENTS, read_component
+from cmsis_core import BUNDLE, COMPONENTS, LPC_FILES, LPC_PACK, read_component
 import cmsis_rtos
 
 
 PACKS = {
+    LPC_PACK: "6de5a2386ae9f54b115a7146744d4de4297a4130803bf20ce7dd8be5c36dafe2",
     "5.7.0": "dfbef8fe3eda38298b3f84b13f403af66437de9522b41a65e4e99aee34ed163a",
     "5.8.0": "edc336bd30100f6d44d9224abf0a40d4970bdd1da03bbc986d03ae82ed95cec4",
     "5.9.0": "14b366f2821ee5d32f0d3bf48ef9657ca45347261d0531263580848e9d36f8f4",
@@ -49,7 +50,7 @@ def component(version, tmp):
             download(f"{LEGACY}/{name}", path, 128 * 1024)
             yield Path(name).name, path.read_bytes()
         return
-    package = version if version in cmsis_rtos.FILES else "ARM.CMSIS." + version
+    package = version if version in cmsis_rtos.FILES or version == LPC_PACK else "ARM.CMSIS." + version
     url = f"https://www.keil.com/pack/{package}.pack"
     # Core and RTOS2 share one ARM.CMSIS pack. Only reuse a verified file in this temporary directory.
     verified = tmp / (package + ".pack")
@@ -61,6 +62,10 @@ def component(version, tmp):
     else:
         path = verified
     with zipfile.ZipFile(path) as pack:
+        if version == LPC_PACK:
+            for name in LPC_FILES:
+                yield Path(name).name, pack.read(name)
+            return
         for name in pack.namelist():
             if version in cmsis_rtos.FILES:
                 if (name in cmsis_rtos.FILES[version] or (version == cmsis_rtos.FREERTOS
@@ -92,7 +97,7 @@ def prepare():
         path = Path(tmp) / BUNDLE.name
         with zipfile.ZipFile(path, "w") as archive:
             for version in COMPONENTS:
-                print(version if version.startswith("ARM.") else f"ARM.CMSIS.{version}", flush=True)
+                print(version if version.startswith(("ARM.", "Keil.")) else f"ARM.CMSIS.{version}", flush=True)
                 for name, data in component(version, Path(tmp)):
                     archive.writestr(zipfile.ZipInfo(f"{version}/{name}"), data, zipfile.ZIP_DEFLATED)
         verify(path)

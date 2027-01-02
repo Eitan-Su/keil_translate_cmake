@@ -667,6 +667,185 @@
           "functions": ["qi_ping_process", "qi_power_set_level", "qi_pt_process", "wlc_ask_demod_handler"]
         }
       }
+    },
+    {
+      "id": "at413-gui",
+      "version": "b4c99292b05b",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/fkrnmb/AT32-LVGL/zip/b4c99292b05b16488c5c02e3a7603de78e9d2eb6",
+        "sha256": "8646d1dee5c95421ae760518b9e2fec0d83995204ccf8c6025f9f8351b780f40",
+        "format": "zip",
+        "root": "AT32-LVGL-b4c99292b05b16488c5c02e3a7603de78e9d2eb6"
+      },
+      "include": [
+        "AT32.uvprojx"
+      ],
+      "checks": {
+        "AT32.uvprojx": {
+          "target": "Target_1",
+          "device": "-AT32F413RCT7",
+          "sources": 208,
+          "flash_start": "0x8000000",
+          "flash_size": "0x40000",
+          "stack": "0x20008000",
+          "modules": ["FreeRTOS", "LVGL"],
+          "port": "FreeRTOS/prot",
+          "functions": ["_Z14AT32StartStartPv", "_Z17lv_port_disp_initv", "_Z13HardWare_Initv"]
+        }
+      }
+    },
+    {
+      "id": "gd407",
+      "version": "824a1eed5766",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/no744/GD32F407_Template/zip/824a1eed576665658157babde8f793dddfd5f442",
+        "sha256": "b29b1797b58c6e6a1ddb2f166f1fac96e52eb0e7f3115e52cd294f6f7c02fd51",
+        "format": "zip",
+        "root": "GD32F407_Template-824a1eed576665658157babde8f793dddfd5f442"
+      },
+      "include": [
+        "Project/GD32F407.uvprojx"
+      ],
+      "checks": {
+        "Project/GD32F407.uvprojx": {
+          "target": "Target 1",
+          "device": "GD32F407VE",
+          "sources": 185,
+          "flash_start": "0x8000000",
+          "flash_size": "0x80000",
+          "stack": "0x20020000",
+          "modules": ["LVGL"],
+          "runtime": false,
+          "component_sources": [
+            "../third_party/squareline/screens/ui_Screen1.c",
+            "../third_party/squareline/ui.c",
+            "../third_party/squareline/components/ui_comp_hook.c",
+            "../third_party/squareline/ui_helpers.c",
+            "../third_party/squareline/images/ui_img_night_clould_png.c",
+            "../third_party/squareline/images/ui_img_tempersture_png.c",
+            "../third_party/squareline/images/ui_img_humidity_png.c",
+            "../third_party/squareline/fonts/ui_font_Font1.c",
+            "../third_party/lvgl/src/extra/themes/default/lv_theme_default.c",
+            "../third_party/lvgl/src/extra/libs/gif/lv_gif.c",
+            "../third_party/lvgl/src/extra/libs/gif/gifdec.c",
+            "../third_party/lvgl/src/font/lv_font_montserrat_26.c",
+            "../third_party/lvgl/src/font/lv_font_montserrat_48.c",
+            "../third_party/astro.c"
+          ],
+          "functions": ["example_lvgl_test", "ui_init", "ui_Screen1_screen_init", "lv_port_disp_init", "lv_port_indev_init", "lv_gif_create", "lv_gif_set_src", "lv_theme_default_init"]
+        }
+      }
+    },
+    {
+      "id": "hc136",
+      "version": "e0cfbf3b3372",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/ChJhonas/FreeRTOS-in-HC32L13X/zip/e0cfbf3b3372a39dd24fa33dca245ca6b970e107",
+        "sha256": "d3dcc9569d0f73003d9914ba8c070d21cdd08451764aae7eaf7a501c8b42dabe",
+        "format": "zip",
+        "root": "FreeRTOS-in-HC32L13X-e0cfbf3b3372a39dd24fa33dca245ca6b970e107"
+      },
+      "include": [
+        "MDK/HC32_FreeRTOS.uvprojx"
+      ],
+      "checks": {
+        "MDK/HC32_FreeRTOS.uvprojx": {
+          "target": "FreeRTOS",
+          "device": "HC32L136K8TA",
+          "sources": 45,
+          "flash_start": "0x0",
+          "flash_size": "0x10000",
+          "stack": "0x20002000",
+          "modules": ["FreeRTOS"],
+          "port": "cmake/sources/FreeRTOS/9.0.0/ARM_CM0",
+          "functions": ["Led0_task", "Led1_task", "UART0_task", "Start_task"]
+        }
+      }
+    },
+    {
+      "id": "hc196",
+      "version": "039aa6cd6cfc",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/MyLoveJayChou/HC32L19x_BASE_PROJECT_BY_FREERTOS/zip/039aa6cd6cfcde84aaa4feac8597a3b8e2cf5d98",
+        "sha256": "2f2e93b2b1d74727b9871ad217b75b15c33ab7ae1d42313ef0bc6fa87d3b0404",
+        "format": "zip",
+        "root": "HC32L19x_BASE_PROJECT_BY_FREERTOS-039aa6cd6cfcde84aaa4feac8597a3b8e2cf5d98"
+      },
+      "include": [
+        "MDK-ARM/HC32L19X.uvprojx"
+      ],
+      "checks": {
+        "MDK-ARM/HC32L19X.uvprojx": {
+          "target": "HC32L19X_BASE",
+          "device": "HC32L196PCTA",
+          "sources": 63,
+          "flash_start": "0x0",
+          "flash_size": "0x40000",
+          "stack": "0x20008000",
+          "modules": ["FreeRTOS"],
+          "port": "cmake/sources/FreeRTOS/11.1.0/ARM_CM0",
+          "functions": ["bsp_display_port_init", "bsp_oled_text_draw_utf8", "vPortSVCHandler", "xPortPendSVHandler", "SysTick_IRQHandler", "xPortSysTickHandler"]
+        }
+      }
+    },
+    {
+      "id": "iot",
+      "version": "3e700097b11e",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/AirMaxSys/stm32l475_freertos_iot/zip/3e700097b11e48f52b6b1ef59596db7245a6f3f0",
+        "sha256": "9ab243273f4fcf0c041b2ed91e055a69696888d360a173000dbf0cf9e259afe6",
+        "format": "zip",
+        "root": "stm32l475_freertos_iot-3e700097b11e48f52b6b1ef59596db7245a6f3f0"
+      },
+      "include": [
+        "MDK-ARM/stm32l475_freertos_iot.uvprojx"
+      ],
+      "checks": {
+        "MDK-ARM/stm32l475_freertos_iot.uvprojx": {
+          "target": "stm32l475_freertos_iot",
+          "device": "STM32L475VETx",
+          "sources": 245,
+          "flash_start": "0x8000000",
+          "flash_size": "0x80000",
+          "stack": "0x20018000",
+          "modules": ["FreeRTOS"],
+          "port": "portable/GCC/ARM_CM4F",
+          "functions": ["adc_task", "beep_task", "ir_task", "lcd_drv_test_task", "temp_sensor_task", "led_task"]
+        }
+      }
+    },
+    {
+      "id": "nxp-task",
+      "version": "2162e6ffac4d",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/ExploreEmbedded/LPC1768-FreeRTOS/zip/2162e6ffac4d25cb1e3b920a4bd4d0dec934313a",
+        "sha256": "9f8853c41aa37fbd506ff207256d971db2e5ddd5f38a9c73424f4edfd6d8efcc",
+        "format": "zip",
+        "root": "LPC1768-FreeRTOS-2162e6ffac4d25cb1e3b920a4bd4d0dec934313a"
+      },
+      "include": [
+        "RTOS_TaskSwitching/RTOS_01.uvproj"
+      ],
+      "checks": {
+        "RTOS_TaskSwitching/RTOS_01.uvproj": {
+          "target": "Target 1",
+          "device": "LPC1768",
+          "sources": 10,
+          "flash_start": "0x0",
+          "flash_size": "0x80000",
+          "stack": "0x10008000",
+          "modules": ["FreeRTOS"],
+          "runtime": false,
+          "port": "cmake/sources/FreeRTOS/7.2.0/ARM_CM3",
+          "functions": ["UART_Init", "vPortStartFirstTask", "vPortSetInterruptMask", "vPortClearInterruptMask"]
+        }
+      }
     }
   ]
 }

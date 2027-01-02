@@ -20,6 +20,8 @@ on:
       - "gd32_assets.py"
       - "keil_to_cmake.py"
       - "keil_build.py"
+      - "legacy_compat.py"
+      - "project_dependencies.py"
       - "memory_layout.py"
       - "devices/**"
       - "tools/desktop_engine.py"

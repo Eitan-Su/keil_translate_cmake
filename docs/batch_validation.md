@@ -45,22 +45,33 @@ SDK，因此需要同时提供 AT32 本地输入。版本字段是来源登记�
 ## 第三方应用工程
 
 在 Linux 上使用 Python 3.11 以上版本、Go 1.25、Node.js 24、CMake、Ninja、GNU Arm GCC 与 newlib。
-N32G452 工程还需要匹配的 Arm C++ 标准库，Ubuntu 24.04 包名为 `libstdc++-arm-none-eabi-newlib`。
-在仓库根目录按需运行[第三方应用](../tools/application_projects.json)或[厂商中间件](../tools/middleware_projects.json)。
+N32G452 和 AT32F413 工程还需要匹配的 Arm C++ 标准库，Ubuntu 24.04 包名为 `libstdc++-arm-none-eabi-newlib`。
+在仓库根目录按需选择以下批次。点击[公开工程及目标索引](application_targets.md)可查阅各工程的固定提交。
+
+| 检查组 | 清单 | 工程 | 目标 |
+| --- | --- | ---: | ---: |
+| `applications` | [第三方应用与配套固件](../tools/application_projects.json) | 31 | 35 |
+| `middleware` | [厂商中间件](../tools/middleware_projects.json) | 22 | 30 |
+| `artery` | [雅特力 USB、存储与 IAP](../tools/artery_projects.json) | 93 | 110 |
+| `boards` | [沁恒与新唐板级工程](../tools/board_projects.json) | 69 | 70 |
 
 ```sh
 python -B tools/check_applications.py
 python -B tools/check_applications.py --suite middleware --out .cache/middleware
+python -B tools/check_applications.py --suite artery --out .cache/artery
+python -B tools/check_applications.py --suite boards --out .cache/boards
+python -B tools/check_applications.py --sdk nxp-task --sdk hc196 --sdk at413-gui --out .cache/keil-builds
 python -B tools/check_applications.py --sdk nrf-ble --sdk gd-modbus --out .cache/wireless-modbus
 python -B tools/check_applications.py --sdk transfer --sdk gd-storage --sdk ntp --out .cache/external-memory
 ```
 
-第三方应用包含 25 个工程、29 个目标，厂商中间件包含 22 个工程、30 个目标。
+四组共 215 个公开工程、245 个目标，另一个已通过的 HC32F460PETB 工程需要本地 Pack。
 可重复指定 `--sdk` 选择来源。首次执行下载固定提交的 ZIP 并校验 SHA-256，
 命令行和桌面核心分别从原始 Keil 工程生成、编译、链接。
 每次执行均重新构建，存放在独立目录。可用 `--cache` 和 `--out` 指定缓存与输出目录。
 默认报告位于 `.cache/applications/applications.json`，以 `status: passed` 表示整批通过。
-保留输入及构建目录时，`python -B tools/check_applications.py --verify-only` 可重新核对已有固件。
+保留输入及构建目录时，在原命令末尾加上 `--verify-only` 可重新核对已有固件。使用与构建时相同的
+`--suite`、`--sdk` 和 `--out`。调整清单后执行 `python -B tools/application_index.py` 更新索引。
 
 脚本自动执行 `python -B tools/prepare_freertos.py`，准备 9 组移植层。
 包含 10.0.0 CM3，10.3.1 CM4F，10.4.3 CM0 和 CM4F，10.4.6 CM3 和 CM4F，10.5.1 CM4F，
@@ -69,12 +80,19 @@ python -B tools/check_applications.py --sdk transfer --sdk gd-storage --sdk ntp 
 固定提交及文件校验值见 [freertos_ports.py](../freertos_ports.py)。生成器优先使用工程自带的 GCC 文件。
 工程只有 RVDS 移植层时，核对 CPU、内核头文件、任务实现和 RVDS 的源文件与头文件，
 匹配后才把带有上游 MIT 许可的 GCC 文件写入输出目录。转换期间使用本地资料。
+另有 7.2.0 CM3、9.0.0 CM0 和 11.1.0 CM0 的工程自带移植文件。
+这些组合按 `port.c` 和 `portmacro.h` 的内容摘要及内核选择，只转换生成副本中的汇编。
 
 脚本还会执行 `python -B tools/prepare_cmsis.py`，按[来源与版本](../tools/prepare_cmsis.py)准备
 `.cache/cmsis-core.zip`，保留上游许可。支持 ARM.CMSIS 5.7.0、5.8.0、5.9.0、6.1.0、6.2.0
 中与目标 RTE 一致的内核头文件。5.4.0 仅为已核对的 Cortex-M4 旧版头文件组补充 `cmsis_gcc.h`。
 STM32F4 的特定 M4F 工程还可按 RTE 所选的 ARM.CMSIS 6.2.0、ARM.CMSIS-FreeRTOS 11.2.0、
 SysTick 和 Heap_4 生成配套组件。原有设备头文件和 `FreeRTOSConfig.h` 必须存在。
+对于缺少 LPC17xx 设备与内核头文件、系统源明确包含 LPC17xx.h 的 LPC175x 和 LPC176x 旧工程，
+额外准备 Keil.LPC1700_DFP 2.7.2 的设备及系统头文件，与 ARM.CMSIS 5.9.0 配套使用。
+指定了其他 Pack 版本或已有本地头文件时优先保留工程配置。
+SquareLine 只读取清单数据，核对导出的文件列表、源文件引用、LVGL 设置及目标排除项，
+逐个登记补充的本地源文件。工程自带的 CMake 脚本不会作为清单执行。
 本机已安装 Pack 时可设置 `CMSIS_PACK_ROOT`。下载和转换分别执行，桌面版打包时准备同一份离线资料。
 
 桌面核心默认使用源码版生成器。与 CI 相同的 Linux 独立打包测试可用以下命令。
@@ -85,6 +103,8 @@ node desktop/scripts/freeze.cjs
 export KEILFORGE_ENGINE="$PWD/desktop/bin/keilforge-engine/keilforge-engine"
 python -B tools/check_applications.py --desktop-out .cache/ui-applications
 python -B tools/check_applications.py --suite middleware --out .cache/middleware --desktop-out .cache/ui-middleware
+python -B tools/check_applications.py --suite artery --out .cache/artery --desktop-out .cache/ui-artery
+python -B tools/check_applications.py --suite boards --out .cache/boards --desktop-out .cache/ui-boards
 ```
 
 `--desktop-out` 指定独立桌面构建目录，省略时使用批量输出目录的子目录。
@@ -96,8 +116,9 @@ Linux 打包任务还会解压实际的 tar.gz 归档，通过 Electron 窗口�
 最终 ELF 需保留清单指定的全局强函数、分区与固定地址。RTOS 工程检查调度中断，
 包括 Nordic RTC1 和新唐 DTCM 中的运行中断表。两次构建使用同一工具链及固定的 `SOURCE_DATE_EPOCH`，
 按 SHA-256 比较 BIN 和 HEX。ELF 可以保留各自的调试目录。测试时间设置仅传给回归子进程。
-GitHub Actions 使用 Ubuntu 24.04，分别上传 `applications-checks` 和 `middleware-checks` 报告，保留 14 天。
-各工程的编译器警告和实板验证范围见[工程记录](verified_keil_projects.md#2027-01-02-多厂商应用与中间件)。
+GitHub Actions 使用 Ubuntu 24.04，分别上传 `applications-checks`、`middleware-checks`、
+`artery-checks` 和 `boards-checks` 报告，保留 14 天。
+各工程的编译器警告和实板验证范围见[工程记录](verified_keil_projects.md#2027-01-02-应用与配套固件扩展验证)。
 
 ## 多区内存检查
 
