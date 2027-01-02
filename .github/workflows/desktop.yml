@@ -97,14 +97,8 @@ jobs:
       - name: Build application and freeze engine
         working-directory: desktop
         run: npm run prepare:package
-      - name: Package test builds and Linux archives
-        if: github.event_name != 'push' || runner.os == 'Linux'
-        working-directory: desktop
-        # PR 和手动构建仅使用本机临时签名，禁止读取发行凭据。
-        env:
-          CSC_FOR_PULL_REQUEST: ${{ runner.os == 'macOS' && 'true' || 'false' }}
-        run: npx --no-install electron-builder --publish never
-      - name: Sign Windows distribution
+      - name: Sign Windows distribution when configured
+        id: windows
         if: github.event_name == 'push' && github.ref_type == 'tag' && runner.os == 'Windows'
         working-directory: desktop
         env:
@@ -118,7 +112,8 @@ jobs:
           AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
           AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
         run: node scripts/sign-package.cjs
-      - name: Sign and notarize macOS distribution
+      - name: Sign and notarize macOS distribution when configured
+        id: macos
         if: github.event_name == 'push' && github.ref_type == 'tag' && runner.os == 'macOS'
         working-directory: desktop
         env:
@@ -129,13 +124,26 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: node scripts/sign-package.cjs
-      - name: Check Windows executable and release signatures
+      - name: Package without publisher credentials
+        if: >-
+          github.event_name != 'push' || runner.os == 'Linux' ||
+          steps.windows.outputs.mode == 'unsigned' || steps.macos.outputs.mode == 'adhoc'
+        working-directory: desktop
+        # 发行凭据仅提供给上方对应平台的标签步骤。macOS 使用临时签名。
+        env:
+          CSC_FOR_PULL_REQUEST: ${{ runner.os == 'macOS' && 'true' || 'false' }}
+        run: npx --no-install electron-builder --publish never
+      - name: Verify Windows executable and signing status
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./desktop/scripts/verify-windows.ps1 ${{ github.event_name == 'push' && '-Release' || '' }}
-      - name: Check macOS bundle, signatures and release tickets
+        env:
+          SIGNING_MODE: ${{ github.event_name != 'push' && 'unsigned' || steps.windows.outputs.mode }}
+        run: ./desktop/scripts/verify-windows.ps1 -Mode $env:SIGNING_MODE
+      - name: Verify macOS bundle, signatures and notarization status
         if: runner.os == 'macOS'
-        run: bash desktop/scripts/verify-mac.sh ${{ github.event_name == 'push' && '--release' || '' }}
+        env:
+          SIGNING_MODE: ${{ github.event_name != 'push' && 'adhoc' || steps.macos.outputs.mode }}
+        run: bash desktop/scripts/verify-mac.sh "$SIGNING_MODE"
       - name: Verify embedded engine and hash final packages
         run: node desktop/scripts/check-package.cjs
       - name: Launch packaged application and convert the sample
@@ -173,9 +181,31 @@ jobs:
             desktop/release/*.AppImage
             desktop/release/*.tar.gz
             desktop/release/SHA256SUMS.txt
+            desktop/release/SIGNING.txt
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+  preview:
+    name: Check release files without publishing
+    if: github.event_name != 'push'
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - &checkout-release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &download-packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: Keil2CMake-*
+          path: artifacts
+      - name: Check all eight packages and preview signing notes
+        run: |
+          node -e "require('./desktop/scripts/release.cjs').assemble('artifacts', 'distribution').then(console.log)" >> "$GITHUB_STEP_SUMMARY"
+          (cd distribution && sha256sum --check --strict SHA256SUMS.txt)
 
   release:
     name: Publish GitHub Release
@@ -186,13 +216,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: Keil2CMake-*
-          path: artifacts
+      - *checkout-release
+      - *download-packages
       - name: Check all eight packages and combine SHA-256 manifests
         run: |
           node desktop/scripts/release.cjs assemble
@@ -205,5 +230,5 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then
             args+=(--prerelease --latest=false)
           fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --notes-file release-notes.md \
             --title "Keil2CMake $GITHUB_REF_NAME" "${args[@]}" distribution/*

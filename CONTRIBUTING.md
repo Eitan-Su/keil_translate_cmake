@@ -70,4 +70,4 @@ node desktop/tests/sdk.cjs
 | Desktop packages | 相关 PR、版本标签或手动触发，在 Windows、Linux、macOS Apple Silicon 和 Intel Mac 上分别原生打包、启动并验证，生成 SHA-256 清单。Linux 还会通过归档中的桌面窗口编译 H743 应用并比较固件 |
 | SDK regression | 相关 PR、每周一及手动触发，分别通过批量工具和桌面核心验证 59 个 GD32、AT32、CH32 目标，保留摘要 |
 
-GitHub Actions 固定各个 Action 的提交，构建任务仅有只读权限。PR 和手动测试包保留 14 天，使用测试配置。推送版本标签时，需先验证主分支 CI 和应用版本，再执行原生签名、公证及测试。只有汇总发行包的任务具有仓库写入权限。详见[发行配置](docs/desktop_release.md)。
+GitHub Actions 固定各个 Action 的提交，构建任务仅有只读权限。PR 和手动测试包保留 14 天，使用测试配置。推送版本标签时，先验证主分支 CI 和应用版本，再为 Windows 和 macOS 分别检查签名配置。未配置的平台沿用测试包的签名方式。配置缺项、签名、公证或校验失败会阻止发布。只有汇总发行包的任务具有仓库写入权限。详见[发行配置](docs/desktop_release.md)。
