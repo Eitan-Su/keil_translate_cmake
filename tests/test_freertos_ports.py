@@ -56,6 +56,33 @@ class PortTests(unittest.TestCase):
         self.assertEqual(self.parser._gcc_freertos_port(self.rvds / "port.c"), gcc / "port.c")
         self.assertEqual(self.parser._gcc_freertos_port(self.rvds), gcc)
 
+    def test_vendor_layouts_and_wch_handler_mapping(self):
+        (self.kernel / "source").mkdir()
+        (self.kernel / "tasks.c").rename(self.kernel / "source/tasks.c")
+        self.assertEqual(ports.match(self.rvds, "cortex-m3"), self.port)
+        (self.kernel / "source").rename(self.kernel / "src")
+        (self.kernel / "include").rename(self.kernel / "inc")
+        with patch.object(ports, "_WCH_CM3", self.port.inputs[0]):
+            matched = ports.match(self.rvds, "cortex-m3")
+        self.assertTrue(matched.map_handlers)
+        self.assertFalse(self.port.map_handlers)
+        self.bundle.write_text(json.dumps({self.port.name: self.files}))
+        result = ports.stage(matched, self.root / "out")
+        code = (result / "port.c").read_text()
+        self.assertIn("#define xPortSysTickHandler SysTick_Handler", code)
+        self.assertIn("#define vPortSVCHandler SVC_Handler", code)
+        self.assertIn("#define xPortPendSVHandler PendSV_Handler", code)
+        (self.kernel / "src/tasks.c").write_bytes(b"patched")
+        self.assertIsNone(ports.match(self.rvds, "cortex-m3"))
+
+    def test_retries_short_network_outage_before_validation(self):
+        with patch("time.sleep"), patch("urllib.request.urlopen", side_effect=[
+            OSError("timeout"), *(io.BytesIO(v.encode()) for v in self.files.values())
+        ]) as fetch:
+            prepare_freertos.prepare()
+        self.assertEqual(fetch.call_count, 3)
+        self.assertEqual(json.loads(self.bundle.read_bytes()), {self.port.name: self.files})
+
     def test_checked_bundle_only_and_offline_conversion(self):
         out = self.root / "out"
         with self.assertRaisesRegex(ValueError, "prepare_freertos"):

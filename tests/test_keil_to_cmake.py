@@ -919,9 +919,9 @@ class KeilToCMakeTests(unittest.TestCase):
                         )
                     self.assertEqual(len(source_reads), 1)
                     cmake = (output / "CMakeLists.txt").read_text(encoding="utf-8")
-                    self.assertIn(f"    -u _{helper}_float\n", cmake)
+                    self.assertIn(f"    -Wl,-u,_{helper}_float\n", cmake)
                     other = "scanf" if helper == "printf" else "printf"
-                    self.assertNotIn(f"    -u _{other}_float\n", cmake)
+                    self.assertNotIn(f"    -Wl,-u,_{other}_float\n", cmake)
                     self.assertIsNone(parser._generation_source_analysis)
                     self.assertIsNone(parser._generation_resolved_paths)
 
@@ -958,7 +958,7 @@ class KeilToCMakeTests(unittest.TestCase):
                 parser.last_error,
             )
             self.assertIn(
-                "    -u _printf_float\n",
+                "    -Wl,-u,_printf_float\n",
                 (root / "out" / "CMakeLists.txt").read_text(encoding="utf-8"),
             )
 
@@ -2295,8 +2295,20 @@ class KeilToCMakeTests(unittest.TestCase):
             )
 
             cmake_text = (output_dir / "CMakeLists.txt").read_text(encoding="utf-8")
-            self.assertIn("    -u _scanf_float\n", cmake_text)
-            self.assertNotIn("    -u _printf_float\n", cmake_text)
+            self.assertIn("    -Wl,-u,_scanf_float\n", cmake_text)
+            self.assertNotIn("    -Wl,-u,_printf_float\n", cmake_text)
+
+            source.write_text(
+                '#include <stdio.h>\nint main(void) { float a; scanf("%f", &a); return printf("%f", a); }\n',
+                encoding="utf-8",
+            )
+            parser = KeilProjectToCMake(str(uvprojx), target_name="Second")
+            self.assertTrue(parser.parse(), parser.last_error)
+            opts = GenerationOptions(compiler="gcc", generator="Ninja")
+            self.assertTrue(parser.generate_cmake(str(output_dir), False, opts))
+            both = (output_dir / "CMakeLists.txt").read_text(encoding="utf-8")
+            self.assertIn("    -Wl,-u,_scanf_float\n", both)
+            self.assertIn("    -Wl,-u,_printf_float\n", both)
 
     def test_gcc_migration_analyzer_reports_runtime_and_linker_gaps(self):
         with TemporaryDirectory() as temp_dir, patch(

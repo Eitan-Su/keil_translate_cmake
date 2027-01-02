@@ -90,6 +90,16 @@ class BatchValidationTests(unittest.TestCase):
         log.write_text("main.c:2: fatal error: absent.h: No such file or directory\n", encoding="utf-8")
         self.assertEqual(diagnose("build", log)["category"], "missing_header")
 
+    def test_conversion_summary_retains_missing_component_and_remedy(self):
+        log = self.root / "conversion.log"
+        message = "Error generating CMake files: 缺少 ARM.CMSIS.5.8.0 内核文件，请先执行 python tools/prepare_cmsis.py"
+        log.write_text(message + "\n生成 CMake 文件失败!\n", encoding="utf-8")
+        diagnostic = diagnose("conversion", log, "conversion exited 1")
+        self.assertEqual(diagnostic["category"], "missing_component")
+        self.assertEqual(diagnostic["message"], message)
+        log.write_text("Error generating CMake files: GD32: unknown layout\n", encoding="utf-8")
+        self.assertEqual(diagnose("conversion", log)["category"], "unsupported_layout")
+
     def evidence(self):
         generated = self.workspace.mkdir(self.root / "generated")
         source = generated / "main.c"

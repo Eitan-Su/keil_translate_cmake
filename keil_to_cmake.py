@@ -881,6 +881,9 @@ class KeilProjectToCMake:
         self.source_compile_settings: Dict[str, SourceCompileSettings] = {}
         self._prepared_source_origins: Dict[str, str] = {}
         self._staged_freertos: Dict[Path, Path] = {}
+        self._cmsis_versions: Set[str] = set()
+        self._rtos2_selection = {}
+        self._armcc5 = False
 
         # 编译器设置
         self.defines: Set[str] = set()
@@ -933,6 +936,7 @@ class KeilProjectToCMake:
 
             # 解析项目基本信息
             self._parse_project_info(target)
+            self._armcc5 = target.findtext("uAC6") == "0"
 
             # 解析目标设备信息
             self._parse_target_info(target)
@@ -1873,6 +1877,8 @@ class KeilProjectToCMake:
         sub: Optional[str] = None,
         bundle: Optional[str] = None,
         is_api: bool = False,
+        variant: Optional[str] = None,
+        port_condition: Optional[str] = None,
     ) -> None:
         """查找PDSC文件中指定类别和子类别的文件"""
         if not os.path.exists(filepath):
@@ -1901,11 +1907,12 @@ class KeilProjectToCMake:
                 c_node.get("Cclass", cls if bundle else None) == cls
                 and c_node.get("Cgroup") == group
                 and c_node.get("Csub") == sub
+                and (variant is None or c_node.get("Cvariant") == variant)
                 and condition == c_node.get("condition")
             ):
 
                 for file_node in c_node.findall(".//file"):
-                    if file_node is None:
+                    if port_condition and file_node.get("condition") not in (None, port_condition):
                         continue
 
                     if file_node.get("attr") is not None:
@@ -1965,6 +1972,10 @@ class KeilProjectToCMake:
             if len(local) > 1:
                 self.warnings.append(f"多个工程目录含 {header}，请显式指定 CMSIS 目录")
 
+        # A target with an explicit RTE package must not inherit a different,
+        # possibly newer, Core version from an unrelated MDK installation.
+        if self._cmsis_versions:
+            return
         direct_candidates: List[Path] = []
         pack_candidates: List[tuple[tuple[int, ...], Path]] = []
         mdk_roots: List[Path] = []
@@ -2058,9 +2069,19 @@ class KeilProjectToCMake:
 
     def _parse_runtime_env(self, root: ET.Element, target_name: str):
         """解析运行时环境设置"""
+        import cmsis_core
+
+        self._cmsis_versions = cmsis_core.requested_versions(root, target_name)
         runtime_env = root.find(".//RTE")
+        self._rtos2_selection = {}
         if runtime_env is None:
             return
+        import cmsis_rtos
+
+        if (self._clean_device_name().upper().startswith("STM32F4")
+                and self._normalize_gcc_cpu_name(self.cpu) == "cortex-m4"
+                and "-mfpu=fpv4-sp-d16" in self.cpu_flags):
+            self._rtos2_selection = cmsis_rtos.selected(runtime_env, target_name)
 
         roots = self._pack_roots()
         if not roots:
@@ -2113,6 +2134,8 @@ class KeilProjectToCMake:
             self._search_pdsc_file(
                 str(package_filepath), c_class, c_group, condition, c_sub,
                 c_node.get("Cbundle"), is_api=c_node.tag == "api",
+                variant=c_node.get("Cvariant"),
+                port_condition=cmsis_rtos.PORT if self._rtos2_selection else None,
             )
 
         for f_node in runtime_env.findall("./files/file"):
@@ -2518,7 +2541,16 @@ class KeilProjectToCMake:
         return f"{self._cmake_target_name()}_artifacts"
 
     def _map_source_for_gcc(self, source_path: str) -> str:
-        gcc_port = self._gcc_freertos_port(Path(source_path))
+        source = Path(source_path)
+        if (source.name == "context_rvds.S" and source.parent.parent.name == "arm"
+                and source.parent.parent.parent.name == "libcpu"
+                and source.parent.name == self._normalize_gcc_cpu_name(self.cpu)
+                and source.with_name("cpuport.c").is_file()):
+            candidate = source.with_name("context_gcc.S")
+            if candidate.is_file():
+                self._append_warning_once(f"采用同一 RT-Thread 内核目录中的 GCC 上下文切换文件 {candidate}")
+                return str(candidate)
+        gcc_port = self._gcc_freertos_port(source)
         if gcc_port != Path(source_path):
             return str(gcc_port)
         normalized = Path(source_path).as_posix()
@@ -2537,6 +2569,18 @@ class KeilProjectToCMake:
         if port_dir in self._staged_freertos:
             mapped = self._staged_freertos[port_dir]
             return mapped / path.name if port_dir != path else mapped
+        # Nordic 的移植层另有共享的 CMSIS 实现。只切换同一系列的汇编封装。
+        if port_dir.parent.name == "ARM" and port_dir.name in ("nrf51", "nrf52"):
+            portable = port_dir.parent.parent
+            candidate = portable / "GCC" / port_dir.name
+            if (portable.name == "portable"
+                    and self._clean_device_name().lower().startswith(port_dir.name)
+                    and (portable.parent / "source/include/FreeRTOS.h").is_file()
+                    and (portable / "CMSIS" / port_dir.name / "port_cmsis.c").is_file()
+                    and all((candidate / name).is_file() for name in ("port.c", "portmacro.h"))):
+                self._append_warning_once(f"采用同一 Nordic SDK 的 FreeRTOS GCC 移植层 {candidate}")
+                return candidate / path.name if port_dir != path else candidate
+            return path
         # RVDS 的 M7 r0p1 移植层多一级目录。工程文件和搜索目录必须使用同一对文件。
         if port_dir.parts[-4:] == ("portable", "RVDS", "ARM_CM7", "r0p1"):
             rvds = port_dir.parent.parent
@@ -2580,27 +2624,46 @@ class KeilProjectToCMake:
         )
         return path
 
+    def _prepare_cmsis_core(self, dest: str) -> Optional[str]:
+        import cmsis_core
+
+        if len(self._cmsis_versions) > 1:
+            raise ValueError("目标同时选择多个 ARM.CMSIS 内核版本，请核对 RTE 配置")
+        directory = cmsis_core.stage(self._normalize_gcc_cpu_name(self.cpu), self._cmsis_versions,
+                                     list(map(Path, self._ordered_include_paths())), Path(dest))
+        if directory:
+            reason = f"使用随转换器提供的 ARM.CMSIS.{directory.name} 内核头文件，已核对版本及 SHA-256"
+            self._record_asset("header", directory / "cmsis_gcc.h", "generated", "review_required", reason)
+            self._append_warning_once(reason)
+            return str(directory)
+        return None
+
     def _prepare_freertos_ports(self, dest: str) -> None:
         self._staged_freertos = {}
         for source in map(Path, self.source_files):
             rvds = source.parent
-            if source.name.lower() != "port.c" or rvds.parent.name.lower() != "rvds":
-                continue
-            # 不覆盖工程中已有的 GCC 移植层（包括不完整或经过定制的版本）。
-            if any((rvds.parent.parent / cc / rvds.name).exists() for cc in ("GCC", "gcc")):
+            if source.name.lower() != "port.c":
                 continue
             import freertos_ports
 
-            port = freertos_ports.match(rvds, self._normalize_gcc_cpu_name(self.cpu))
-            if not port:
-                continue
-            mapped = freertos_ports.stage(port, Path(dest))
+            cpu = self._normalize_gcc_cpu_name(self.cpu)
+            port = freertos_ports.match(rvds, cpu)
+            if port:
+                mapped = freertos_ports.stage(port, Path(dest))
+                reason = f"FreeRTOS {port.name} · {port.url}"
+            else:
+                local = freertos_ports.stage_flat(source, cpu, self.include_paths, Path(dest),
+                                                  self._patch_freertos_armcc_cm0_port)
+                if not local:
+                    continue
+                include, mapped = local
+                self._staged_freertos[include] = mapped
+                reason = f"已核对工程自带的 FreeRTOS 移植层与头文件，生成 GCC 副本 {mapped}"
             self._staged_freertos[rvds] = mapped
-            reason = f"FreeRTOS {port.name} · {port.url}"
             for name in ("port.c", "portmacro.h"):
                 self._record_asset("source" if name == "port.c" else "header", mapped / name,
                                    "generated", "review_required", reason)
-            self._append_warning_once(f"已核对 RVDS 文件与内核，采用上游 GCC 移植层 {reason}。请验证任务调度和中断。")
+            self._append_warning_once(f"{reason}。请验证任务调度和中断。")
 
     def _gcc_source_files(self) -> List[str]:
         mapped: List[str] = []
@@ -2621,7 +2684,7 @@ class KeilProjectToCMake:
             mapped.append(self._map_source_for_gcc(source))
         # 补入的 GCC 文件随输出目录移动，链接顺序仍按原始 RVDS 文件的位置确定。
         port_origins = {str(gcc / "port.c"): str(rvds / "port.c")
-                        for rvds, gcc in self._staged_freertos.items()}
+                        for rvds, gcc in self._staged_freertos.items() if (rvds / "port.c").is_file()}
         return sorted(self._dedupe_keep_order(mapped), key=lambda path: port_origins.get(path, path))
 
     @staticmethod
@@ -2757,7 +2820,7 @@ class KeilProjectToCMake:
         entries: List[str] = []
         in_vectors = False
         for line in lines:
-            stripped = line.strip()
+            stripped = line.partition(";")[0].strip()
             if stripped.startswith("__Vectors_End"):
                 break
             if stripped.startswith("__Vectors"):
@@ -2878,7 +2941,19 @@ class KeilProjectToCMake:
 
         return self._dedupe_keep_order(calls)
 
-    def _generate_gnu_startup_from_armasm(self, source_path: Path, dest: str) -> Optional[str]:
+    def _rtthread_entry(self) -> bool:
+        # ARMCC 用 $Sub$$main 拦截 main，GNU 则由复位代码调用 entry 启动主线程。
+        for source in map(Path, self.source_files):
+            if source.name != "components.c" or not source.is_file():
+                continue
+            text = self._mask_c_comments_and_literals(source.read_text(encoding="utf-8", errors="ignore"))
+            if ("$Sub$$main" in text and "RT_USING_USER_MAIN" in text and
+                    re.search(r"\bint\s+entry\s*\(\s*void\s*\)\s*\{\s*rtthread_startup\s*\(", text)):
+                return True
+        return False
+
+    def _generate_gnu_startup_from_armasm(self, source_path: Path, dest: str,
+                                          reset: Optional[List[str]] = None) -> Optional[str]:
         boot_routine: List[str] = []
         if (self._clean_device_name().upper().startswith(("HT32F52342", "HT32F52352"))
                 and source_path.stem.lower() == "startup_ht32f52342_52"):
@@ -2890,7 +2965,13 @@ class KeilProjectToCMake:
         if len(vector_entries) < 2:
             return None
 
+        if self._clean_device_name().upper().startswith("HC32"):
+            from devices.huada import reset as hc32_reset
+
+            reset = hc32_reset(self._clean_device_name().upper(), source_path, vector_entries)
+
         pre_system_init_calls = self._parse_armasm_pre_system_init_calls(source_path)
+        application_entry = "keilforge_rt_entry" if self._rtthread_entry() else "main"
 
         cpu_name = self._normalize_gcc_cpu_name(self.cpu or "cortex-m3")
         generated_path = (
@@ -2927,7 +3008,7 @@ class KeilProjectToCMake:
                 ".global Reset_Handler",
                 ".extern SystemInit",
                 ".extern __libc_init_array",
-                ".extern main",
+                f".extern {application_entry}",
                 *[f".extern {symbol}" for symbol in pre_system_init_calls],
                 "",
                 '.section .isr_vector,"a",%progbits',
@@ -2944,7 +3025,7 @@ class KeilProjectToCMake:
                 "    ldr r0, =_estack",
                 "    mov sp, r0",
                 *[f"    bl {symbol}" for symbol in pre_system_init_calls],
-                "    bl SystemInit",
+                *(reset if reset is not None else ["    bl SystemInit"]),
                 "    ldr r0, =_sidata",
                 "    ldr r1, =_sdata",
                 "    ldr r2, =_edata",
@@ -2968,7 +3049,7 @@ class KeilProjectToCMake:
                 "    b .Lfill_bss",
                 ".Linit_runtime:",
                 "    bl __libc_init_array",
-                "    bl main",
+                f"    bl {application_entry}",
                 ".Lhang:",
                 "    b .Lhang",
                 ".size Reset_Handler, .-Reset_Handler",
@@ -3143,7 +3224,28 @@ class KeilProjectToCMake:
                 + delay_replacement(match)
                 + patched[match.end() :]
             )
-        return patched, [match.group("name") for match in matches]
+        names = [match.group("name") for match in matches]
+        fault = re.compile(
+            r"\b__asm\s+void\s+HardFault_Handler\s*\(\s*void\s*\)\s*\{\s*"
+            r"IMPORT\s+(?P<handler>[a-zA-Z_]\w*)\s+TST\s+LR,\s*#4\s+ITE\s+EQ\s+"
+            r"MRSEQ\s+R0,\s*MSP\s+MRSNE\s+R0,\s*PSP\s+MOV\s+R1,\s*LR\s+B\s+(?P=handler)\s*\}"
+        )
+        match = fault.search(KeilProjectToCMake._mask_c_comments_and_literals(patched))
+        if match:
+            handler = match["handler"]
+            replacement = (
+                '__attribute__((naked)) void HardFault_Handler(void)\n{\n'
+                '    __asm volatile(".syntax unified\\n"\n'
+                '                   "tst lr, #4\\n"\n'
+                '                   "ite eq\\n"\n'
+                '                   "mrseq r0, msp\\n"\n'
+                '                   "mrsne r0, psp\\n"\n'
+                '                   "mov r1, lr\\n"\n'
+                f'                   "b {handler}");\n}}'
+            )
+            patched = patched[:match.start()] + replacement + patched[match.end():]
+            names.append("HardFault_Handler")
+        return patched, names
 
     @staticmethod
     def _patch_freertos_armcc_cm0_port(content: str) -> tuple[str, bool]:
@@ -4064,11 +4166,25 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
             if uses_heap and not defines_sbrk
             else None
         )
-        if not needs_irq_functions and sbrk_bounds is None:
+        rtthread = self._rtthread_entry()
+        if not needs_irq_functions and sbrk_bounds is None and not rtthread:
             return None
 
         runtime_path = Path(dest) / "cmake" / "gcc_runtime_compat.c"
         fragments: List[str] = []
+        if rtthread:
+            # 让预处理器按实际包含目录和宏选择，避免把注释或禁用分支识别为配置。
+            fragments.append(
+                '#include "rtconfig.h"\n'
+                '#ifdef RT_USING_USER_MAIN\n'
+                'extern int entry(void);\n'
+                'void keilforge_rt_entry(void) { entry(); }\n'
+                '#else\n'
+                'extern int main(void);\n'
+                'void keilforge_rt_entry(void) { main(); }\n'
+                '#endif\n'
+            )
+            self._append_warning_once("RT-Thread 启用 RT_USING_USER_MAIN 时由 entry 启动调度器和主线程")
         if needs_irq_functions:
             fragments.append(
             "__asm__(\n"
@@ -4236,6 +4352,8 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
 
         def remove_global_prototype(match: re.Match[str]) -> str:
             nonlocal replacement_count
+            if re.search(r"\bstatic\b", match.group(0)):
+                return match.group(0)
             if any(start <= match.start() < end for start, end in type_ranges):
                 return match.group(0)
             replacement_count += 1
@@ -5160,6 +5278,9 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
         return re.search(r"(?m)^\s*(?:SECTIONS|INCLUDE)\b", content) is not None
 
     def _matches_linker_device(self, path: Path) -> bool:
+        family = re.match(r"(NRF5[12])(?:_|$)", path.stem.upper())
+        if family and not self._clean_device_name().upper().startswith(family[1]):
+            return False
         if not self.device_preset:
             return True
         # A matching density suffix alone is insufficient, especially when
@@ -5218,6 +5339,37 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
             self._append_warning_once(f"{path.name} 无法同时核对工程的 FLASH 和 RAM 分区，跳过自动选择")
             return False
         return True
+
+    def _match_nordic_startup(self, linker: Path, replacements: Dict[str, Path]) -> None:
+        """Match the Nordic MDK linker and startup without losing application IRQ handlers."""
+        if not self._clean_device_name().lower().startswith(("nrf51", "nrf52")):
+            return
+        for arm in map(Path, self.source_files):
+            if not (arm.stem.lower().startswith("arm_startup_nrf") and self._is_armasm_startup_source(arm)):
+                continue
+            name = "gcc_" + arm.stem[4:] + ".S"
+            candidates = {base / name for base in (linker.parent, arm.parent)
+                          if (base / name).is_file() and (base / "nrf_common.ld").is_file()}
+            if len(candidates) != 1 or not re.search(
+                    r'''(?im)^\s*INCLUDE\s+["']?nrf_common\.ld["']?\s*;?\s*$''',
+                    linker.read_text(encoding="utf-8", errors="ignore")):
+                raise ValueError(f"Nordic 工程需要与 {linker.name} 配套的 {name} 及 nrf_common.ld")
+            gcc = candidates.pop()
+            assembly = gcc.read_text(encoding="utf-8")
+            table = assembly.partition("__isr_vector:")[2].partition(".size")[0]
+            vectors = re.findall(r"(?m)^\s*\.long\s+(\w+)\b", table)
+            entries = self._parse_armasm_vector_entries(arm)
+            reset = re.sub(r";[^\n]*", "", arm.read_text(encoding="utf-8", errors="ignore"))
+            body = re.search(r"(?ms)^Reset_Handler\s+PROC\b(.+?)^\s*ENDP\b", reset)
+            if not body or not re.fullmatch(
+                    r"\s*EXPORT\s+Reset_Handler\s+\[WEAK\]\s+IMPORT\s+SystemInit\s+IMPORT\s+__main\s+"
+                    r"LDR\s+R0,\s*=SystemInit\s+BLX\s+R0\s+LDR\s+R0,\s*=__main\s+BX\s+R0\s*", body[1]):
+                raise ValueError(f"Nordic 复位代码含自定义初始化，请核对 {arm.name}")
+            if (len(entries) < 16 or entries[:2] != ["__initial_sp", "Reset_Handler"]
+                    or vectors != ["__StackTop", *entries[1:]]):
+                raise ValueError(f"Nordic 中断向量表与 {gcc.name} 不一致")
+            replacements[str(arm)] = gcc
+            self._append_warning_once(f"已核对 Nordic 启动向量，使用 {gcc} 与 {linker.name}")
 
     def _nordic_common_linker(self) -> Optional[Path]:
         # nRF5 SDK 的应用脚本引用与实际启动文件配套的 nrf_common.ld。
@@ -5386,11 +5538,15 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
                 return match.group(0)
 
             content = include_pattern.sub(replace_include, content)
-            if (self.device_preset and self.device_preset.vendor == "STMicroelectronics"
+            artery_script = (self.device_preset and self.device_preset.vendor == "ArteryTek"
+                             and current == source_path and not self.linker_script
+                             and self._artery_default_linker(current))
+            if (self.device_preset and (artery_script or
+                    (self.device_preset.vendor == "STMicroelectronics" and current.name.upper().startswith("STM32")))
                     and self.ram_length and self.ram_origin is not None
                     and (self.ram_origin + self.ram_length) % 8 == 0
-                    and current.name.upper().startswith("STM32") and not self.linker_script):
-                # Some older Cube GNU scripts set SP to the last byte. Only
+                    and not self.linker_script):
+                # Some older Cube and AT32 scripts set SP to the last byte. Only
                 # adjust that literal if it matches the target RAM exactly.
                 last_byte = self.ram_origin + self.ram_length - 1
                 content, fixed = re.subn(
@@ -5399,8 +5555,7 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
                 )
                 if fixed:
                     self.warnings.append(f"{current.name} · 已将链接脚本副本的初始栈地址向下调整至 8 字节边界")
-            if (self.device_preset and self.device_preset.vendor == "ArteryTek" and current == source_path
-                    and not self.linker_script and self._artery_default_linker(current)):
+            if artery_script:
                 # Some SDKs subtract one word from the end of RAM. Keep the
                 # reserved word and align the stack down per AAPCS32.
                 content, fixed = re.subn(
@@ -5508,7 +5663,7 @@ SECTIONS
             "Added Nordic SDK GCC section-variable definitions",
         )
 
-    def _generate_fallback_gcc_linker_script(self, dest: str, sam_layout=None) -> Optional[str]:
+    def _generate_fallback_gcc_linker_script(self, dest: str, sam_layout=None, *, use_scatter=True) -> Optional[str]:
         flash_origin = self.flash_origin
         flash_length = self.flash_length
         ram_origin = self.ram_origin
@@ -5527,7 +5682,30 @@ SECTIONS
 
         extra_memory_lines: List[str] = []
         extra_section_lines: List[str] = []
-        scatter_path = Path(self.linker_script) if self.linker_script else None
+        if self._clean_device_name().upper().startswith("GD32"):
+            # 库里未使用的网卡缓冲区会被 --gc-sections 移除。如果实际引用则需另配 SRAM。
+            extra_section_lines.extend([
+                "  .gd32_fixed (NOLOAD) : { *(.ARM.__at_* .ARM.__AT_*) } > RAM",
+                '  ASSERT(SIZEOF(.gd32_fixed) == 0, "GD32: fixed data requires a board-specific linker script")',
+            ])
+        if self._rtthread_entry():
+            extra_section_lines.extend([
+                "  .rti_fn : { KEEP(*(SORT(.rti_fn.*))) } > FLASH",
+                "  FSymTab : { __fsymtab_start = .; KEEP(*(FSymTab)) __fsymtab_end = .; } > FLASH",
+                "  VSymTab : { __vsymtab_start = .; KEEP(*(VSymTab)) __vsymtab_end = .; } > FLASH",
+            ])
+        scatter_path = Path(self.linker_script) if self.linker_script and use_scatter else None
+        before_bss = ""
+        if not scatter_path and self._clean_device_name().upper().startswith("STM32F407"):
+            from devices.stm32 import fixed_pools, pool_sections
+
+            pools = fixed_pools(self.device_preset, self.source_files, self._armcc5, generating=True)
+            if pools:
+                memory, sections = pool_sections(pools)
+                extra_memory_lines.extend(memory)
+                before_bss = "\n".join(sections)
+                self._append_warning_once("按 ARMCC 5 固定地址保留 CCM 与外部 SRAM 内存池，"
+                                          "由板级代码初始化，请核对 FSMC NE3 接线及板载 SRAM 容量。")
         if not scatter_path and self.device_name.upper().startswith("STM32H7"):
             from devices.stm32 import ethernet_dma, ethernet_sections
 
@@ -5597,6 +5775,13 @@ SECTIONS
             ])
         extra_memory = "\n".join(extra_memory_lines)
         extra_sections = "\n".join(extra_section_lines)
+        before_text = ""
+        if self._clean_device_name().upper().startswith("HC32F460"):
+            from devices.huada import flash_sections
+
+            before_text = flash_sections(list(map(Path, self.source_files)), flash_origin)
+            if before_text:
+                self._append_warning_once("按 HC32F460 驱动声明保留专用 Flash 段，请核对 ICG 与命令表。")
         stack_size, heap_size = (sam_layout.stack, sam_layout.heap) if sam_layout else self._gcc_stack_heap_sizes()
 
         content = f"""/* Auto-generated fallback linker script from target memory and device defaults */
@@ -5622,6 +5807,7 @@ SECTIONS
     KEEP(*(.isr_vector))
     . = ALIGN(4);
   }} > FLASH
+{before_text}
 
   .text :
   {{
@@ -5714,6 +5900,7 @@ SECTIONS
     PROVIDE(__stop_log_filter_data = .);
   }} > RAM AT > FLASH
 
+{before_bss}
   .bss :
   {{
     . = ALIGN(4);
@@ -7591,6 +7778,44 @@ SECTIONS
             f.write(f"# CPU: {self.cpu_type}\n")
         f.write("\n")
 
+    @staticmethod
+    def _newlib_time_header(name: str, text: str) -> Optional[str]:
+        """Keep private embedded declarations from shadowing newlib time types."""
+        if (name == "os_api.h" and re.search(r"(?m)^\s*#define\s+OS_API_H\b", text)
+                and "#include <time.h>" in text and len(re.findall(r"\btime_t\b", text)) == 1):
+            fixed, count = re.subn(r"(?m)^[ \t]*typedef\s+unsigned\s+int\s+time_t\s*;[ \t]*$", "", text)
+            if count == 1:
+                return fixed
+        if (name == "modbus-private.h" and "#define MODBUS_PRIVATE_H" in text
+                and len(re.findall(r"\btimespec\b", text)) == 1):
+            fixed, count = re.subn(
+                r"struct\s+timespec\s*\{\s*unsigned int\s+tv_sec;\s*unsigned int\s+tv_nsec;\s*\};",
+                "#include <time.h>", text,
+            )
+            if count == 1:
+                # 原始实现先包含标准头，再将私有 ssize_t 定义为宏。
+                return "#include <stdio.h>\n#include <stdlib.h>\n#include <time.h>\n" + fixed
+        return None
+
+    def _newlib_headers(self, dest: str) -> Dict[str, Path]:
+        result = {}
+        for name in ("os_api.h", "modbus-private.h"):
+            matches = {Path(path) / name for path in self._ordered_include_paths()
+                       if (Path(path) / name).is_file()}
+            if len(matches) != 1:
+                continue
+            header = matches.pop()
+            fixed = self._newlib_time_header(name, header.read_text(encoding="utf-8", errors="surrogateescape"))
+            if fixed is not None:
+                output = Path(dest) / "cmake/newlib" / name
+                output.parent.mkdir(parents=True, exist_ok=True)
+                output.write_bytes(fixed.encode("utf-8", errors="surrogateescape"))
+                self._record_asset("header", output, "generated", "review_required",
+                                   f"使用 newlib 时间类型，移除重复声明 {header}")
+                self._append_warning_once(f"{name} 的兼容副本使用 newlib 时间类型，请核对时间接口。")
+                result[name] = header
+        return result
+
     def _write_source_compile_settings(
         self,
         f: TextIOWrapper,
@@ -7598,11 +7823,19 @@ SECTIONS
         dest: str,
         compiler: str,
     ) -> None:
+        newlib_headers = self._newlib_headers(dest) if compiler == "gcc" else {}
         for source_file in source_files:
             if Path(source_file).suffix.lower() in {".o", ".obj"}:
                 continue
             settings = self._source_compile_settings_for(source_file)
-            if not settings.macro_actions and not settings.include_paths:
+            forced = []
+            if newlib_headers and Path(source_file).suffix.lower() == ".c" and Path(source_file).is_file():
+                includes = self._analyze_source_file(Path(source_file)).quoted_includes
+                for name, header in newlib_headers.items():
+                    adjacent = Path(source_file).parent / name
+                    if name in includes and (not adjacent.exists() or adjacent == header):
+                        forced.append(name)
+            if not settings.macro_actions and not settings.include_paths and not forced:
                 continue
             if compiler == "gcc":
                 source_reference = self._portable_cmake_reference(
@@ -7615,6 +7848,8 @@ SECTIONS
                     self._normalize_path(source_file, dest)
                 )
             compile_options: List[Tuple[str, bool]] = []
+            for name in forced:
+                compile_options.extend([("-include", False), ("${CMAKE_CURRENT_LIST_DIR}/cmake/newlib/" + name, True)])
             for macro_name, definition in settings.macro_actions.items():
                 compile_options.append((f"-U{macro_name}", False))
                 if definition is not None:
@@ -7945,18 +8180,29 @@ SECTIONS
             sources = [self._resolve_missing_source(Path(s)) for s in self._gcc_source_files()]
             startups = [s for s in sources if s.stem.lower().startswith("startup_gd32")]
         if gd32 and (startups or not self._has_c_vector_table()):
-            from gd32_assets import select_assets
+            from gd32_assets import MissingGnuPair, arm_reset, select_assets
 
             if len(startups) != 1:
                 raise ValueError("GD32: exactly one SDK startup source is required")
             original = startups[0]
-            gd32_assets = select_assets(
-                self._clean_device_name(), self.uvprojx_path, self.target_name, sources,
-                original, self._parse_armasm_vector_entries(original), self._gcc_stack_heap_sizes(),
-            )
-            startup_replacements[str(original)] = gd32_assets.startup
-            linker_script = str(gd32_assets.linker)
-            self.warnings.extend(gd32_assets.notes)
+            args = (self._clean_device_name(), self.uvprojx_path, self.target_name,
+                    sources, original, self._parse_armasm_vector_entries(original))
+            try:
+                gd32_assets = select_assets(*args, self._gcc_stack_heap_sizes())
+            except MissingGnuPair:
+                reset = arm_reset(*args)
+                generated = self._generate_gnu_startup_from_armasm(original, dest, reset)
+                if not generated:
+                    raise ValueError("GD32: 无法生成与 ARM 启动代码匹配的向量表")
+                startup_replacements[str(original)] = Path(generated)
+                linker_script = self._generate_fallback_gcc_linker_script(dest, use_scatter=False)
+                self._append_warning_once("GD32 工程缺少配套 GNU 文件，依据 ARM 向量和复位代码生成，仅使用主 Flash 与主 RAM。")
+                if not reset:
+                    self._append_warning_once("原始复位代码未调用 SystemInit，保留原行为，请核对时钟和浮点初始化。")
+            else:
+                startup_replacements[str(original)] = gd32_assets.startup
+                linker_script = str(gd32_assets.linker)
+                self.warnings.extend(gd32_assets.notes)
         elif xmc:
             original, gcc_startup, linker = xmc
             startup_replacements[str(original)] = gcc_startup
@@ -7983,6 +8229,7 @@ SECTIONS
             )
 
         linker_path = Path(linker_script)
+        self._match_nordic_startup(linker_path, startup_replacements)
         linker_source = self._asset_source(linker_path, Path(dest))
         if gd32_assets:
             linker_support = "review_required"
@@ -8021,6 +8268,17 @@ SECTIONS
         )
         artifact_name = self._artifact_name()
         source_files = self._prepared_gcc_source_files(dest, startup_replacements)
+        rte_headers = []
+        if self._rtos2_selection:
+            import cmsis_rtos
+
+            rte_sources, rte_headers, legacy_priority, forward_tick = cmsis_rtos.stage(
+                self._rtos2_selection, list(map(Path, self._ordered_include_paths())), source_files, Path(dest)
+            )
+            for path in rte_sources:
+                self._record_asset("source", path, "generated", "review_required", "CMSIS-RTOS2 · Cortex-M4F")
+                source_files.append(str(path))
+            self._append_warning_once("按目标选择 CMSIS-RTOS2、SysTick 和 FreeRTOS 11.2.0 的 M4F、Heap_4 组件。")
         source_files.extend(self._gcc_linker_object_inputs())
         source_files = self._dedupe_keep_order(source_files)
         slib_sources = self._prepare_slib_sources(
@@ -8042,6 +8300,11 @@ SECTIONS
         )
         self._emit_generation_progress(78, "整理包含目录")
         gcc_include_paths = self._prepared_gcc_include_paths(dest)
+        # A generated directory is never a candidate for the original SDK root.
+        core_headers = self._prepare_cmsis_core(dest)
+        if core_headers:
+            gcc_include_paths.append(core_headers)
+        gcc_include_paths.extend(str(p) for p in rte_headers)
         cpu_options = self._gcc_cpu_options()
         optimization_flag = self._gcc_optimization_flag()
         compatible_compile_options = self._gcc_compatible_compile_options()
@@ -8165,6 +8428,20 @@ endif()
             ')\n\n'
         )
         self._write_source_compile_settings(f, source_files, dest, "gcc")
+        if self._rtos2_selection:
+            f.write(f"target_compile_definitions({cmake_target} PRIVATE _RTE_)\n")
+            if legacy_priority:
+                tick = next(p for p in source_files if Path(p).name == "os_systick.c")
+                ref = self._portable_cmake_reference(tick, dest, "CMSIS SysTick")
+                f.write(f'set_property(SOURCE "{ref}" APPEND PROPERTY COMPILE_DEFINITIONS SHPR=SHP)\n')
+                self._append_warning_once("os_systick.c 使用工程 CMSIS-Core 5.6 的 SCB->SHP 寄存器名。")
+            if forward_tick:
+                for path in source_files:
+                    if Path(path).name in ("cmsis_os2.c", "port.c"):
+                        ref = self._portable_cmake_reference(path, dest, "CMSIS-RTOS2")
+                        f.write(f'set_property(SOURCE "{ref}" APPEND PROPERTY COMPILE_OPTIONS '
+                                '"-include" "${CMAKE_CURRENT_LIST_DIR}/cmake/sources/RTE/cmsis_tick.h")\n')
+                self._append_warning_once("CMSIS-RTOS2 的 SysTick_Handler 转发到 FreeRTOS 的 xPortSysTickHandler。")
         if self._staged_freertos:
             # 移植层断言中的 __FILE__ 保留版本和内核名，省略本次生成使用的绝对目录。
             f.write('if(CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_C_COMPILER_VERSION VERSION_GREATER_EQUAL "8")\n')
@@ -8285,10 +8562,11 @@ endif()
             f.write("    -nostartfiles\n")
         f.write("    -specs=nano.specs\n")
         f.write("    -specs=nosys.specs\n")
+        # CMake deduplicates standalone -u flags when both functions are needed.
         if uses_printf_float:
-            f.write("    -u _printf_float\n")
+            f.write("    -Wl,-u,_printf_float\n")
         if uses_scanf_float:
-            f.write("    -u _scanf_float\n")
+            f.write("    -Wl,-u,_scanf_float\n")
         f.write(")\n\n")
 
         for source in slib_sources:

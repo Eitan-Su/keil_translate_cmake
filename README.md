@@ -41,7 +41,9 @@ KeilForge 将 Keil µVision 的 `.uvprojx` 和 `.uvproj` 工程转换为 CMake�
 
 2027 年 1 月 2 日的 Linux 验证中，多厂商批次覆盖 16 家厂商、98 个原始 Keil 工程、104 个目标和 47 种器件规格。另有 60 个按独立预期值检查的最小工程，以及 8,695 个按目录型号和内核生成的最小固件。
 
-另行验证了 [6 个公开仓库中的 8 个第三方应用工程](docs/verified_keil_projects.md#2027-01-02-第三方应用工程)。工程涵盖示波器、记录仪、网络网关和双控制器分拣机等，涉及 FreeRTOS、FatFs、lwIP、LVGL 与多层驱动。CI 的 `applications` 任务分别从命令行和桌面核心构建，核对源码清单、业务函数、异常向量与分区，比较两次生成的 BIN 和 HEX。上述构建验证与实板运行分别统计。
+累计验证了 **300 个独立 Keil 工程、79 种器件规格**，覆盖多个 SDK 版本。每次 PR 的[应用与中间件检查](docs/verified_keil_projects.md#2027-01-02-多厂商应用与中间件)包含 20 个公开仓库的 24 个第三方工程及 22 个厂商 SDK 工程，共 55 个目标。其中 36 个工程来自 9 家非 STM32 厂商。
+
+样本包括 AGV 底盘、无线充电、NimBLE 蓝牙应用、溶氧仪，以及 FreeRTOS、RT-Thread、FatFs、lwIP、LVGL、Modbus 等组合。CI 从命令行和桌面核心分别构建，核对启用的源码、业务函数、中断向量、分区及两份 BIN 和 HEX。实板运行另行验证。
 
 查阅[各厂商收录范围与配置规则](docs/device_presets.md)、[原始工程验证清单](docs/verified_keil_projects.md)及[最小工程测试](docs/regression_baseline.md)。
 
@@ -54,7 +56,7 @@ KeilForge 将 Keil µVision 的 `.uvprojx` 和 `.uvproj` 工程转换为 CMake�
 | `devices/` | Go 和 Python 共用的器件目录、PDSC 解析与厂商适配 |
 | `tools/device_sources.json` | 器件资料来源、版本与校验值 |
 | `tools/desktop_engine.py` | 桌面版生成适配层 |
-| `tools/check_applications.py` | [第三方应用回归验证](docs/batch_validation.md#第三方应用工程) |
+| `tools/check_applications.py` | [第三方应用和厂商中间件验证](docs/batch_validation.md#第三方应用工程) |
 | `main.py` | PySide6 图形界面入口 |
 | `keil_to_cmake.py` | 工程解析与 CMake 生成核心 |
 | `get_keil_mdk_info.py` | Keil MDK 安装目录与 `TOOLS.INI` 信息读取 |
@@ -73,7 +75,14 @@ npm ci --prefix desktop
 npm run dev --prefix desktop
 ```
 
-FreeRTOS 工程优先使用工程内配套的 GCC 移植层。仅含 RVDS 文件时，源码版可先执行一次 `python -B tools/prepare_freertos.py`。当前可补齐已核对的 10.3.1 ARM_CM4F 和 11.1.0 ARM_CM3 文件。桌面安装包自带这两组资料，转换时离线校验。
+桌面安装包自带经过校验的 FreeRTOS GCC 移植层和 CMSIS 组件，转换时离线使用。源码版可在联网时执行以下命令准备相同的资料。
+
+```sh
+python -B tools/prepare_freertos.py
+python -B tools/prepare_cmsis.py
+```
+
+转换器优先使用工程及配套的本地 Pack。仅当版本、内核和文件内容可核对时才补充缺件，当前包含 8 组 FreeRTOS GCC 移植层、指定版本的 CMSIS 内核头文件及一种 STM32F4 的 CMSIS-RTOS2 配置。业务源码、板级配置和自定义存储布局仍需工程提供。具体版本见[离线组件与批量检查](docs/batch_validation.md#第三方应用工程)。
 
 ### 原有 Qt 图形界面
 

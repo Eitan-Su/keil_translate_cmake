@@ -73,6 +73,8 @@ def diagnose(stage: str, log: Path | None, error: str = "") -> dict:
         ("linker_script", r"cannot open linker script|syntax error.*\.ld"),
         ("unsupported_layout", r"GD32:|SLIB.*(?:unsupported|missing)|unsupported.*layout|requires explicit conversion"),
         ("missing_source", r"Cannot find source file|No rule to make target|fatal error:.*No such file"),
+        ("missing_component", r"^Error generating CMake files: .*tools/prepare_(?:cmsis|freertos)\.py"),
+        ("conversion_failed", r"^Error generating CMake files:"),
         ("compile_error", r"\berror:"),
         ("configure_error", r"CMake Error"),
     ]
@@ -371,7 +373,8 @@ def tool_facts(workspace: Workspace, output: Path, options: dict) -> dict:
 
 def generator_inputs(root: Path) -> dict:
     paths = [*root.glob("*.py"), *root.glob("devices/*.py"), *root.glob("devices/catalog.json"),
-             *root.glob(".cache/freertos-ports.json"), root / "tools" / "run_regression.py"]
+             *root.glob(".cache/freertos-ports.json"), *root.glob(".cache/cmsis-core.zip"),
+             root / "tools" / "run_regression.py"]
     return {p.relative_to(root).as_posix(): digest(p) for p in sorted(paths)}
 
 

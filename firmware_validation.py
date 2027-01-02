@@ -46,7 +46,7 @@ def target_regions(target: ET.Element, project_dir: Path | None = None) -> list[
     device = target.findtext(common + "Device", "").strip().lstrip("-")
     if device.upper().startswith(("STM32F4", "STM32H7")):
         import devices
-        from devices.stm32 import contiguous_sram, ethernet_dma
+        from devices.stm32 import contiguous_sram, ethernet_dma, fixed_pools
 
         preset = devices.lookup(device)
         joined = contiguous_sram(target, preset)
@@ -54,11 +54,12 @@ def target_regions(target: ET.Element, project_dir: Path | None = None) -> list[
             regions = [r for r in regions if r["kind"] != "ram"]
             regions.append({"kind": "ram", "origin": joined[0], "length": joined[1]})
         if project_dir is not None and not target.findtext(".//LDads/ScatterFile", "").strip():
-            sources = (project_dir / node.findtext("FilePath", "").replace("\\", "/")
+            sources = [project_dir / node.findtext("FilePath", "").replace("\\", "/")
                        for group in target.findall("Groups/Group")
                        if group.findtext("GroupOption/CommonProperty/IncludeInBuild") != "0"
                        for node in group.findall("Files/File")
-                       if node.findtext("FileOption/CommonProperty/IncludeInBuild") != "0")
+                       if node.findtext("FileOption/CommonProperty/IncludeInBuild") != "0"]
+            regions.extend(fixed_pools(preset, sources, target.findtext("uAC6") == "0"))
             dma = ethernet_dma(preset, sources)
             if dma:
                 regions.append(dma)
@@ -78,7 +79,8 @@ def target_regions(target: ET.Element, project_dir: Path | None = None) -> list[
     return regions
 
 
-def inspect_elf(path: Path, regions: list[dict], *, functions=(), handlers=None) -> dict:
+def inspect_elf(path: Path, regions: list[dict], *, functions=(), handlers=None,
+                runtime_vectors=None, assembly_ends=None, flash_objects=None) -> dict:
     data = path.read_bytes()
 
     def require(condition, reason):
@@ -155,6 +157,21 @@ def inspect_elf(path: Path, regions: list[dict], *, functions=(), handlers=None)
     complete = all(any(r["kind"] == kind for r in regions) for kind in ("flash", "ram"))
     reserved_segments = set()
     for region in regions:
+        if region.get("section") in (".ccm_pool", ".fsmc_pool"):
+            section = named.get(region["section"])
+            start, length = region["origin"], region["length"]
+            require(section and section[1:4] == (8, 3, start) and section[5] == length,
+                    "invalid fixed SRAM pool section")
+            positions = sorted(region["symbols"].items(), key=lambda item: item[1])
+            require(len(positions) == 2 and positions[0][1] == start
+                    and start < positions[1][1] < start + length, "invalid fixed SRAM pool limits")
+            for (name, address), limit in zip(positions, [positions[1][1], start + length]):
+                require(symbols.get(name) == address and symbol_metadata[name] == (sections.index(section), 1)
+                        and symbol_sizes[name] == limit - address, f"invalid SRAM placement for {name}")
+            matching = [s for s in loads if s[2] == start and s[4] == 0 and s[5] == length and s[6] == 6]
+            require(len(matching) == 1, "invalid SRAM pool load segment")
+            reserved_segments.add(matching[0])
+            continue
         if region["kind"] != "reserved" or region.get("section") != ".ethernet_dma":
             continue
         section = named.get(".ethernet_dma")
@@ -183,6 +200,16 @@ def inspect_elf(path: Path, regions: list[dict], *, functions=(), handlers=None)
     report = {"entry": header[4], "load_segments": len(loads), "regions": regions,
               "memory_checked": complete, "vector_checked": vector is not None,
               "hardware_tested": False}
+    for name, (address, size) in (flash_objects or {}).items():
+        index, info = symbol_metadata.get(name, (0, 0))
+        require(0 < index < len(sections) and info == 0x11 and symbols[name] == address
+                and symbol_sizes[name] == size and size > 0 and contains(address, size, "flash")
+                and sections[index][1] == 1 and sections[index][2] & 2
+                and sections[index][3] <= address and address + size <= sections[index][3] + sections[index][5]
+                and any(s[2] == s[3] and s[2] <= address and address + size <= s[2] + s[4]
+                        and s[1] - s[2] == sections[index][4] - sections[index][3] for s in loads),
+                f"invalid Flash object {name}")
+        report.setdefault("flash_objects", {})[name] = address
     if vector is not None:
         require(vector[1] == 1 and vector[2] & 2, "vector section is not allocated data")
         contents(vector)
@@ -197,14 +224,53 @@ def inspect_elf(path: Path, regions: list[dict], *, functions=(), handlers=None)
             require(vector[3] == min(r["origin"] for r in regions if r["kind"] == "flash"), "vectors do not start at target FLASH origin")
         report.update(vector_address=vector[3], initial_stack=stack)
     if required:
+        # Some assembler routines have .type but no .size. Only accept the explicit
+        # next global Thumb function in the same executable section as a bound.
+        for name, end in (assembly_ends or {}).items():
+            if name in code or name not in required:
+                continue
+            index, info = symbol_metadata.get(name, (0, 0))
+            start, stop = symbols.get(name, 0), symbols.get(end, 0)
+            require(0 < index < len(sections) and info == 0x12 and symbol_sizes[name] == 0
+                    and symbol_metadata.get(end) == (index, info) and start & stop & 1
+                    and sections[index][2] & 6 == 6 and sections[index][3] <= (start & ~1) < (stop & ~1)
+                    and (stop & ~1) < sections[index][3] + sections[index][5]
+                    and not any(start < value < stop and symbol_metadata[key] == (index, info)
+                                for key, value in symbols.items()), f"invalid assembly bounds for {name}")
+            code[name] = (start, stop - start)
         require(not (required - code.keys()), f"missing linked functions: {sorted(required - code.keys())}")
         for name, (address, size) in code.items():
             start = address & ~1
             require(any(s[6] & 1 and s[2] <= start and start + size <= s[2] + s[4] for s in loads),
                     f"function outside executable image: {name}")
+        if runtime_vectors:
+            # M55M1 switches VTOR in SystemInit. Check the Flash reset table above,
+            # then the loadable copy of the DTCM table actually used for interrupts.
+            index, info = symbol_metadata.get(runtime_vectors, (0, 0))
+            require(vector and 0 < index < len(sections) and info == 0x11, "missing runtime vector table")
+            section = sections[index]
+            address, size = symbols[runtime_vectors], symbol_sizes[runtime_vectors]
+            offset = section[4] + address - section[3]
+            require(section[1] == 1 and section[2] & 2 and 64 <= size and size % 4 == 0
+                    and section[3] <= address and address + size <= section[3] + section[5]
+                    and contains(address, size, "ram") and read("<II", offset) == (stack, reset),
+                    "invalid runtime vector table")
+            copy = named.get(".copy.table")
+            require(copy and copy[1] == 1 and copy[2] & 2 and copy[5] % 12 == 0
+                    and contains(copy[3], copy[5], "flash")
+                    and any(s[2] == s[3] and s[2] <= copy[3] and copy[3] + copy[5] <= s[2] + s[4]
+                            and s[1] - s[2] == copy[4] - copy[3] for s in loads), "missing RAM copy table")
+            entries = set(struct.iter_unpack("<III", contents(copy)))
+            require(any(s[2] <= address and address + size <= s[2] + s[4]
+                        and s[1] + address - s[2] == offset and contains(s[3], s[4], "flash")
+                        and s[4] % 4 == 0 and (s[3], s[2], s[4] // 4) in entries for s in loads),
+                    "missing runtime vector copy")
+            report["runtime_vector_address"] = address
+        elif vector:
+            offset, size = vector[4], vector[5]
         for slot, name in handlers.items():
-            require(vector and 0 <= slot < vector[5] // 4, f"missing vector for {name}")
-            require(read("<I", vector[4] + slot * 4)[0] == code[name][0], f"incorrect vector for {name}")
+            require(vector and 0 <= slot < size // 4, f"missing vector for {name}")
+            require(read("<I", offset + slot * 4)[0] == code[name][0], f"incorrect vector for {name}")
         report["functions"] = {name: code[name][0] for name in sorted(code)}
         report["handlers"] = handlers
     report["status"] = "verified" if complete and vector is not None else "review_required"
