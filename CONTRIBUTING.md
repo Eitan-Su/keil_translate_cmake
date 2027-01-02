@@ -37,7 +37,7 @@ python tools/run_regression.py run --jobs 2 --sdk gd32f30x --sdk gd32e23x --sdk 
 node desktop/tests/sdk.cjs
 ```
 
-第三方应用回归使用 `python -B tools/check_applications.py`，环境和验证项目见[批量验证说明](docs/batch_validation.md#第三方应用工程)。新增应用时，在 [application_projects.json](tools/application_projects.json) 中登记公开仓库提交、归档 SHA-256、原始工程、目标、已启用源码数、预期分区及固件必须保留的函数。中间件同时核对业务函数和编译清单。请将首次失败及复测情况记入[验证清单](docs/verified_keil_projects.md)，仅提交工程来源、测试和通用规则。
+第三方应用使用 `python -B tools/check_applications.py`，厂商中间件使用 `python -B tools/check_applications.py --suite middleware --out .cache/middleware`。依赖与验证项目见[批量验证说明](docs/batch_validation.md#第三方应用工程)。在[应用清单](tools/application_projects.json)或[厂商清单](tools/middleware_projects.json)中登记固定提交、归档 SHA-256、原始工程、目标、已启用源码数、预期分区及固件必须保留的函数。每个目标独立登记，RTE 组件源按版本和文件名另列。请将首次失败及复测情况记入[验证清单](docs/verified_keil_projects.md)，仅提交工程来源、测试和通用规则。
 
 ## 器件资料变更
 
@@ -59,7 +59,7 @@ node desktop/tests/sdk.cjs
 | 任务 | 内容 |
 | --- | --- |
 | CI | Go 格式、静态检查和竞态测试，React 类型检查，Actionlint，Windows 和 Linux 兼容测试，16 家厂商的 60 个最小工程编译与 ELF 检查、Electron 交互 |
-| CI · applications | PR、主分支推送及手动触发，分别通过命令行和桌面核心的独立打包生成器构建 8 个第三方工程，核对源码、固件结构和两份烧录镜像内容 |
+| CI · applications | PR、主分支推送及手动触发，分别构建 24 个第三方工程与 22 个厂商 SDK 工程，核对 55 个目标的源码、固件结构以及命令行与打包桌面引擎生成的烧录镜像 |
 | Device catalog | 相关 PR 和手动触发，分 8 组编译每个目录型号的全部内核并检查 ELF，保存逐项报告 |
 | Desktop packages | 相关 PR、版本标签或手动触发，在 Windows、Linux、macOS Apple Silicon 和 Intel Mac 上分别原生打包、启动并验证，生成 SHA-256 清单。Linux 还会通过归档中的桌面窗口编译 H743 应用并比较固件 |
 | SDK regression | 相关 PR、每周一及手动触发，分别通过批量工具和桌面核心验证 59 个 GD32、AT32、CH32 目标，保留摘要 |

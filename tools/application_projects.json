@@ -169,6 +169,421 @@
           "functions": ["GW_Task", "GW_Poll", "UI_Task"]
         }
       }
+    },
+    {
+      "id": "agv",
+      "version": "2921801008e5",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/lst92991-eng/agv-chassis-at32f456/zip/2921801008e55ea61716abf3a6453e9ffbdef7be",
+        "sha256": "2de1084ddeb386f723c91b62d2be1ed651411814cc58fa96eb930702315ed188",
+        "format": "zip",
+        "root": "agv-chassis-at32f456-2921801008e55ea61716abf3a6453e9ffbdef7be"
+      },
+      "include": ["mdk_v5/agv_motor.uvprojx"],
+      "checks": {
+        "mdk_v5/agv_motor.uvprojx": {
+          "target": "agv_motor",
+          "device": "AT32F456RCT7",
+          "sources": 38,
+          "flash_start": "0x08000000",
+          "flash_size": "0x40000",
+          "stack": "0x2001B000",
+          "modules": ["FreeRTOS"],
+          "port": "cmake/sources/FreeRTOS/10.4.3/ARM_CM4F",
+          "functions": ["chassis_app_step", "chassis_protocol_poll", "odometry_update", "drive_control_pwm"]
+        }
+      }
+    },
+    {
+      "id": "at-task",
+      "version": "43a941ae29fb",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/juggcn/at32f4xx_FreeRTOS/zip/43a941ae29fbbc18403fdfb89b5f72793d0c49c3",
+        "sha256": "7f89160cf829bc32971d8150d5206797659314b5ff52fe520c864a5902f826a9",
+        "format": "zip",
+        "root": "at32f4xx_FreeRTOS-43a941ae29fbbc18403fdfb89b5f72793d0c49c3"
+      },
+      "include": ["Project/AT_START_F415/MDK_v5/at32f4xx.uvprojx"],
+      "checks": {
+        "Project/AT_START_F415/MDK_v5/at32f4xx.uvprojx": [
+          {
+            "target": "at32f415cbt7",
+            "device": "AT32F415CBT7",
+            "sources": 42,
+            "flash_start": "0x08000000",
+            "flash_size": "0x20000",
+            "stack": "0x20007FF8",
+            "modules": ["FreeRTOS"],
+            "port": "portable/GCC/ARM_CM3",
+            "functions": ["xTaskCreate", "vTaskDelay", "vTskInit"]
+          },
+          {
+            "target": "at32f415cct7",
+            "device": "AT32F415CCT7",
+            "sources": 42,
+            "flash_start": "0x08000000",
+            "flash_size": "0x40000",
+            "stack": "0x20007FF8",
+            "modules": ["FreeRTOS"],
+            "port": "portable/GCC/ARM_CM3",
+            "functions": ["xTaskCreate", "vTaskDelay", "vTskInit"]
+          }
+        ]
+      }
+    },
+    {
+      "id": "at403-gui",
+      "version": "d7248ce7be78",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/tao0804/at32f403a_lvgl_plant/zip/d7248ce7be78d877dc4e5accdfaecfcc41ee3bc2",
+        "sha256": "3a1542c2743ef0c7471146831626b9f038d9b3fce69ca21f9c07be5bc428b218",
+        "format": "zip",
+        "root": "at32f403a_lvgl_plant-d7248ce7be78d877dc4e5accdfaecfcc41ee3bc2"
+      },
+      "include": ["user/at32f403a_template.uvprojx"],
+      "checks": {
+        "user/at32f403a_template.uvprojx": {
+          "target": "Target",
+          "device": "-AT32F403ACGU7",
+          "sources": 202,
+          "flash_start": "0x08000000",
+          "flash_size": "0x100000",
+          "stack": "0x20038000",
+          "modules": ["LVGL"],
+          "runtime": false,
+          "functions": ["lv_port_disp_init", "my_gui_init", "my_gui_set_battery"]
+        }
+      }
+    },
+    {
+      "id": "gd-modbus",
+      "version": "2c80330c0017",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/Amosico-Li/libmodbus-FreeRTOS-GD32H759IM/zip/2c80330c0017a28093fbf08d59769acdec9f06e1",
+        "sha256": "b631b6a0ea5d6ec338e0a454bee432f1520b404dee8b8bba22a640cf9926af95",
+        "format": "zip",
+        "root": "libmodbus-FreeRTOS-GD32H759IM-2c80330c0017a28093fbf08d59769acdec9f06e1"
+      },
+      "include": ["MDK_ARM/GD32_FreeRTOS_libmodbus.uvprojx"],
+      "checks": {
+        "MDK_ARM/GD32_FreeRTOS_libmodbus.uvprojx": {
+          "target": "GD_FreeRTOS_libmodbus",
+          "device": "GD32H759IM",
+          "sources": 72,
+          "flash_start": "0x08000000",
+          "flash_size": "0x3C0000",
+          "stack": "0x240E0000",
+          "modules": ["FreeRTOS", "libmodbus"],
+          "port": "cmake/sources/FreeRTOS/11.1.0/ARM_CM7/r0p1",
+          "runtime": false,
+          "functions": ["modbus_usart_dma_transmit", "FreeRTOS_Task_Create_And_Start"]
+        }
+      }
+    },
+    {
+      "id": "gd-storage",
+      "version": "0076d528ab90",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/NJ-SunJiawei/gd32f4xx-freertos/zip/0076d528ab904a49bb5f5340f137cf89ac44f724",
+        "sha256": "7a4e7feb126baecbbd05fce9b4cafddd5cba9bfd1cba1a3f96d88d2bf072266b",
+        "format": "zip",
+        "root": "gd32f4xx-freertos-0076d528ab904a49bb5f5340f137cf89ac44f724"
+      },
+      "include": ["Project/rtosTT.uvprojx"],
+      "targets": ["00_TT_chip_flash(code)+chip_ram(data)"],
+      "checks": {
+        "Project/rtosTT.uvprojx": {
+          "target": "00_TT_chip_flash(code)+chip_ram(data)",
+          "device": "GD32F47 0IK",
+          "sources": 54,
+          "flash_start": "0x08000000",
+          "flash_size": "0x300000",
+          "stack": "0x20030000",
+          "modules": [],
+          "port": "cmake/sources/FreeRTOS/10.5.1/ARM_CM4F",
+          "functions": ["bootloader_run", "syscfg_bootmode_config"]
+        }
+      }
+    },
+    {
+      "id": "hc-gui",
+      "version": "1a5ae3a7ed12",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/mark0402/hc32f460-freertos-gui/zip/1a5ae3a7ed12892ba3da2b465c27de770c66eefc",
+        "sha256": "d00c0c96f17589ed94bb06a4c446c6f38fd78c4c3f8ca7b984447438dc8c056c",
+        "format": "zip",
+        "root": "hc32f460-freertos-gui-1a5ae3a7ed12892ba3da2b465c27de770c66eefc"
+      },
+      "include": ["project/MDK/HC32F460Template.uvprojx"],
+      "checks": {
+        "project/MDK/HC32F460Template.uvprojx": {
+          "target": "HC32F460Template",
+          "device": "HC32F460JEUA",
+          "sources": 39,
+          "flash_start": "0x00000000",
+          "flash_size": "0x80000",
+          "stack": "0x20027000",
+          "modules": ["FreeRTOS"],
+          "port": "portable/MDK",
+          "functions": ["Gui_Start", "LCD_Init", "Console_Init", "Gui_SetRx"],
+          "icg": "0x400"
+        }
+      }
+    },
+    {
+      "id": "hc072",
+      "version": "9bc57df32e1f",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/zzzdaxia/HC32F072-FreeRTOS/zip/9bc57df32e1f25cbc3bcee2a1ba720232a9ea71e",
+        "sha256": "e28519015349d306f88a974d71e4213ac24b099eb8468cc30dca690cbe2d7a5c",
+        "format": "zip",
+        "root": "HC32F072-FreeRTOS-9bc57df32e1f25cbc3bcee2a1ba720232a9ea71e"
+      },
+      "include": ["HC32F072.uvprojx"],
+      "checks": {
+        "HC32F072.uvprojx": {
+          "target": "DemoProject",
+          "device": "HC32F072KATA",
+          "sources": 48,
+          "flash_start": "0x00000000",
+          "flash_size": "0x20000",
+          "stack": "0x20004000",
+          "modules": ["FreeRTOS"],
+          "port": "cmake/sources/FreeRTOS/10.4.3/ARM_CM0",
+          "functions": ["Led_Task", "FreeRTOS_TaskCreate", "Dev_LedInit"]
+        }
+      }
+    },
+    {
+      "id": "mm031",
+      "version": "2ce6114f4e78",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/hotsauce1861/MM32_FreeRTOS/zip/2ce6114f4e78cee19816dd0dea0780dd7d6c2a84",
+        "sha256": "ee3fe7661a833a4b33881eede7219561ba0d23099081ea9228d477dab0203452",
+        "format": "zip",
+        "root": "MM32_FreeRTOS-2ce6114f4e78cee19816dd0dea0780dd7d6c2a84"
+      },
+      "include": ["keil_prj/IOToggle.uvprojx"],
+      "checks": {
+        "keil_prj/IOToggle.uvprojx": {
+          "target": "project",
+          "device": "MM32F031C8T",
+          "sources": 32,
+          "flash_start": "0x08000000",
+          "flash_size": "0x10000",
+          "stack": "0x20002000",
+          "modules": ["FreeRTOS"],
+          "port": "cmake/sources/FreeRTOS/10.1.1/ARM_CM0",
+          "functions": ["vCreateFlashTasks", "vTaskCodeLEDOFF", "vTaskCodeLEDON"]
+        }
+      }
+    },
+    {
+      "id": "mm103",
+      "version": "7fb829f08dbe",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/JerryZheng89/FreeRTOS_Demo_MM32/zip/7fb829f08dbef9a0ea043dd25b410404912896a6",
+        "sha256": "0fd73b45f3ef156ac29d1b698f8ae81ca358daaa4d0235bf08c11607394cc32b",
+        "format": "zip",
+        "root": "FreeRTOS_Demo_MM32-7fb829f08dbef9a0ea043dd25b410404912896a6"
+      },
+      "include": ["KEIL_PRJ/FreeRTOS_Demo.uvprojx"],
+      "checks": {
+        "KEIL_PRJ/FreeRTOS_Demo.uvprojx": {
+          "target": "MM32",
+          "device": "MM32F103RCT",
+          "sources": 32,
+          "flash_start": "0x08000000",
+          "flash_size": "0x40000",
+          "stack": "0x20010000",
+          "modules": ["FreeRTOS"],
+          "port": "cmake/sources/FreeRTOS/9.0.0/ARM_CM3",
+          "functions": ["vLED_1_Task", "vLED_2_Task", "uart_initwBaudRate"]
+        }
+      }
+    },
+    {
+      "id": "n32",
+      "version": "b8d14e18cbb2",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/Monchell/N32G452_template/zip/b8d14e18cbb20d973a995c8cd1b1d972935b2e55",
+        "sha256": "64dfb4f1365fb2d6bcf10c4ebb37e3977f60491e94287f0d8fd6f10a71042182",
+        "format": "zip",
+        "root": "N32G452_template-b8d14e18cbb20d973a995c8cd1b1d972935b2e55"
+      },
+      "include": ["Project/N32G452_template.uvprojx"],
+      "checks": {
+        "Project/N32G452_template.uvprojx": {
+          "target": "N32G452_template",
+          "device": "N32G452VEL7",
+          "sources": 42,
+          "flash_start": "0x08000000",
+          "flash_size": "0x80000",
+          "stack": "0x20024000",
+          "modules": ["FreeRTOS"],
+          "port": "portable/RVDS/ARM_CM4F",
+          "functions": ["example_task", "NZ_Delay_init", "_Z10start_taskPv"]
+        }
+      }
+    },
+    {
+      "id": "nrf-ble",
+      "version": "c54ad6115fa1",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/Arain-yu/nimble_freerots/zip/c54ad6115fa141d66e0100bfea65d8ff61fe7073",
+        "sha256": "6dea87e38858b81b0680f456be0ef0ce5929c37f03c4c4eb317447a3c6d55de7",
+        "format": "zip",
+        "root": "nimble_freerots-c54ad6115fa141d66e0100bfea65d8ff61fe7073"
+      },
+      "include": ["projects/bas_wss_dis/project.uvprojx", "projects/hr_sensor/project.uvprojx", "projects/iBeacon/project.uvprojx"],
+      "checks": {
+        "projects/bas_wss_dis/project.uvprojx": {
+          "target": "test",
+          "device": "nRF52832_xxAA",
+          "sources": 110,
+          "flash_start": "0x00000000",
+          "flash_size": "0x80000",
+          "stack": "0x20010000",
+          "modules": ["FreeRTOS", "NimBLE"],
+          "port": "portable/GCC/nrf52",
+          "functions": ["user_advertise_init", "user_ble_host_entry", "bas_svr_init", "wss_svr_init"]
+        },
+        "projects/hr_sensor/project.uvprojx": {
+          "target": "test",
+          "device": "nRF52832_xxAA",
+          "sources": 108,
+          "flash_start": "0x00000000",
+          "flash_size": "0x80000",
+          "stack": "0x20010000",
+          "modules": ["FreeRTOS", "NimBLE"],
+          "port": "portable/GCC/nrf52",
+          "functions": ["user_advertise_init", "user_ble_host_entry", "hr_svr_init", "hr_service_subscribe_handler"]
+        },
+        "projects/iBeacon/project.uvprojx": {
+          "target": "test",
+          "device": "nRF52832_xxAA",
+          "sources": 106,
+          "flash_start": "0x00000000",
+          "flash_size": "0x80000",
+          "stack": "0x20010000",
+          "modules": ["FreeRTOS", "NimBLE"],
+          "port": "portable/GCC/nrf52",
+          "functions": ["user_advertise_init", "user_ble_host_entry", "ble_gap_adv_set_data"]
+        }
+      }
+    },
+    {
+      "id": "ntp",
+      "version": "fce03462a56e",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/Dan12elion/Embedded-NTP-Server/zip/fce03462a56e1d6345c1b7570896d9c0fc6bdfbd",
+        "sha256": "334dcf711f37688c5dbd8e2cbcaac007c5ac0f0607cc06898340e8c95d7e8204",
+        "format": "zip",
+        "root": "Embedded-NTP-Server-fce03462a56e1d6345c1b7570896d9c0fc6bdfbd"
+      },
+      "include": ["Projects/MDK-ARM/atk_f407.uvprojx"],
+      "checks": {
+        "Projects/MDK-ARM/atk_f407.uvprojx": {
+          "target": "lwIP",
+          "device": "STM32F407ZG",
+          "sources": 96,
+          "flash_start": "0x08000000",
+          "flash_size": "0x100000",
+          "stack": "0x20020000",
+          "modules": ["FreeRTOS", "lwIP"],
+          "port": "cmake/sources/FreeRTOS/10.4.6/ARM_CM4F",
+          "functions": ["ntp_server_run", "ntp_build_reply", "sram_init", "my_mem_init", "hard_fault_handler_c"],
+          "pools": {
+            "mem2base": "0x10000000",
+            "mem2mapbase": "0x1000F000",
+            "mem3base": "0x68000000",
+            "mem3mapbase": "0x6807D000"
+          }
+        }
+      }
+    },
+    {
+      "id": "oxygen",
+      "version": "b26965e88879",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/R6bandito/DissolvedOxygen_Meter_STM32F4/zip/b26965e88879ad67ab55a9fe6e6e448db9b6ed60",
+        "sha256": "4bf3b77f977f6251752ba5d0bf89ae0877a4052c58783977d64a9f8125ce0c39",
+        "format": "zip",
+        "root": "DissolvedOxygen_Meter_STM32F4-b26965e88879ad67ab55a9fe6e6e448db9b6ed60"
+      },
+      "include": ["Project.uvprojx"],
+      "checks": {
+        "Project.uvprojx": {
+          "target": "Target 1",
+          "device": "STM32F407ZGTx",
+          "sources": 180,
+          "flash_start": "0x08000000",
+          "flash_size": "0x100000",
+          "stack": "0x20020000",
+          "modules": ["FreeRTOS", "lwIP", "FatFs-write", "FreeModbus"],
+          "port": "portable/GCC/ARM_CM4F",
+          "functions": [
+            "cTask_ADC",
+            "cTask_ETH",
+            "cTask_ETH_Recv",
+            "cTask_Modbus",
+            "cTask_SD",
+            "cTask_Lcd",
+            "xPortSysTickHandler"
+          ],
+          "rte_sources": [
+            "ARM.CMSIS-FreeRTOS.11.2.0/CMSIS/RTOS2/FreeRTOS/Source/clib_os.c",
+            "ARM.CMSIS-FreeRTOS.11.2.0/CMSIS/RTOS2/FreeRTOS/Source/cmsis_os2.c",
+            "ARM.CMSIS-FreeRTOS.11.2.0/CMSIS/RTOS2/FreeRTOS/Source/freertos_evr.c",
+            "ARM.CMSIS-FreeRTOS.11.2.0/Source/event_groups.c",
+            "ARM.CMSIS-FreeRTOS.11.2.0/Source/list.c",
+            "ARM.CMSIS-FreeRTOS.11.2.0/Source/portable/GCC/ARM_CM4F/port.c",
+            "ARM.CMSIS-FreeRTOS.11.2.0/Source/portable/MemMang/heap_4.c",
+            "ARM.CMSIS-FreeRTOS.11.2.0/Source/queue.c",
+            "ARM.CMSIS-FreeRTOS.11.2.0/Source/tasks.c",
+            "ARM.CMSIS-FreeRTOS.11.2.0/Source/timers.c",
+            "ARM.CMSIS.6.2.0/CMSIS/RTOS2/Source/os_systick.c"
+          ]
+        }
+      }
+    },
+    {
+      "id": "qi",
+      "version": "7796fd420ad5",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/gsiliconk/apm32_wlc_code/zip/7796fd420ad5a273197d353a57e74722b85c5911",
+        "sha256": "a9fc787bcaa07c223a24cb94b78641ca302a6ba9821048faa85681f840ee4c5a",
+        "format": "zip",
+        "root": "apm32_wlc_code-7796fd420ad5a273197d353a57e74722b85c5911"
+      },
+      "include": ["MDK-ARM/wlc_code.uvprojx"],
+      "checks": {
+        "MDK-ARM/wlc_code.uvprojx": {
+          "target": "wlc_code",
+          "device": "APM32F103CB",
+          "sources": 58,
+          "flash_start": "0x08000000",
+          "flash_size": "0x20000",
+          "stack": "0x20005000",
+          "modules": ["FreeRTOS"],
+          "port": "portable/GCC/ARM_CM3",
+          "functions": ["qi_ping_process", "qi_power_set_level", "qi_pt_process", "wlc_ask_demod_handler"]
+        }
+      }
     }
   ]
 }

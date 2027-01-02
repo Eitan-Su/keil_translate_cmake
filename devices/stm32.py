@@ -80,3 +80,81 @@ def ethernet_sections(region):
     for name, _, address in ETHERNET:
         lines.append(f'  ASSERT({name} == 0x{address:X}, "STM32H7: incorrect {name} address")')
     return lines
+
+
+def fixed_pools(preset, sources, armcc5, *, generating=False):
+    """ALIENTEK F407 allocator. AC5 puts each table immediately after its pool.
+
+    Only reserve the declared arrays, never the whole external FSMC address space.
+    The board code configures SRAM and initializes the allocation tables after reset.
+    """
+    if not preset or not preset.core or not preset.model.upper().startswith("STM32F407"):
+        return []
+
+    def text(path):
+        if not path or not path.is_file():
+            return ""
+        return re.sub(r"/\*.*?\*/|//[^\n]*", "", path.read_text(encoding="utf-8", errors="ignore"), flags=re.S)
+
+    def unique(name):
+        paths = {Path(p) for p in sources if Path(p).name.lower() == name}
+        return paths.pop() if len(paths) == 1 else None
+
+    def unresolved():
+        if generating:
+            raise ValueError("无法核对 CCM 和 FSMC 外部内存池的声明、片选或初始化，请提供板级链接脚本")
+        return []
+
+    allocator = unique("malloc.c")
+    declarations = re.sub(r"\s+", "", text(allocator))
+    if "mem3mapbase" not in declarations or "at(0x68000000)" not in declarations:
+        return []
+    sram = unique("sram.c")
+    main = re.sub(r"\s+", "", text(unique("main.c")))
+    if (not armcc5 or not sram or "#if!(__ARMCC_VERSION>=6010050)" not in declarations
+            or "SRAM_FSMC_NEX == 3" not in text(sram)
+            or not re.search(r"(?m)^\s*#define\s+SRAM_FSMC_NEX\s+3\s*$", text(sram.with_suffix(".h")))
+            or not re.search(r"sram_init\(\);.*?my_mem_init\(SRAMEX\);.*?my_mem_init\(SRAMCCM\);", main)
+            or not any(m["kind"] == "ram" and m["start"] == 0x10000000 and m["size"] == 65536
+                       for m in preset.core["memory"])):
+        return unresolved()
+    ac5 = declarations.split("#if!(__ARMCC_VERSION>=6010050)", 1)[1].split("#else", 1)[0]
+    definitions = text(allocator.with_suffix(".h"))
+
+    def macro(name):
+        values = re.findall(rf"(?m)^[ \t]*#define[ \t]+{name}[ \t]+([^\n]+)$", definitions)
+        return re.sub(r"\s+", "", values[0]) if len(values) == 1 else ""
+
+    if macro("MT_TYPE") != "uint16_t":
+        return unresolved()
+    result = []
+    for i, section, origin, limit in ((2, ".ccm_pool", 0x10000000, 65536),
+                                      (3, ".fsmc_pool", 0x68000000, 1024 * 1024)):
+        base, table = f"mem{i}base", f"mem{i}mapbase"
+        size, entries, block = f"MEM{i}_MAX_SIZE", f"MEM{i}_ALLOC_TABLE_SIZE", f"MEM{i}_BLOCK_SIZE"
+        match = re.fullmatch(r"([1-9]\d{0,2})\*1024", macro(size))
+        if (not match or macro(block) != "32" or macro(entries) != f"{size}/{block}"
+                or f"static__align(64)uint8_t{base}[{size}]__attribute__((at({origin:#x})));" not in ac5
+                or f"staticMT_TYPE{table}[{entries}]__attribute__((at({origin:#x}+{size})));" not in ac5):
+            return unresolved()
+        pool = int(match[1]) * 1024
+        length = pool + 2 * (pool // 32)
+        if length > limit:
+            return unresolved()
+        result.append({"kind": "reserved", "section": section, "origin": origin, "length": length,
+                       "symbols": {base: origin, table: origin + pool}})
+    return result
+
+
+def pool_sections(pools):
+    memory, sections = [], []
+    for region in pools:
+        section = region["section"]
+        name = section[1:].upper()
+        memory.append(f"  {name} (rw) : ORIGIN = {region['origin']:#x}, LENGTH = {region['length']:#x}")
+        sections.append(f"  {section} (NOLOAD) : {{")
+        for symbol, address in region["symbols"].items():
+            sections.append(f"    . = {address - region['origin']:#x}; KEEP(*(.bss.{symbol}))")
+        sections.append(f"  }} > {name}")
+        sections.append(f'  ASSERT(SIZEOF({section}) == LENGTH({name}), "Incorrect {name} layout")')
+    return memory, sections

@@ -3,11 +3,50 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from gd32_assets import select_assets
+from gd32_assets import arm_reset, select_assets
 from keil_to_cmake import GenerationOptions, KeilProjectToCMake
 
 
 class Gd32AssetsTests(unittest.TestCase):
+    def test_missing_gnu_pair_requires_default_memory_and_complete_reset(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            arm = root / "startup_gd32f450_470.s"
+            vectors = ["__initial_sp", "Reset_Handler"] + ["0"] * 105
+            reset = ("__Vectors " + "\n".join("DCD " + name for name in vectors) +
+                     "\n__Vectors_End\nReset_Handler PROC\n LDR R0, =__main\n BX R0\n ENDP\n")
+            arm.write_text(reset)
+            project = root / "app.uvprojx"
+            flags = {"StupSel": 8, "Ir1Chk": 1, "Im1Chk": 1, "Im2Chk": 0, "Ir2Chk": 0, "NoZi4": 0, "NoZi5": 0}
+            flags.update({name + str(n) + "Chk": 0 for name in ("Ra", "Ro") for n in range(1, 4)})
+            xml = ("<Project><Targets><Target><TargetName>A</TargetName>"
+                   "<LDads><useFile>0</useFile><umfTarg>1</umfTarg></LDads><ArmAdsMisc>")
+            xml += "".join(f"<{key}>{val}</{key}>" for key, val in flags.items())
+            xml += "<OnChipMemories>"
+            for key in ("IROM", "OCR_RVCT4", "IRAM", "OCR_RVCT9"):
+                address, size = ("0x8000000", "0x300000") if key in ("IROM", "OCR_RVCT4") else ("0x20000000", "0x30000")
+                xml += f"<{key}><StartAddress>{address}</StartAddress><Size>{size}</Size></{key}>"
+            xml += "</OnChipMemories></ArmAdsMisc></Target></Targets></Project>"
+            project.write_text(xml)
+
+            def check():
+                return arm_reset("GD32F47 0IK", project, "A", [arm], arm, vectors)
+
+            self.assertEqual(check(), [])
+            arm.write_text(reset.replace(" LDR R0", " LDR R0, =SystemInit\n BLX R0\n LDR R0"))
+            self.assertEqual(check(), ["    bl SystemInit"])
+            for bad in (reset.replace("DCD 0\n", "", 1),
+                        reset.replace(" BX R0", " BL InitBoard\n BX R0")):
+                arm.write_text(bad)
+                with self.assertRaises(ValueError):
+                    check()
+            arm.write_text(reset)
+            for old, new in (("0x300000", "0x400000"), ("<NoZi4>0", "<NoZi4>1"),
+                             ("<useFile>0", "<useFile>1"), ("<Im2Chk>0", "<Im2Chk>1")):
+                project.write_text(xml.replace(old, new))
+                with self.subTest(change=new), self.assertRaises(ValueError):
+                    check()
+
     def fixture(self, root, device="GD32F307VC"):
         arm = root / "Firmware" / "Source" / "ARM" / "startup_gd32f30x_cl.s"
         gcc = arm.parent.parent / "GCC" / arm.with_suffix(".S").name

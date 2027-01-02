@@ -41,24 +41,45 @@ SDK，因此需要同时提供 AT32 本地输入。版本字段是来源登记�
 ## 第三方应用工程
 
 在 Linux 上使用 Python 3.11 以上版本、Go 1.25、Node.js 24、CMake、Ninja、GNU Arm GCC 与 newlib。
-在仓库根目录执行 `python -B tools/check_applications.py`。首次执行按照[应用清单](../tools/application_projects.json)
-下载固定提交的 ZIP 并校验 SHA-256，命令行和桌面核心分别从原始 Keil 工程生成、编译、链接。
+N32G452 工程还需要匹配的 Arm C++ 标准库，Ubuntu 24.04 包名为 `libstdc++-arm-none-eabi-newlib`。
+在仓库根目录按需运行[第三方应用](../tools/application_projects.json)或[厂商中间件](../tools/middleware_projects.json)。
+
+```sh
+python -B tools/check_applications.py
+python -B tools/check_applications.py --suite middleware --out .cache/middleware
+python -B tools/check_applications.py --sdk nrf-ble --sdk gd-modbus --out .cache/wireless-modbus
+```
+
+第三方应用包含 24 个工程、25 个目标，厂商中间件包含 22 个工程、30 个目标。
+可重复指定 `--sdk` 选择来源。首次执行下载固定提交的 ZIP 并校验 SHA-256，
+命令行和桌面核心分别从原始 Keil 工程生成、编译、链接。
 每次执行均重新构建，存放在独立目录。可用 `--cache` 和 `--out` 指定缓存与输出目录。
 默认报告位于 `.cache/applications/applications.json`，以 `status: passed` 表示整批通过。
 保留输入及构建目录时，`python -B tools/check_applications.py --verify-only` 可重新核对已有固件。
 
-脚本自动执行 `python -B tools/prepare_freertos.py`，准备两组移植层。仅运行普通源码版时也可单独执行该命令。
+脚本自动执行 `python -B tools/prepare_freertos.py`，准备 8 组移植层。
+包含 10.3.1 CM4F，10.4.3 CM0 和 CM4F，10.4.6 CM3 和 CM4F，10.5.1 CM4F，
+11.1.0 CM3 和 CM7 r0p1。源码版也可单独执行该命令。
 缓存文件为 `.cache/freertos-ports.json`。下载来自 [FreeRTOS-Kernel](https://github.com/FreeRTOS/FreeRTOS-Kernel)，
 固定提交及文件校验值见 [freertos_ports.py](../freertos_ports.py)。生成器优先使用工程自带的 GCC 文件。
 工程只有 RVDS 移植层时，核对 CPU、内核头文件、任务实现和 RVDS 的源文件与头文件，
 匹配后才把带有上游 MIT 许可的 GCC 文件写入输出目录。转换期间使用本地资料。
+
+脚本还会执行 `python -B tools/prepare_cmsis.py`，按[来源与版本](../tools/prepare_cmsis.py)准备
+`.cache/cmsis-core.zip`，保留上游许可。支持 ARM.CMSIS 5.7.0、5.8.0、5.9.0、6.1.0、6.2.0
+中与目标 RTE 一致的内核头文件。5.4.0 仅为已核对的 Cortex-M4 旧版头文件组补充 `cmsis_gcc.h`。
+STM32F4 的特定 M4F 工程还可按 RTE 所选的 ARM.CMSIS 6.2.0、ARM.CMSIS-FreeRTOS 11.2.0、
+SysTick 和 Heap_4 生成配套组件。原有设备头文件和 `FreeRTOSConfig.h` 必须存在。
+本机已安装 Pack 时可设置 `CMSIS_PACK_ROOT`。下载和转换分别执行，桌面版打包时准备同一份离线资料。
 
 桌面核心默认使用源码版生成器。与 CI 相同的 Linux 独立打包测试可用以下命令。
 
 ```sh
 python -m pip install -r desktop/requirements-build.txt
 node desktop/scripts/freeze.cjs
-KEILFORGE_ENGINE="$PWD/desktop/bin/keilforge-engine/keilforge-engine" python -B tools/check_applications.py --desktop-out .cache/ui-applications
+export KEILFORGE_ENGINE="$PWD/desktop/bin/keilforge-engine/keilforge-engine"
+python -B tools/check_applications.py --desktop-out .cache/ui-applications
+python -B tools/check_applications.py --suite middleware --out .cache/middleware --desktop-out .cache/ui-middleware
 ```
 
 `--desktop-out` 指定独立桌面构建目录，省略时使用批量输出目录的子目录。
@@ -66,11 +87,12 @@ KEILFORGE_ENGINE="$PWD/desktop/bin/keilforge-engine/keilforge-engine" python -B 
 Linux 打包任务还会解压实际的 tar.gz 归档，通过 Electron 窗口选择 H743 原始工程并编译，
 比较桌面版与命令行版的 BIN 和 HEX。
 
-每个目标均核对原始 XML 的编译开关和编译数据库。最终 ELF 需保留清单指定的全局函数，
-FreeRTOS 工程还需核对异常向量的实际指向。两次构建使用同一工具链及固定的 `SOURCE_DATE_EPOCH`，
+每个目标均核对原始 XML 的编译开关和编译数据库，RTE 源文件与项目组分开计数。
+最终 ELF 需保留清单指定的全局强函数、分区与固定地址。RTOS 工程检查调度中断，
+包括 Nordic RTC1 和新唐 DTCM 中的运行中断表。两次构建使用同一工具链及固定的 `SOURCE_DATE_EPOCH`，
 按 SHA-256 比较 BIN 和 HEX。ELF 可以保留各自的调试目录。测试时间设置仅传给回归子进程。
-GitHub Actions 的 `applications` 任务使用 Ubuntu 24.04，上传报告并保留 14 天。
-各工程的编译器警告和实板验证范围见[工程记录](verified_keil_projects.md#2027-01-02-第三方应用工程)。
+GitHub Actions 使用 Ubuntu 24.04，分别上传 `applications-checks` 和 `middleware-checks` 报告，保留 14 天。
+各工程的编译器警告和实板验证范围见[工程记录](verified_keil_projects.md#2027-01-02-多厂商应用与中间件)。
 
 ## 登记 SDK
 

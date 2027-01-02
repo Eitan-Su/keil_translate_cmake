@@ -85,6 +85,57 @@ class FirmwareValidationTests(unittest.TestCase):
                 with self.subTest(bad=bad), self.assertRaisesRegex(BatchError, "Ethernet DMA"):
                     inspect_elf(path, regions)
 
+    def test_unsized_assembly_requires_next_strong_thumb_entry(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "app.elf"
+            regions = self.application_fixture(path)
+            data = bytearray(path.read_bytes())
+            struct.pack_into("<I", data, 416 + 8, 0)
+            path.write_bytes(data)
+            with self.assertRaisesRegex(BatchError, "missing linked"):
+                inspect_elf(path, regions, functions=["main"])
+            bounds = {"main": "PendSV_Handler"}
+            result = inspect_elf(path, regions, functions=["main"], assembly_ends=bounds)
+            self.assertEqual(result["functions"]["main"], 0x08000041)
+            for field, value in ((4, 0x08000041), (4, 0x0800004D), (12, 0x22), (14, 2)):
+                invalid = data.copy()
+                struct.pack_into({4: "<I", 12: "<B", 14: "<H"}[field], invalid, 432 + field, value)
+                path.write_bytes(invalid)
+                with self.assertRaisesRegex(BatchError, "assembly bounds"):
+                    inspect_elf(path, regions, functions=["main"], assembly_ends=bounds)
+
+    def test_runtime_vectors_must_be_linked_and_copied_from_flash(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "app.elf"
+            self.application_fixture(path, handler=0)
+            data = bytearray(path.read_bytes())
+            flash, ram = 0x08000000, 0x20000000
+            # Flash vectors use a placeholder for PendSV. The runtime table has a strong handler.
+            names = b"\0.shstrtab\0.isr_vector\0.text\0.data\0.symtab\0.strtab\0.copy.table\0"
+            data[920:920 + len(names)] = names
+            struct.pack_into("<H", data, 48, 8)
+            for index, name in enumerate((b".shstrtab", b".isr_vector", b".text", b".data", b".symtab", b".strtab"), 1):
+                struct.pack_into("<I", data, 512 + 40 * index, names.index(name))
+            struct.pack_into("<II", data, 552 + 16, 920, len(names))
+            struct.pack_into("<IIIIIIII", data, 52, 1, 128, flash, flash, 84, 84, 5, 4)
+            struct.pack_into("<IIIIIIII", data, 84, 1, 832, ram, flash + 84, 64, 64, 6, 4)
+            struct.pack_into("<IIIII", data, 512 + 40 * 4 + 4, 1, 3, ram, 832, 64)
+            struct.pack_into("<IIIIIIIIII", data, 512 + 40 * 7, names.index(b".copy.table"), 1, 2,
+                             flash + 72, 200, 12, 0, 0, 4, 0)
+            struct.pack_into("<III", data, 200, flash + 84, ram, 16)
+            struct.pack_into("<II", data, 448 + 4, ram, 64)
+            data[832:896] = data[128:192]
+            struct.pack_into("<I", data, 832 + 14 * 4, flash + 69)
+            path.write_bytes(data)
+            kwargs = dict(handlers={14: "PendSV_Handler"}, runtime_vectors="DMARxDscrTab")
+            self.assertEqual(inspect_elf(path, self.regions, **kwargs)["runtime_vector_address"], ram)
+            for offset, value in ((832, 0), (888, 0), (200, 0), (208, 15), (84 + 12, ram)):
+                invalid = data.copy()
+                struct.pack_into("<I", invalid, offset, value)
+                path.write_bytes(invalid)
+                with self.subTest(offset=offset), self.assertRaises(BatchError):
+                    inspect_elf(path, self.regions, **kwargs)
+
     def test_rejects_bad_stack_reset_memory_and_truncated_elf(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "firmware.elf"

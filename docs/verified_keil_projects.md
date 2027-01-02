@@ -1,8 +1,9 @@
 # Keil 工程转换验证清单
 
 本文档记录经过实际转换和 GCC 构建验证的 Keil 工程。统计日期为 2027 年 1 月 2 日。
-累计通过 **262 个独立工程、67 种器件规格**。[第三方应用批次](#2027-01-02-第三方应用工程)
-新增 8 个独立工程、5 种器件规格，覆盖 6 个公开仓库中的应用和配套固件。
+累计通过 **300 个独立工程、79 种器件规格**。[多厂商应用与中间件批次](#2027-01-02-多厂商应用与中间件)
+新增 38 个工程、47 个目标，其中 36 个工程来自 9 家非 STM32 厂商。器件规格按工程中的名称统计。
+此前的[第三方应用批次](#2027-01-02-第三方应用工程)包含 8 个 STM32 工程。
 此前的[多厂商批次](#2027-01-02-扩展工程验证)覆盖 16 家厂商的 98 个原始工程、
 104 个目标，共 47 种器件规格。最小固件与实板验证分别统计。
 
@@ -38,26 +39,30 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 
 | 项目 | 数量 |
 | --- | ---: |
-| 通过验证的独立 Keil 工程 | 262 |
-| 通过验证的器件规格 | 67 |
-| AT32F415 官方 examples，含 2.1.9 的 3 个 GPIO 工程 | 121 |
+| 通过验证的独立 Keil 工程 | 300 |
+| 通过验证的器件规格 | 79 |
+| AT32F415 官方 examples，含 2.1.9 的 3 个 GPIO 和 2 个 FatFs 工程 | 123 |
 | GD32 官方例程和模板 | 27 |
 | AT32F402、F405、F423、L021、WB415 的 GPIO 工程与模板 | 23 |
 | 多厂商批次新增的 STM32Cube、NuMicro BSP 与 nRF5 SDK 工程 | 25 |
-| 第三方应用批次，含 6 个 FreeRTOS 工程和 2 个配套固件 | 8 |
+| 第三方应用及配套固件，含 20 个公开仓库 | 24 |
+| 新增 SDK 中间件工程，另有 2 个 AT32F415 FatFs 工程计入首项 examples | 20 |
 | 其余代表工程、utility 工程和模板 | 58 |
 
 ## 器件规格
 
 | 厂商 | 器件规格 | 通过工程数 | 验证范围 |
 | --- | --- | ---: | --- |
-| ArteryTek | `AT32F402RCT7` | 5 | 4 个 GPIO 工程及 1 个模板 |
-| ArteryTek | `AT32F405RCT7` | 5 | 4 个 GPIO 工程及 1 个模板 |
-| ArteryTek | `AT32F423VCT7` | 5 | 4 个 GPIO 工程及 1 个模板 |
-| ArteryTek | `AT32L021C8T7` | 4 | 3 个 GPIO 工程及 1 个模板 |
-| ArteryTek | `AT32WB415CCU7-7` | 4 | 3 个 GPIO 工程及 1 个模板 |
-| ArteryTek | `AT32F415RCT7` | 136 | 官方 examples 121 项、utility 12 项、模板 3 项 |
-| ArteryTek | `AT32F415CBT7` | 1 | EEPROM/FOC ESC 代表工程 |
+| ArteryTek | `AT32F402RCT7` | 7 | GPIO、模板、FreeRTOS、USB 主机 FatFs |
+| ArteryTek | `AT32F405RCT7` | 7 | GPIO、模板、FreeRTOS、USB 主机 FatFs |
+| ArteryTek | `AT32F403ACGU7` | 1 | LVGL 界面与显示驱动 |
+| ArteryTek | `AT32F423VCT7` | 7 | GPIO、模板、FreeRTOS、USB 主机 FatFs |
+| ArteryTek | `AT32L021C8T7` | 5 | GPIO、模板、FreeRTOS |
+| ArteryTek | `AT32WB415CCU7-7` | 6 | GPIO、模板、FreeRTOS、USB 主机 FatFs |
+| ArteryTek | `AT32F415RCT7` | 139 | 官方 examples 123 项、utility 13 项、模板 3 项 |
+| ArteryTek | `AT32F415CBT7` | 2 | EEPROM 与 FOC ESC、FreeRTOS 任务 |
+| ArteryTek | `AT32F415CCT7` | 1 | FreeRTOS 任务 |
+| ArteryTek | `AT32F456RCT7` | 1 | AGV 底盘控制与里程计 |
 | ArteryTek | `AT32F421K8T7` | 1 | FOC 代表工程 |
 | ArteryTek | `AT32F435RGT7` | 2 | SDIO 与 E-Track 代表工程 |
 | GigaDevice | `GD32F303RE` | 2 | MDK4、MDK5 模板的 HD 目标 |
@@ -66,15 +71,18 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 | GigaDevice | `GD32F307VC` | 14 | USBFS Device 10 项、USBFS Host 2 项、MDK4 与 MDK5 模板 |
 | GigaDevice | `GD32F307VG` | 1 | ENET Telnet 官方例程 |
 | GigaDevice | `GD32E230C8` | 1 | 官方 MDK5 模板 |
+| GigaDevice | `GD32H759IM` | 1 | FreeRTOS、libmodbus RTU 与串口 DMA |
+| GigaDevice | `GD32F470IK` | 1 | 片内 Flash 引导程序 |
 | Texas Instruments | `MSP432P401R` | 1 | GPIO LED 代表工程 |
 | Texas Instruments | `TM4C1294NCPDT` | 1 | EK-TM4C1294XL Blinky，含两个目标 |
 | Nationstech | `N32WB031` | 3 | HID、RF Test、WWDG |
 | Nationstech | `N32WB031KEQ6-2` | 1 | Beacon/TOTP 工程 |
 | Nationstech | `N32G457QEL7` | 1 | GPIO LedBlink |
+| Nationstech | `N32G452VEL7` | 1 | FreeRTOS 与 C++ 任务 |
 | Nordic Semiconductor | `nRF52810_xxAA` | 3 | ESB PTX、PCA10040E 的 blank 与 MBR 应用 |
 | Nordic Semiconductor | `nRF52811_xxAA` | 3 | ESB PTX、PCA10056E 的 blank 与 MBR 应用 |
 | Nordic Semiconductor | `nRF52820_xxAA` | 2 | ESB PTX、PCA10100E 的 blank 应用 |
-| Nordic Semiconductor | `nRF52832_xxAA` | 4 | Gazell 动态配对、PCA10040 的 blank、MBR 与 S132 应用 |
+| Nordic Semiconductor | `nRF52832_xxAA` | 7 | Gazell 动态配对、PCA10040 三种应用、NimBLE 三个工程 |
 | Nordic Semiconductor | `nRF52833_xxAA` | 1 | ESB PTX |
 | Nordic Semiconductor | `nRF52840_xxAA` | 4 | Gazell 动态配对、PCA10056 的 blank、MBR 与 PCA10059 的 MBR 应用 |
 | Puya | `PY32F002Bx5` | 1 | USART Idle 中断 |
@@ -103,24 +111,32 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 | STMicroelectronics | `STM32F407VETx` | 1 | Modbus RTU 与 TCP 网关 |
 | STMicroelectronics | `STM32F407VGTx` | 1 | SPI Transmitter |
 | STMicroelectronics | `STM32F407ZETx` | 1 | 分拣机网关 |
-| STMicroelectronics | `STM32F407ZGTx` | 1 | Photon 网络、USB 与电机控制 |
+| STMicroelectronics | `STM32F407ZGTx` | 2 | Photon 网络与电机控制、溶氧仪 |
+| STMicroelectronics | `STM32F407ZG` | 1 | NTP 服务与外部 SRAM |
 | WCH | `CH32F203C8` | 1 | GPIO Toggle |
+| WCH | `CH32F207VC` | 2 | FreeRTOS、RT-Thread 与 FinSH |
 | HDSC | `HC32F460PETB` | 1 | EmptyMain |
+| HDSC | `HC32F460JEUA` | 1 | FreeRTOS、LCD 与命令表 |
+| HDSC | `HC32F072KATA` | 1 | FreeRTOS 与 LED 任务 |
 | MindMotion | `MM32F103RBT` | 1 | GPIO LED |
-| MindMotion | `MM32F031C8T` | 1 | IOToggle |
+| MindMotion | `MM32F103RCT` | 1 | FreeRTOS、串口与 LED 任务 |
+| MindMotion | `MM32F031C8T` | 2 | IOToggle、定制 FreeRTOS 时基 |
 | Holtek | `HT32F52352` | 1 | ESK32-30501 LED Blinky |
 | Geehy | `APM32F030R8` | 1 | F030 MINI Blinky |
 | Geehy | `APM32F407IG` | 1 | F407 MINI Blinky |
+| Geehy | `APM32F103CB` | 1 | Qi 无线充电与解调 |
 | Nuvoton | `M2351KIAAE` | 1 | GPIO_INT |
 | Nuvoton | `M471R1E6AE` | 2 | GPIO_INT、模板 |
-| Nuvoton | `M55M1H2LJAE` | 2 | GPIO_INT、模板 |
+| Nuvoton | `M55M1H2LJAE` | 11 | GPIO_INT、模板、9 个 FreeRTOS 与 lwIP 工程 |
 | Nuvoton | `M032SE3AE` | 2 | Template、GPIO_INT |
 | Infineon | `XMC1100-Q024x0064` | 1 | XMC 2Go Blinky |
 | NXP | `LPC1768` | 2 | TestProject、BlinkLED |
 | Microchip | `ATSAME70Q21` | 1 | getting-started 的 flash 目标 |
 
-GD32F30x 的两个模板工程各含三种器件目标，STM32H745 的双核工程在两个目标中填写了两种封装名，因此器件表中的工程数量合计大于
-独立工程总数。独立工程按原始 Keil 文件去重，每种器件行内按该器件对应的工程文件去重。
+同一版本的原始 Keil 工程文件只计一次。GD32F30x 的两个模板各含三种器件，STM32H745 双核工程、
+AT32F415 双型号工程及 AT32F402 与 F405 共用的 FreeRTOS 工程各含两种器件，因此器件表共 307 项。
+同一器件的多个目标在器件行内去重。器件名省略前导连字符，`GD32F47 0IK` 去除空格。
+`STM32F407ZG` 与 `STM32F407ZGTx` 保留原始命名差异，规格数不能用于推算物理芯片种类。
 
 ## AT32F415 官方例程
 
@@ -929,7 +945,7 @@ Go 1.25.14、Node.js 24.24.0 和 PyInstaller 6.22.3。分别通过命令行和�
 
 ### 未纳入的候选工程和运行边界
 
-本轮共检查 14 个候选工程。另有 6 个未满足纳入条件，未计入通过数。
+首轮共检查 14 个候选工程，以下 6 个当时未纳入。NTP 服务器和溶氧仪在[后续批次](#2027-01-02-多厂商应用与中间件)通过复测，原始失败记录保留。
 
 | 公开仓库及版本 | 主要原因 |
 | --- | --- |
@@ -943,3 +959,128 @@ Go 1.25.14、Node.js 24.24.0 和 PyInstaller 6.22.3。分别通过命令行和�
 通过工程仍有上游警告。两个 F407 网关存在隐式函数声明，H743 的 `sd_diskio.c` 用空指针常量传递
 整数优先级，部分工程有宽字符 ABI 链接警告。GCC 14 及更新版本可能将前两类警告视作错误。
 实板上电、调度与中断时序、SD 卡读写、以太网通信、缓存一致性、电机及显示功能尚待验证。
+
+## 2027-01-02 多厂商应用与中间件
+
+本批新增 **38 个独立工程、47 个构建目标、12 种器件规格**。其中 36 个工程来自雅特力、兆易创新、
+Nordic、极海、国民技术、华大、灵动、沁恒和新唐，另有 2 个 STM32 工程在首轮遇到缺件。
+本批共涉及 23 种器件规格。累计通过数从 262 个工程、67 种规格增加至 300 个工程、79 种规格。
+
+| 新增分类 | 工程 | 目标 | 按目标累计的 Keil 文件组编译单元 |
+| --- | ---: | ---: | ---: |
+| 第三方非 STM32 应用、模板与配套固件 | 14 | 15 | 1,025 |
+| 第三方 STM32 复测，NTP 服务器与溶氧仪 | 2 | 2 | 276 |
+| 雅特力 SDK 的 FreeRTOS 与 FatFs | 11 | 19 | 595 |
+| 沁恒 CH32F207VC 的 RT-Thread 与 FreeRTOS | 2 | 2 | 100 |
+| 新唐 M55M1 的 FreeRTOS 与 lwIP | 9 | 9 | 663 |
+| 合计 | 38 | 47 | 2,659 |
+
+本机为 Debian 12 x86-64，采用 Python 3.11.2、GNU Arm GCC 12.2.1、CMake 3.25.1、Ninja 1.11.1、
+Go 1.25.14、Node.js 24.24.0 和 PyInstaller 6.22.3。N32 的 C++ 工程另用同版 Debian GNU Arm
+`libstdc++_nano.a` 等库。命令行与桌面 Go 核心分别从原始工程生成，桌面核心调用独立打包的生成器。
+两次均完成 CMake 配置、编译、链接及 ELF 检查。每轮另有 11 个 RTE 组件源和 30 个运行时兼容文件，
+共 2,700 个编译单元。每对 BIN 和 HEX 的 SHA-256 均相同。原始工程和生成后的源码均未手工修改。
+本机报告和首次失败产物保存在 `.cache/multivendor-validation-20270102/`。
+
+### 第三方工程来源
+
+| 仓库与提交 | 器件名 | 原始 Keil 工程 | 构建目标 | 每目标编译单元 |
+| --- | --- | --- | --- | ---: |
+| [lst92991-eng/agv-chassis-at32f456 `2921801008e5`](https://github.com/lst92991-eng/agv-chassis-at32f456/blob/2921801008e55ea61716abf3a6453e9ffbdef7be/mdk_v5/agv_motor.uvprojx) | `AT32F456RCT7` | `mdk_v5/agv_motor.uvprojx` | `agv_motor` | 38 |
+| [juggcn/at32f4xx_FreeRTOS `43a941ae29fb`](https://github.com/juggcn/at32f4xx_FreeRTOS/blob/43a941ae29fbbc18403fdfb89b5f72793d0c49c3/Project/AT_START_F415/MDK_v5/at32f4xx.uvprojx) | `AT32F415CBT7`、`AT32F415CCT7` | `Project/AT_START_F415/MDK_v5/at32f4xx.uvprojx` | `at32f415cbt7`、`at32f415cct7` | 42 |
+| [tao0804/at32f403a_lvgl_plant `d7248ce7be78`](https://github.com/tao0804/at32f403a_lvgl_plant/blob/d7248ce7be78d877dc4e5accdfaecfcc41ee3bc2/user/at32f403a_template.uvprojx) | `-AT32F403ACGU7` | `user/at32f403a_template.uvprojx` | `Target` | 202 |
+| [Amosico-Li/libmodbus-FreeRTOS-GD32H759IM `2c80330c0017`](https://github.com/Amosico-Li/libmodbus-FreeRTOS-GD32H759IM/blob/2c80330c0017a28093fbf08d59769acdec9f06e1/MDK_ARM/GD32_FreeRTOS_libmodbus.uvprojx) | `GD32H759IM` | `MDK_ARM/GD32_FreeRTOS_libmodbus.uvprojx` | `GD_FreeRTOS_libmodbus` | 72 |
+| [NJ-SunJiawei/gd32f4xx-freertos `0076d528ab90`](https://github.com/NJ-SunJiawei/gd32f4xx-freertos/blob/0076d528ab904a49bb5f5340f137cf89ac44f724/Project/rtosTT.uvprojx) | `GD32F47 0IK` | `Project/rtosTT.uvprojx` | `00_TT_chip_flash(code)+chip_ram(data)` | 54 |
+| [mark0402/hc32f460-freertos-gui `1a5ae3a7ed12`](https://github.com/mark0402/hc32f460-freertos-gui/blob/1a5ae3a7ed12892ba3da2b465c27de770c66eefc/project/MDK/HC32F460Template.uvprojx) | `HC32F460JEUA` | `project/MDK/HC32F460Template.uvprojx` | `HC32F460Template` | 39 |
+| [zzzdaxia/HC32F072-FreeRTOS `9bc57df32e1f`](https://github.com/zzzdaxia/HC32F072-FreeRTOS/blob/9bc57df32e1f25cbc3bcee2a1ba720232a9ea71e/HC32F072.uvprojx) | `HC32F072KATA` | `HC32F072.uvprojx` | `DemoProject` | 48 |
+| [hotsauce1861/MM32_FreeRTOS `2ce6114f4e78`](https://github.com/hotsauce1861/MM32_FreeRTOS/blob/2ce6114f4e78cee19816dd0dea0780dd7d6c2a84/keil_prj/IOToggle.uvprojx) | `MM32F031C8T` | `keil_prj/IOToggle.uvprojx` | `project` | 32 |
+| [JerryZheng89/FreeRTOS_Demo_MM32 `7fb829f08dbe`](https://github.com/JerryZheng89/FreeRTOS_Demo_MM32/blob/7fb829f08dbef9a0ea043dd25b410404912896a6/KEIL_PRJ/FreeRTOS_Demo.uvprojx) | `MM32F103RCT` | `KEIL_PRJ/FreeRTOS_Demo.uvprojx` | `MM32` | 32 |
+| [Monchell/N32G452_template `b8d14e18cbb2`](https://github.com/Monchell/N32G452_template/blob/b8d14e18cbb20d973a995c8cd1b1d972935b2e55/Project/N32G452_template.uvprojx) | `N32G452VEL7` | `Project/N32G452_template.uvprojx` | `N32G452_template` | 42 |
+| [Arain-yu/nimble_freerots `c54ad6115fa1`](https://github.com/Arain-yu/nimble_freerots/blob/c54ad6115fa141d66e0100bfea65d8ff61fe7073/projects/bas_wss_dis/project.uvprojx) | `nRF52832_xxAA` | `projects/bas_wss_dis/project.uvprojx` | `test` | 110 |
+| [Arain-yu/nimble_freerots `c54ad6115fa1`](https://github.com/Arain-yu/nimble_freerots/blob/c54ad6115fa141d66e0100bfea65d8ff61fe7073/projects/hr_sensor/project.uvprojx) | `nRF52832_xxAA` | `projects/hr_sensor/project.uvprojx` | `test` | 108 |
+| [Arain-yu/nimble_freerots `c54ad6115fa1`](https://github.com/Arain-yu/nimble_freerots/blob/c54ad6115fa141d66e0100bfea65d8ff61fe7073/projects/iBeacon/project.uvprojx) | `nRF52832_xxAA` | `projects/iBeacon/project.uvprojx` | `test` | 106 |
+| [Dan12elion/Embedded-NTP-Server `fce03462a56e`](https://github.com/Dan12elion/Embedded-NTP-Server/blob/fce03462a56e1d6345c1b7570896d9c0fc6bdfbd/Projects/MDK-ARM/atk_f407.uvprojx) | `STM32F407ZG` | `Projects/MDK-ARM/atk_f407.uvprojx` | `lwIP` | 96 |
+| [R6bandito/DissolvedOxygen_Meter_STM32F4 `b26965e88879`](https://github.com/R6bandito/DissolvedOxygen_Meter_STM32F4/blob/b26965e88879ad67ab55a9fe6e6e448db9b6ed60/Project.uvprojx) | `STM32F407ZGTx` | `Project.uvprojx` | `Target 1` | 180 |
+| [gsiliconk/apm32_wlc_code `7796fd420ad5`](https://github.com/gsiliconk/apm32_wlc_code/blob/7796fd420ad5a273197d353a57e74722b85c5911/MDK-ARM/wlc_code.uvprojx) | `APM32F103CB` | `MDK-ARM/wlc_code.uvprojx` | `wlc_code` | 58 |
+
+第三方工程有 15 个目标使用 FreeRTOS，其中 3 个同时使用 NimBLE，2 个同时使用 lwIP。
+检查 AGV 底盘控制、里程计、Qi 无线充电、串口 DMA、Modbus、LVGL、C++ 任务、蓝牙广播与服务入口。
+GD32F470 仅计片内 Flash 目标及其 `bootloader_run`，该目标未计入 RTOS 或存储验证。
+溶氧仪的 FatFs 覆盖挂载、打开、写入和同步，最终 ELF 中没有 `f_read`。各模块计数存在交集。
+详细函数、版本、归档摘要和分区见[应用清单](../tools/application_projects.json)。
+
+### 厂商 SDK 工程来源
+
+| 仓库与提交 | 器件名 | 原始 Keil 工程 | 构建目标 | 每目标编译单元 |
+| --- | --- | --- | --- | ---: |
+| [ArteryTek/AT32F402_405_Firmware_Library `b7892df432e2`](https://github.com/ArteryTek/AT32F402_405_Firmware_Library/blob/b7892df432e2fded996626a4c9363a7ffba62171/project/at_start_f402/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx) | `AT32F402RCT7` | `project/at_start_f402/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx` | `msc_only_fat32` | 24 |
+| [ArteryTek/AT32F402_405_Firmware_Library `b7892df432e2`](https://github.com/ArteryTek/AT32F402_405_Firmware_Library/blob/b7892df432e2fded996626a4c9363a7ffba62171/project/at_start_f405/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx) | `AT32F405RCT7` | `project/at_start_f405/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx` | `msc_only_fat32_fs`、`msc_only_fat32_hs` | 24 |
+| [ArteryTek/AT32F402_405_Firmware_Library `b7892df432e2`](https://github.com/ArteryTek/AT32F402_405_Firmware_Library/blob/b7892df432e2fded996626a4c9363a7ffba62171/utilities/at32f402_405_freertos_demo/mdk_v5/freertos_demo.uvprojx) | `AT32F402RCT7`、`AT32F405RCT7` | `utilities/at32f402_405_freertos_demo/mdk_v5/freertos_demo.uvprojx` | `402_freertos_demo_ac5`、`402_freertos_demo_ac6`、`405_freertos_demo_ac5`、`405_freertos_demo_ac6` | 37 |
+| [ArteryTek/AT32F415_Firmware_Library `169f2de8932d`](https://github.com/ArteryTek/AT32F415_Firmware_Library/blob/169f2de8932dcb0d96e42bc7f58e53bb3fcdeef1/project/at_start_f415/examples/sdio/sdio_fatfs/mdk_v5/sdio_fatfs.uvprojx) | `-AT32F415RCT7` | `project/at_start_f415/examples/sdio/sdio_fatfs/mdk_v5/sdio_fatfs.uvprojx` | `sdio_fatfs` | 17 |
+| [ArteryTek/AT32F415_Firmware_Library `169f2de8932d`](https://github.com/ArteryTek/AT32F415_Firmware_Library/blob/169f2de8932dcb0d96e42bc7f58e53bb3fcdeef1/project/at_start_f415/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx) | `-AT32F415RCT7` | `project/at_start_f415/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx` | `msc_only_fat32` | 23 |
+| [ArteryTek/AT32F415_Firmware_Library `169f2de8932d`](https://github.com/ArteryTek/AT32F415_Firmware_Library/blob/169f2de8932dcb0d96e42bc7f58e53bb3fcdeef1/utilities/at32f415_freertos_demo/mdk_v5/freertos_demo.uvprojx) | `-AT32F415RCT7` | `utilities/at32f415_freertos_demo/mdk_v5/freertos_demo.uvprojx` | `freertos_demo_ac5`、`freertos_demo_ac6` | 36 |
+| [ArteryTek/AT32F423_Firmware_Library `a18f83a5e69f`](https://github.com/ArteryTek/AT32F423_Firmware_Library/blob/a18f83a5e69f8c140ac75e694359c08e2973de85/project/at_start_f423/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx) | `-AT32F423VCT7` | `project/at_start_f423/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx` | `msc_only_fat32` | 24 |
+| [ArteryTek/AT32F423_Firmware_Library `a18f83a5e69f`](https://github.com/ArteryTek/AT32F423_Firmware_Library/blob/a18f83a5e69f8c140ac75e694359c08e2973de85/utilities/at32f423_freertos_demo/mdk_v5/freertos_demo.uvprojx) | `-AT32F423VCT7` | `utilities/at32f423_freertos_demo/mdk_v5/freertos_demo.uvprojx` | `freertos_demo_ac5`、`freertos_demo_ac6` | 38 |
+| [ArteryTek/AT32L021_Firmware_Library `14bcd992ee2d`](https://github.com/ArteryTek/AT32L021_Firmware_Library/blob/14bcd992ee2dde1a2218e5e33f132a45a0c6abaf/utilities/at32l021_freertos_demo/mdk_v5/freertos_demo.uvprojx) | `AT32L021C8T7` | `utilities/at32l021_freertos_demo/mdk_v5/freertos_demo.uvprojx` | `freertos_demo_ac5`、`freertos_demo_ac6` | 35 |
+| [ArteryTek/AT32WB415_Firmware_Library `491fe6b757a8`](https://github.com/ArteryTek/AT32WB415_Firmware_Library/blob/491fe6b757a8af7b3a646c897361580487d8b96d/project/at_start_wb415/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx) | `-AT32WB415CCU7-7` | `project/at_start_wb415/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx` | `msc_only_fat32` | 23 |
+| [ArteryTek/AT32WB415_Firmware_Library `491fe6b757a8`](https://github.com/ArteryTek/AT32WB415_Firmware_Library/blob/491fe6b757a8af7b3a646c897361580487d8b96d/utilities/at32wb415_freertos_demo/mdk_v5/freertos_demo.uvprojx) | `-AT32WB415CCU7-7` | `utilities/at32wb415_freertos_demo/mdk_v5/freertos_demo.uvprojx` | `freertos_demo_ac5`、`freertos_demo_ac6` | 35 |
+| [openwch/ch32f20x `d54bae0574c2`](https://github.com/openwch/ch32f20x/blob/d54bae0574c23504c31c40f036718d4320962950/EVT/EXAM/FreeRTOS/FreeRTOS_Core/FreeRTOS_Core.uvprojx) | `CH32F207VC` | `EVT/EXAM/FreeRTOS/FreeRTOS_Core/FreeRTOS_Core.uvprojx` | `CH32F20x` | 37 |
+| [openwch/ch32f20x `d54bae0574c2`](https://github.com/openwch/ch32f20x/blob/d54bae0574c23504c31c40f036718d4320962950/EVT/EXAM/RT_Thread/RT_Thread_Core/RT_Thread_Core.uvprojx) | `CH32F207VC` | `EVT/EXAM/RT_Thread/RT_Thread_Core/RT_Thread_Core.uvprojx` | `CH32F20x` | 63 |
+| [OpenNuvoton/M55M1BSP `066a66f97d5e`](https://github.com/OpenNuvoton/M55M1BSP/blob/066a66f97d5e7e20b8b4e4faf650db631dd02615/SampleCode/NuMaker-M55M1/LwIP_MQTT/Keil/LwIP_MQTT.uvprojx) | `M55M1H2LJAE` | `SampleCode/NuMaker-M55M1/LwIP_MQTT/Keil/LwIP_MQTT.uvprojx` | `LwIP_MQTT` | 165 |
+| [OpenNuvoton/M55M1BSP `066a66f97d5e`](https://github.com/OpenNuvoton/M55M1BSP/blob/066a66f97d5e7e20b8b4e4faf650db631dd02615/SampleCode/NuMaker-M55M1/LwIP_TCP_EchoClient/Keil/LwIP_TCP_EchoClient.uvprojx) | `M55M1H2LJAE` | `SampleCode/NuMaker-M55M1/LwIP_TCP_EchoClient/Keil/LwIP_TCP_EchoClient.uvprojx` | `LwIP_TCP_EchoClient` | 62 |
+| [OpenNuvoton/M55M1BSP `066a66f97d5e`](https://github.com/OpenNuvoton/M55M1BSP/blob/066a66f97d5e7e20b8b4e4faf650db631dd02615/SampleCode/NuMaker-M55M1/LwIP_TCP_EchoServer/Keil/LwIP_TCP_EchoServer.uvprojx) | `M55M1H2LJAE` | `SampleCode/NuMaker-M55M1/LwIP_TCP_EchoServer/Keil/LwIP_TCP_EchoServer.uvprojx` | `LwIP_TCP_EchoServer` | 62 |
+| [OpenNuvoton/M55M1BSP `066a66f97d5e`](https://github.com/OpenNuvoton/M55M1BSP/blob/066a66f97d5e7e20b8b4e4faf650db631dd02615/SampleCode/NuMaker-M55M1/LwIP_UDP_EchoClient/Keil/LwIP_UDP_EchoClient.uvprojx) | `M55M1H2LJAE` | `SampleCode/NuMaker-M55M1/LwIP_UDP_EchoClient/Keil/LwIP_UDP_EchoClient.uvprojx` | `LwIP_UDP_EchoClient` | 62 |
+| [OpenNuvoton/M55M1BSP `066a66f97d5e`](https://github.com/OpenNuvoton/M55M1BSP/blob/066a66f97d5e7e20b8b4e4faf650db631dd02615/SampleCode/NuMaker-M55M1/LwIP_UDP_EchoServer/Keil/LwIP_UDP_EchoServer.uvprojx) | `M55M1H2LJAE` | `SampleCode/NuMaker-M55M1/LwIP_UDP_EchoServer/Keil/LwIP_UDP_EchoServer.uvprojx` | `LwIP_UDP_EchoServer` | 62 |
+| [OpenNuvoton/M55M1BSP `066a66f97d5e`](https://github.com/OpenNuvoton/M55M1BSP/blob/066a66f97d5e7e20b8b4e4faf650db631dd02615/SampleCode/NuMaker-M55M1/LwIP_httpd_netconn/Keil/LwIP_httpd_netconn.uvprojx) | `M55M1H2LJAE` | `SampleCode/NuMaker-M55M1/LwIP_httpd_netconn/Keil/LwIP_httpd_netconn.uvprojx` | `LwIP_httpd_netconn` | 63 |
+| [OpenNuvoton/M55M1BSP `066a66f97d5e`](https://github.com/OpenNuvoton/M55M1BSP/blob/066a66f97d5e7e20b8b4e4faf650db631dd02615/SampleCode/NuMaker-M55M1/LwIP_httpd_socket/Keil/LwIP_httpd_socket.uvprojx) | `M55M1H2LJAE` | `SampleCode/NuMaker-M55M1/LwIP_httpd_socket/Keil/LwIP_httpd_socket.uvprojx` | `LwIP_httpd_socket` | 63 |
+| [OpenNuvoton/M55M1BSP `066a66f97d5e`](https://github.com/OpenNuvoton/M55M1BSP/blob/066a66f97d5e7e20b8b4e4faf650db631dd02615/SampleCode/NuMaker-M55M1/LwIP_tftp_client/Keil/LwIP_tftp_client.uvprojx) | `M55M1H2LJAE` | `SampleCode/NuMaker-M55M1/LwIP_tftp_client/Keil/LwIP_tftp_client.uvprojx` | `LwIP_tftp_client` | 62 |
+| [OpenNuvoton/M55M1BSP `066a66f97d5e`](https://github.com/OpenNuvoton/M55M1BSP/blob/066a66f97d5e7e20b8b4e4faf650db631dd02615/SampleCode/NuMaker-M55M1/LwIP_tftp_server/Keil/LwIP_tftp_server.uvprojx) | `M55M1H2LJAE` | `SampleCode/NuMaker-M55M1/LwIP_tftp_server/Keil/LwIP_tftp_server.uvprojx` | `LwIP_tftp_server` | 62 |
+
+雅特力的 12 个 FreeRTOS 目标覆盖 AC5 和 AC6 配置，7 个 FatFs 目标包括 SDIO 1 个和 USB 主机
+MSC 6 个。AT32F415 的 3 个工程使用 V2.1.9，与早期 V2.1.8 分开统计。沁恒的两个工程分别
+验证 RT-Thread 调度、FinSH 和 FreeRTOS 任务。新唐的 9 个工程覆盖 MQTT、TCP 与 UDP 收发、
+HTTP 的 socket 和 netconn 接口、TFTP 客户端与服务端。各目标均校验网卡收发函数及中断。
+版本、归档摘要和预期函数见[中间件清单](../tools/middleware_projects.json)。
+
+### 缺件与转换修复
+
+1. Keil 的 RTE 节点记录组件选择。溶氧仪声明 ARM.CMSIS 6.2.0、ARM.CMSIS-FreeRTOS 11.2.0、
+   SysTick、Cortex-M 与 Heap_4。对照 PDSC 生成组件宏，保留工程的 `FreeRTOSConfig.h` 和设备头文件，
+   校验 11 个组件源，分别验证 CMSIS 与内核的 SysTick 入口。使用已安装 Pack 和离线组件各构建一次，
+   192 个编译单元均通过，两次的 BIN 和 HEX 分别一致。
+2. NTP 服务器缺少 `cmsis_gcc.h`，工程内 6 个 CMSIS 头文件的内容与已核对的 5.4.0 版本匹配。
+   保留 AC5 HardFault 的栈选择，按板级 SRAM 初始化和原始绝对地址放置 CCM 及 FSMC NE3 两组内存池。
+   检查池与分配表的 4 个符号地址、实际长度及装载段，外部 SRAM 未并入普通 RAM。
+3. Nordic 工程核对配套的启动文件、复位指令和向量，选择同一 SDK 的 GCC 移植层并检查 RTC1 和 RADIO。
+   MM32F031 保留定制时基，MM32F103 区分注释与有效向量。CH32 保留调度异常映射与 RT-Thread 初始化表。
+   M55M1 除 Flash 复位表外，还核验 DTCM 运行中断表与复制条目。
+4. GD32F4 和 H7 缺少两份配套 GNU 文件时，仅接受已核对的静态片内主区和标准复位序列。
+   H759 保留 32 KiB 初始化，F470 保留原始启动未调用 `SystemInit` 的行为。HC32F460 保留 SRAM 等待配置、
+   地址 `0x400` 的 32 字节 ICG 和命令表。AT32 厂商脚本中的初始栈地址按 8 字节边界调整。
+5. 部分旧工程与 newlib 的时间类型重复，或同时依赖浮点输入与输出。在生成目录提供特定头文件的兼容副本，
+   分别传递 `_printf_float` 和 `_scanf_float` 链接选项。工程源码保持原值。
+
+### 筛选范围与未通过项目
+
+新选的非 STM32 第三方样本共 21 个工程、25 个目标，纳入 14 个工程、15 个目标。
+另有 GD32F470 的 `10_TT_chip_ram(code+data)`、`20_TT_ext_sdram(code+data)` 和
+`21_TT_bootloader` 需要各自的复位流程和分区依据。下列 7 个工程均未纳入。
+
+| 仓库与提交 | 主要原因 |
+| --- | --- |
+| [Elichikaa/GD32F407VET6-FreeRTOS-LVGL-SPI-DMA `912b128dda6b`](https://github.com/Elichikaa/GD32F407VET6-FreeRTOS-LVGL-SPI-DMA/blob/912b128dda6bb590cd96f4f2b141c5c1e77b7fbb/project/MDK/project.uvprojx) | 自定义 SCT 描述的空间超出器件主区，试编译生成的 ELF 超出器件主 RAM 4,880 字节 |
+| [fkrnmb/AT32-LVGL `b4c99292b05b`](https://github.com/fkrnmb/AT32-LVGL/blob/b4c99292b05b16488c5c02e3a7603de78e9d2eb6/AT32.uvprojx) | LCD 驱动的 C++ 引用类型与 GCC 的 `uint32_t` 类型有差异 |
+| [ChJhonas/FreeRTOS-in-HC32L13X `e0cfbf3b3372`](https://github.com/ChJhonas/FreeRTOS-in-HC32L13X/blob/e0cfbf3b3372a39dd24fa33dca245ca6b970e107/MDK/HC32_FreeRTOS.uvprojx) | FreeRTOS 9 的移植层和 `SystemCoreClock` 声明需要核对 |
+| [canyoukissmehaha-jpg/HC32F460PETB_freeRTOS `71ee1ddd1dfb`](https://github.com/canyoukissmehaha-jpg/HC32F460PETB_freeRTOS/blob/71ee1ddd1dfb67187852cbe672c9cc767335d428/MDK-ARM/HC32F460PETB_freeRTOS.uvprojx) | 缺少配套 DFP 中的 `hc32f460.h` |
+| [MyLoveJayChou/HC32L19x_BASE_PROJECT_BY_FREERTOS `039aa6cd6cfc`](https://github.com/MyLoveJayChou/HC32L19x_BASE_PROJECT_BY_FREERTOS/blob/039aa6cd6cfcde84aaa4feac8597a3b8e2cf5d98/MDK-ARM/HC32L19X.uvprojx) | FreeRTOS 11.1.0 的 CM0 移植层涉及独立汇编、MPU 选项和 SysTick 命名 |
+| [ExploreEmbedded/LPC1768-FreeRTOS `2162e6ffac4d`](https://github.com/ExploreEmbedded/LPC1768-FreeRTOS/blob/2162e6ffac4d25cb1e3b920a4bd4d0dec934313a/RTOS_TaskSwitching/RTOS_01.uvproj) | 缺少 `lpc17xx.h`，还需核对 FreeRTOS 7.2.0 的移植层 |
+| [no744/GD32F407_Template `824a1eed5766`](https://github.com/no744/GD32F407_Template/blob/824a1eed576665658157babde8f793dddfd5f442/Project/GD32F407.uvprojx) | LVGL 示例缺少业务头文件 `ui.h` |
+
+另检查 25 个厂商 SDK 工程。新唐同版 BSP 中的 `FreeRTOS/Blinky`、`FreeRTOS/TicklessIdle` 和
+`StdDriver/SDH_FATFS` 的工程主区与现有 BSP 脚本有差异，未纳入通过数。
+首轮 STM32 的[六项失败记录](#未纳入的候选工程和运行边界)中仍有四项待处理。工程清单能够记录
+`stack_monitor.c` 的位置，无法恢复缺失的业务实现。IoT 工程还缺少有效的存储和网络入口，
+MP3 工程涉及 Helix 专用汇编，以太网文件传输工程仍需适配旧版 RVDS 和 lwIP 的时间类型。
+
+上述工程为按依赖和公开资料筛选的验证样本。确认范围为转换、完整构建、静态固件检查与镜像一致性。
+实板启动、外部内存、电机与充电控制、射频、网络收发、文件读写和实时调度尚待验证。

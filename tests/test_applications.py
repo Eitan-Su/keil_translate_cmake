@@ -9,7 +9,7 @@ from devices.stm32 import contiguous_sram, ethernet_dma, ethernet_sections
 from firmware_validation import target_regions
 from keil_to_cmake import KeilProjectToCMake
 from sdk_sources import BatchError, load_catalog
-from tools.check_applications import CATALOG, check_sources, source_inputs
+from tools.check_applications import CATALOG, MIDDLEWARE, MODULES, check_sources, expected_targets, source_inputs
 
 
 class ApplicationTests(unittest.TestCase):
@@ -21,25 +21,51 @@ class ApplicationTests(unittest.TestCase):
 
     def test_pinned_projects_and_minimum_coverage(self):
         catalog = load_catalog(CATALOG, [], {})
-        cases = []
         for sdk in catalog:
             source = sdk["source"]
             commit = source["url"].split("/")[-1]
             self.assertRegex(commit, "^[0-9a-f]{40}$")
             self.assertTrue(source["root"].endswith("-" + commit))
             self.assertEqual(sdk["version"], commit[:12])
-            for path, case in sdk["checks"].items():
-                self.assertTrue(path.endswith((".uvprojx", ".uvproj")))
-                self.assertTrue(case["functions"])
-                self.assertEqual("FreeRTOS" in case["modules"], bool(case.get("port")))
-                cases.append(case)
-        self.assertGreaterEqual(len(catalog), 6)
-        self.assertGreaterEqual(len(cases), 8)
-        self.assertGreaterEqual(sum(c["sources"] for c in cases), 890)
+        targets = expected_targets(catalog)
+        for (sdk, path, target), case in targets.items():
+            self.assertTrue(path.endswith((".uvprojx", ".uvproj")))
+            self.assertTrue(case["functions"])
+            self.assertTrue(set(case["modules"]) <= MODULES.keys())
+            if "FreeRTOS" in case["modules"]:
+                self.assertIn("port", case)
+        cases = list(targets.values())
+        self.assertGreaterEqual(len(catalog), 20)
+        self.assertGreaterEqual(len({key[:2] for key in targets}), 24)
+        self.assertGreaterEqual(len(cases), 25)
+        self.assertGreaterEqual(sum(c["sources"] for c in cases), 2191)
+        non_st = {k[:2] for k, case in targets.items() if not case["device"].startswith("STM32")}
+        self.assertGreaterEqual(len(non_st), 14)
         counts = Counter(m for c in cases for m in c["modules"])
-        self.assertGreaterEqual(counts, Counter(FreeRTOS=6, FatFs=3, lwIP=3, LVGL=1))
+        self.assertGreaterEqual(counts, Counter(FreeRTOS=21, FatFs=3, lwIP=5, LVGL=2, NimBLE=3, libmodbus=1,
+                                                FreeModbus=1))
+        oxygen = targets[("oxygen", "Project.uvprojx", "Target 1")]
+        self.assertIn("FatFs-write", oxygen["modules"])
+        self.assertEqual(len(set(oxygen["rte_sources"])), 11)
+        self.assertIn("xPortSysTickHandler", oxygen["functions"])
         self.assertTrue(any({"FreeRTOS", "FatFs", "lwIP"} <= set(c["modules"]) and c.get("dma")
                             for c in cases))
+
+    def test_middleware_sources_agree_with_sdk_catalog_and_include_all_targets(self):
+        ids = {s["id"]: s["source"] for s in load_catalog(CATALOG.with_name("sdk_catalog.json"), [], {})}
+        catalog = load_catalog(MIDDLEWARE, [], {})
+        for sdk in catalog:
+            if sdk["id"] in ids:
+                self.assertEqual(sdk["source"], ids[sdk["id"]])
+            self.assertEqual(set(sdk["include"]), set(sdk["checks"]))
+        targets = expected_targets(catalog)
+        self.assertGreaterEqual(len({key[:2] for key in targets}), 22)
+        self.assertGreaterEqual(len(targets), 30)
+        self.assertGreaterEqual(sum(c["sources"] for c in targets.values()), 1358)
+        modules = Counter(module for case in targets.values() for module in case["modules"])
+        self.assertGreaterEqual(modules, Counter({"FreeRTOS": 22, "RT-Thread": 1, "FatFs": 7, "lwIP": 9}))
+        with self.assertRaisesRegex(BatchError, "重复"):
+            expected_targets(catalog * 2)
 
     def test_all_enabled_sources_must_compile_once(self):
         self.project.write_text(r"""<Project><Targets><Target><TargetName>App</TargetName>
@@ -72,10 +98,33 @@ class ApplicationTests(unittest.TestCase):
             check_sources(sources, commands, correct)
         port = self.root / "FreeRTOS" / correct
         port.mkdir(parents=True)
+        (port / "port.c").touch()
         (port / "portmacro.h").touch()
         check_sources(sources, commands, correct)
         with self.assertRaisesRegex(BatchError, "移植层"):
             check_sources(sources, commands, "portable/GCC/ARM_CM3")
+
+    def test_rte_sources_require_exact_component_version_count_and_port(self):
+        rte = self.root / "cmake/sources/RTE"
+        names = ("ARM.CMSIS-FreeRTOS.11.2.0/Source/portable/GCC/ARM_CM4F/port.c",
+                 "ARM.CMSIS-FreeRTOS.11.2.0/Source/portable/MemMang/heap_4.c")
+        port = rte / names[0]
+        port.parent.mkdir(parents=True)
+        port.touch()
+        port.with_name("portmacro.h").touch()
+        commands = [{"directory": str(rte), "file": name} for name in names]
+
+        def check(rows, arch="ARM_CM4F"):
+            check_sources([], rows, "portable/GCC/" + arch, runtime=False, rte_sources=names, rte_root=rte)
+
+        check(commands)
+        for bad in (commands[:1], commands + commands[:1],
+                    [dict(c, file=c["file"].replace("11.2.0", "11.1.0")) for c in commands],
+                    [dict(c, file=c["file"].replace("heap_4", "heap_1")) for c in commands]):
+            with self.assertRaisesRegex(BatchError, "RTE"):
+                check(bad)
+        with self.assertRaisesRegex(BatchError, "移植层"):
+            check(commands, "ARM_CM0")
 
     def test_both_banks_must_be_enabled_and_match_hardware(self):
         preset = devices.lookup("STM32F407VETx")

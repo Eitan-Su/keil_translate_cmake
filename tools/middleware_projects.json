@@ -1,0 +1,483 @@
+{
+  "schema_version": 1,
+  "sdks": [
+    {
+      "id": "at32f402-405",
+      "version": "b7892df432e2",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/ArteryTek/AT32F402_405_Firmware_Library/zip/b7892df432e2fded996626a4c9363a7ffba62171",
+        "sha256": "4c757e93d00fe52e74cc76dcb938faf78fbd94a43d87b3fc89f1e60d8ea790b2",
+        "format": "zip",
+        "root": "AT32F402_405_Firmware_Library-b7892df432e2fded996626a4c9363a7ffba62171"
+      },
+      "include": [
+        "project/at_start_f402/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx",
+        "project/at_start_f405/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx",
+        "utilities/at32f402_405_freertos_demo/mdk_v5/freertos_demo.uvprojx"
+      ],
+      "checks": {
+        "project/at_start_f402/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx": {
+          "target": "msc_only_fat32",
+          "device": "AT32F402RCT7",
+          "sources": 24,
+          "flash_start": "0x08000000",
+          "flash_size": "0x40000",
+          "stack": "0x200197F8",
+          "modules": ["FatFs"],
+          "runtime": false,
+          "functions": ["usbh_msc_read", "usbh_msc_write"]
+        },
+        "project/at_start_f405/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx": [
+          {
+            "target": "msc_only_fat32_fs",
+            "device": "AT32F405RCT7",
+            "sources": 24,
+            "flash_start": "0x08000000",
+            "flash_size": "0x40000",
+            "stack": "0x200197F8",
+            "modules": ["FatFs"],
+            "runtime": false,
+            "functions": ["usbh_msc_read", "usbh_msc_write"]
+          },
+          {
+            "target": "msc_only_fat32_hs",
+            "device": "AT32F405RCT7",
+            "sources": 24,
+            "flash_start": "0x08000000",
+            "flash_size": "0x40000",
+            "stack": "0x200197F8",
+            "modules": ["FatFs"],
+            "runtime": false,
+            "functions": ["usbh_msc_read", "usbh_msc_write"]
+          }
+        ],
+        "utilities/at32f402_405_freertos_demo/mdk_v5/freertos_demo.uvprojx": [
+          {
+            "target": "402_freertos_demo_ac5",
+            "device": "AT32F402RCT7",
+            "sources": 37,
+            "flash_start": "0x08000000",
+            "flash_size": "0x40000",
+            "stack": "0x200197F8",
+            "modules": ["FreeRTOS"],
+            "port": "portable/GCC/ARM_CM4F",
+            "functions": ["led2_task_function", "led3_task_function"]
+          },
+          {
+            "target": "402_freertos_demo_ac6",
+            "device": "AT32F402RCT7",
+            "sources": 37,
+            "flash_start": "0x08000000",
+            "flash_size": "0x40000",
+            "stack": "0x200197F8",
+            "modules": ["FreeRTOS"],
+            "port": "portable/GCC/ARM_CM4F",
+            "functions": ["led2_task_function", "led3_task_function"]
+          },
+          {
+            "target": "405_freertos_demo_ac5",
+            "device": "AT32F405RCT7",
+            "sources": 37,
+            "flash_start": "0x08000000",
+            "flash_size": "0x40000",
+            "stack": "0x200197F8",
+            "modules": ["FreeRTOS"],
+            "port": "portable/GCC/ARM_CM4F",
+            "functions": ["led2_task_function", "led3_task_function"]
+          },
+          {
+            "target": "405_freertos_demo_ac6",
+            "device": "AT32F405RCT7",
+            "sources": 37,
+            "flash_start": "0x08000000",
+            "flash_size": "0x40000",
+            "stack": "0x200197F8",
+            "modules": ["FreeRTOS"],
+            "port": "portable/GCC/ARM_CM4F",
+            "functions": ["led2_task_function", "led3_task_function"]
+          }
+        ]
+      }
+    },
+    {
+      "id": "at32f415-gpio",
+      "version": "2.1.9",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/ArteryTek/AT32F415_Firmware_Library/zip/169f2de8932dcb0d96e42bc7f58e53bb3fcdeef1",
+        "sha256": "5de8c22c3f41d3341f3914ea90b1d1c1fb37d8f2ded4cd5409503ac61997de6f",
+        "format": "zip",
+        "root": "AT32F415_Firmware_Library-169f2de8932dcb0d96e42bc7f58e53bb3fcdeef1"
+      },
+      "include": [
+        "project/at_start_f415/examples/sdio/sdio_fatfs/mdk_v5/sdio_fatfs.uvprojx",
+        "project/at_start_f415/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx",
+        "utilities/at32f415_freertos_demo/mdk_v5/freertos_demo.uvprojx"
+      ],
+      "checks": {
+        "project/at_start_f415/examples/sdio/sdio_fatfs/mdk_v5/sdio_fatfs.uvprojx": {
+          "target": "sdio_fatfs",
+          "device": "-AT32F415RCT7",
+          "sources": 17,
+          "flash_start": "0x08000000",
+          "flash_size": "0x40000",
+          "stack": "0x20007FF8",
+          "modules": ["FatFs"],
+          "functions": ["sd_init", "sd_read_disk", "sd_write_disk"]
+        },
+        "project/at_start_f415/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx": {
+          "target": "msc_only_fat32",
+          "device": "-AT32F415RCT7",
+          "sources": 23,
+          "flash_start": "0x08000000",
+          "flash_size": "0x40000",
+          "stack": "0x20007FF8",
+          "modules": ["FatFs"],
+          "runtime": false,
+          "functions": ["usbh_msc_read", "usbh_msc_write"]
+        },
+        "utilities/at32f415_freertos_demo/mdk_v5/freertos_demo.uvprojx": [
+          {
+            "target": "freertos_demo_ac5",
+            "device": "-AT32F415RCT7",
+            "sources": 36,
+            "flash_start": "0x08000000",
+            "flash_size": "0x40000",
+            "stack": "0x20007FF8",
+            "modules": ["FreeRTOS"],
+            "port": "portable/GCC/ARM_CM3",
+            "functions": ["led2_task_function", "led3_task_function"]
+          },
+          {
+            "target": "freertos_demo_ac6",
+            "device": "-AT32F415RCT7",
+            "sources": 36,
+            "flash_start": "0x08000000",
+            "flash_size": "0x40000",
+            "stack": "0x20007FF8",
+            "modules": ["FreeRTOS"],
+            "port": "portable/GCC/ARM_CM3",
+            "functions": ["led2_task_function", "led3_task_function"]
+          }
+        ]
+      }
+    },
+    {
+      "id": "at32f423",
+      "version": "a18f83a5e69f",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/ArteryTek/AT32F423_Firmware_Library/zip/a18f83a5e69f8c140ac75e694359c08e2973de85",
+        "sha256": "e77ffc509584e610dea23c815692daa8f900eb7651f13513f2484bc3c9a0e2a1",
+        "format": "zip",
+        "root": "AT32F423_Firmware_Library-a18f83a5e69f8c140ac75e694359c08e2973de85"
+      },
+      "include": [
+        "project/at_start_f423/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx",
+        "utilities/at32f423_freertos_demo/mdk_v5/freertos_demo.uvprojx"
+      ],
+      "checks": {
+        "project/at_start_f423/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx": {
+          "target": "msc_only_fat32",
+          "device": "-AT32F423VCT7",
+          "sources": 24,
+          "flash_start": "0x08000000",
+          "flash_size": "0x40000",
+          "stack": "0x2000BFF8",
+          "modules": ["FatFs"],
+          "runtime": false,
+          "functions": ["usbh_msc_read", "usbh_msc_write"]
+        },
+        "utilities/at32f423_freertos_demo/mdk_v5/freertos_demo.uvprojx": [
+          {
+            "target": "freertos_demo_ac5",
+            "device": "-AT32F423VCT7",
+            "sources": 38,
+            "flash_start": "0x08000000",
+            "flash_size": "0x40000",
+            "stack": "0x2000BFF8",
+            "modules": ["FreeRTOS"],
+            "port": "portable/GCC/ARM_CM4F",
+            "functions": ["led2_task_function", "led3_task_function"]
+          },
+          {
+            "target": "freertos_demo_ac6",
+            "device": "-AT32F423VCT7",
+            "sources": 38,
+            "flash_start": "0x08000000",
+            "flash_size": "0x40000",
+            "stack": "0x2000BFF8",
+            "modules": ["FreeRTOS"],
+            "port": "portable/GCC/ARM_CM4F",
+            "functions": ["led2_task_function", "led3_task_function"]
+          }
+        ]
+      }
+    },
+    {
+      "id": "at32l021",
+      "version": "14bcd992ee2d",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/ArteryTek/AT32L021_Firmware_Library/zip/14bcd992ee2dde1a2218e5e33f132a45a0c6abaf",
+        "sha256": "7c2ed37db30e0e37c3e853a62107acd334ceb4aa24a97d20f75eee14ae847b9d",
+        "format": "zip",
+        "root": "AT32L021_Firmware_Library-14bcd992ee2dde1a2218e5e33f132a45a0c6abaf"
+      },
+      "include": ["utilities/at32l021_freertos_demo/mdk_v5/freertos_demo.uvprojx"],
+      "checks": {
+        "utilities/at32l021_freertos_demo/mdk_v5/freertos_demo.uvprojx": [
+          {
+            "target": "freertos_demo_ac5",
+            "device": "AT32L021C8T7",
+            "sources": 35,
+            "flash_start": "0x08000000",
+            "flash_size": "0x10000",
+            "stack": "0x200023F8",
+            "modules": ["FreeRTOS"],
+            "port": "portable/GCC/ARM_CM0",
+            "functions": ["led2_task_function", "led3_task_function"]
+          },
+          {
+            "target": "freertos_demo_ac6",
+            "device": "AT32L021C8T7",
+            "sources": 35,
+            "flash_start": "0x08000000",
+            "flash_size": "0x10000",
+            "stack": "0x200023F8",
+            "modules": ["FreeRTOS"],
+            "port": "portable/GCC/ARM_CM0",
+            "functions": ["led2_task_function", "led3_task_function"]
+          }
+        ]
+      }
+    },
+    {
+      "id": "at32wb415",
+      "version": "491fe6b757a8",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/ArteryTek/AT32WB415_Firmware_Library/zip/491fe6b757a8af7b3a646c897361580487d8b96d",
+        "sha256": "0639dafaab9231cc9fea3870237db41d68cc00a0222319dd81611c943d629072",
+        "format": "zip",
+        "root": "AT32WB415_Firmware_Library-491fe6b757a8af7b3a646c897361580487d8b96d"
+      },
+      "include": [
+        "project/at_start_wb415/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx",
+        "utilities/at32wb415_freertos_demo/mdk_v5/freertos_demo.uvprojx"
+      ],
+      "checks": {
+        "project/at_start_wb415/examples/usb_host/msc_only_fat32/mdk_v5/msc_only_fat32.uvprojx": {
+          "target": "msc_only_fat32",
+          "device": "-AT32WB415CCU7-7",
+          "sources": 23,
+          "flash_start": "0x08000000",
+          "flash_size": "0x40000",
+          "stack": "0x20007FF8",
+          "modules": ["FatFs"],
+          "runtime": false,
+          "functions": ["usbh_msc_read", "usbh_msc_write"]
+        },
+        "utilities/at32wb415_freertos_demo/mdk_v5/freertos_demo.uvprojx": [
+          {
+            "target": "freertos_demo_ac5",
+            "device": "-AT32WB415CCU7-7",
+            "sources": 35,
+            "flash_start": "0x08000000",
+            "flash_size": "0x40000",
+            "stack": "0x20007FF8",
+            "modules": ["FreeRTOS"],
+            "port": "portable/GCC/ARM_CM3",
+            "functions": ["led2_task_function", "led3_task_function"]
+          },
+          {
+            "target": "freertos_demo_ac6",
+            "device": "-AT32WB415CCU7-7",
+            "sources": 35,
+            "flash_start": "0x08000000",
+            "flash_size": "0x40000",
+            "stack": "0x20007FF8",
+            "modules": ["FreeRTOS"],
+            "port": "portable/GCC/ARM_CM3",
+            "functions": ["led2_task_function", "led3_task_function"]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ch32f20x",
+      "version": "d54bae0574c2",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/openwch/ch32f20x/zip/d54bae0574c23504c31c40f036718d4320962950",
+        "sha256": "8367f616229d30a4674ee8c5dce8f88e51cf7a8b5ac376154380350be90e4549",
+        "format": "zip",
+        "root": "ch32f20x-d54bae0574c23504c31c40f036718d4320962950"
+      },
+      "include": ["EVT/EXAM/FreeRTOS/FreeRTOS_Core/FreeRTOS_Core.uvprojx", "EVT/EXAM/RT_Thread/RT_Thread_Core/RT_Thread_Core.uvprojx"],
+      "checks": {
+        "EVT/EXAM/FreeRTOS/FreeRTOS_Core/FreeRTOS_Core.uvprojx": {
+          "target": "CH32F20x",
+          "device": "CH32F207VC",
+          "sources": 37,
+          "flash_start": "0x08000000",
+          "flash_size": "0x40000",
+          "stack": "0x20010000",
+          "modules": ["FreeRTOS"],
+          "port": "cmake/sources/FreeRTOS/10.4.6/ARM_CM3",
+          "functions": ["task1_task", "task2_task"]
+        },
+        "EVT/EXAM/RT_Thread/RT_Thread_Core/RT_Thread_Core.uvprojx": {
+          "target": "CH32F20x",
+          "device": "CH32F207VC",
+          "sources": 63,
+          "flash_start": "0x08000000",
+          "flash_size": "0x40000",
+          "stack": "0x20010000",
+          "modules": ["RT-Thread"],
+          "functions": ["keilforge_rt_entry", "finsh_system_init", "rt_hw_board_init"]
+        }
+      }
+    },
+    {
+      "id": "m55",
+      "version": "066a66f97d5e",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/OpenNuvoton/M55M1BSP/zip/066a66f97d5e7e20b8b4e4faf650db631dd02615",
+        "sha256": "c9f095c8a1a460a7c4b956433e444f135e41d20be8c64da60a1aa23bdceeb388",
+        "root": "M55M1BSP-066a66f97d5e7e20b8b4e4faf650db631dd02615",
+        "format": "zip"
+      },
+      "include": [
+        "SampleCode/NuMaker-M55M1/LwIP_MQTT/Keil/LwIP_MQTT.uvprojx",
+        "SampleCode/NuMaker-M55M1/LwIP_TCP_EchoClient/Keil/LwIP_TCP_EchoClient.uvprojx",
+        "SampleCode/NuMaker-M55M1/LwIP_TCP_EchoServer/Keil/LwIP_TCP_EchoServer.uvprojx",
+        "SampleCode/NuMaker-M55M1/LwIP_UDP_EchoClient/Keil/LwIP_UDP_EchoClient.uvprojx",
+        "SampleCode/NuMaker-M55M1/LwIP_UDP_EchoServer/Keil/LwIP_UDP_EchoServer.uvprojx",
+        "SampleCode/NuMaker-M55M1/LwIP_httpd_netconn/Keil/LwIP_httpd_netconn.uvprojx",
+        "SampleCode/NuMaker-M55M1/LwIP_httpd_socket/Keil/LwIP_httpd_socket.uvprojx",
+        "SampleCode/NuMaker-M55M1/LwIP_tftp_client/Keil/LwIP_tftp_client.uvprojx",
+        "SampleCode/NuMaker-M55M1/LwIP_tftp_server/Keil/LwIP_tftp_server.uvprojx"
+      ],
+      "checks": {
+        "SampleCode/NuMaker-M55M1/LwIP_MQTT/Keil/LwIP_MQTT.uvprojx": {
+          "target": "LwIP_MQTT",
+          "device": "M55M1H2LJAE",
+          "sources": 165,
+          "flash_start": "0x00100000",
+          "flash_size": "0x200000",
+          "stack": "0x20020000",
+          "modules": ["FreeRTOS", "lwIP"],
+          "port": "portable/GCC/ARM_CM55_NTZ/non_secure",
+          "runtime": false,
+          "functions": [
+            "mqtt_client_publish",
+            "mqtt_client_subscribe",
+            "mqtt_client_connect",
+            "EMAC_Open",
+            "EMAC_ReceivePkt",
+            "EMAC_TransmitPkt"
+          ]
+        },
+        "SampleCode/NuMaker-M55M1/LwIP_TCP_EchoClient/Keil/LwIP_TCP_EchoClient.uvprojx": {
+          "target": "LwIP_TCP_EchoClient",
+          "device": "M55M1H2LJAE",
+          "sources": 62,
+          "flash_start": "0x00100000",
+          "flash_size": "0x200000",
+          "stack": "0x20020000",
+          "modules": ["FreeRTOS", "lwIP"],
+          "port": "portable/GCC/ARM_CM55_NTZ/non_secure",
+          "runtime": false,
+          "functions": ["tcp_echoclient_netconn_init", "EMAC_Open", "EMAC_ReceivePkt", "EMAC_TransmitPkt"]
+        },
+        "SampleCode/NuMaker-M55M1/LwIP_TCP_EchoServer/Keil/LwIP_TCP_EchoServer.uvprojx": {
+          "target": "LwIP_TCP_EchoServer",
+          "device": "M55M1H2LJAE",
+          "sources": 62,
+          "flash_start": "0x00100000",
+          "flash_size": "0x200000",
+          "stack": "0x20020000",
+          "modules": ["FreeRTOS", "lwIP"],
+          "port": "portable/GCC/ARM_CM55_NTZ/non_secure",
+          "runtime": false,
+          "functions": ["tcp_echoserver_netconn_init", "EMAC_Open", "EMAC_ReceivePkt", "EMAC_TransmitPkt"]
+        },
+        "SampleCode/NuMaker-M55M1/LwIP_UDP_EchoClient/Keil/LwIP_UDP_EchoClient.uvprojx": {
+          "target": "LwIP_UDP_EchoClient",
+          "device": "M55M1H2LJAE",
+          "sources": 62,
+          "flash_start": "0x00100000",
+          "flash_size": "0x200000",
+          "stack": "0x20020000",
+          "modules": ["FreeRTOS", "lwIP"],
+          "port": "portable/GCC/ARM_CM55_NTZ/non_secure",
+          "runtime": false,
+          "functions": ["udp_echoclient_netconn_init", "EMAC_Open", "EMAC_ReceivePkt", "EMAC_TransmitPkt"]
+        },
+        "SampleCode/NuMaker-M55M1/LwIP_UDP_EchoServer/Keil/LwIP_UDP_EchoServer.uvprojx": {
+          "target": "LwIP_UDP_EchoServer",
+          "device": "M55M1H2LJAE",
+          "sources": 62,
+          "flash_start": "0x00100000",
+          "flash_size": "0x200000",
+          "stack": "0x20020000",
+          "modules": ["FreeRTOS", "lwIP"],
+          "port": "portable/GCC/ARM_CM55_NTZ/non_secure",
+          "runtime": false,
+          "functions": ["udp_echoserver_netconn_init", "EMAC_Open", "EMAC_ReceivePkt", "EMAC_TransmitPkt"]
+        },
+        "SampleCode/NuMaker-M55M1/LwIP_httpd_netconn/Keil/LwIP_httpd_netconn.uvprojx": {
+          "target": "LwIP_httpd_netconn",
+          "device": "M55M1H2LJAE",
+          "sources": 63,
+          "flash_start": "0x00100000",
+          "flash_size": "0x200000",
+          "stack": "0x20020000",
+          "modules": ["FreeRTOS", "lwIP"],
+          "port": "portable/GCC/ARM_CM55_NTZ/non_secure",
+          "runtime": false,
+          "functions": ["http_server_netconn_init", "EMAC_Open", "EMAC_ReceivePkt", "EMAC_TransmitPkt"]
+        },
+        "SampleCode/NuMaker-M55M1/LwIP_httpd_socket/Keil/LwIP_httpd_socket.uvprojx": {
+          "target": "LwIP_httpd_socket",
+          "device": "M55M1H2LJAE",
+          "sources": 63,
+          "flash_start": "0x00100000",
+          "flash_size": "0x200000",
+          "stack": "0x20020000",
+          "modules": ["FreeRTOS", "lwIP"],
+          "port": "portable/GCC/ARM_CM55_NTZ/non_secure",
+          "runtime": false,
+          "functions": ["http_server_socket_init", "EMAC_Open", "EMAC_ReceivePkt", "EMAC_TransmitPkt"]
+        },
+        "SampleCode/NuMaker-M55M1/LwIP_tftp_client/Keil/LwIP_tftp_client.uvprojx": {
+          "target": "LwIP_tftp_client",
+          "device": "M55M1H2LJAE",
+          "sources": 62,
+          "flash_start": "0x00100000",
+          "flash_size": "0x200000",
+          "stack": "0x20020000",
+          "modules": ["FreeRTOS", "lwIP"],
+          "port": "portable/GCC/ARM_CM55_NTZ/non_secure",
+          "runtime": false,
+          "functions": ["tftp_client_init", "EMAC_Open", "EMAC_ReceivePkt", "EMAC_TransmitPkt"]
+        },
+        "SampleCode/NuMaker-M55M1/LwIP_tftp_server/Keil/LwIP_tftp_server.uvprojx": {
+          "target": "LwIP_tftp_server",
+          "device": "M55M1H2LJAE",
+          "sources": 62,
+          "flash_start": "0x00100000",
+          "flash_size": "0x200000",
+          "stack": "0x20020000",
+          "modules": ["FreeRTOS", "lwIP"],
+          "port": "portable/GCC/ARM_CM55_NTZ/non_secure",
+          "runtime": false,
+          "functions": ["tftp_server_init", "EMAC_Open", "EMAC_ReceivePkt", "EMAC_TransmitPkt"]
+        }
+      }
+    }
+  ]
+}

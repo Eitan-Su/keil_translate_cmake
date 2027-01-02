@@ -371,7 +371,8 @@ def tool_facts(workspace: Workspace, output: Path, options: dict) -> dict:
 
 def generator_inputs(root: Path) -> dict:
     paths = [*root.glob("*.py"), *root.glob("devices/*.py"), *root.glob("devices/catalog.json"),
-             *root.glob(".cache/freertos-ports.json"), root / "tools" / "run_regression.py"]
+             *root.glob(".cache/freertos-ports.json"), *root.glob(".cache/cmsis-core.zip"),
+             root / "tools" / "run_regression.py"]
     return {p.relative_to(root).as_posix(): digest(p) for p in sorted(paths)}
 
 

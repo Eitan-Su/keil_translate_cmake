@@ -14,6 +14,76 @@ class Gd32Assets:
     notes: list[str]
 
 
+class MissingGnuPair(ValueError):
+    """Neither an exact startup nor the matching script is present."""
+
+
+def arm_reset(device: str, project: Path, target_name: str, sources: list[Path],
+              startup: Path, entries: list[str]) -> list[str]:
+    """Translate only reviewed GD32F4/H7 static, internal Flash reset sequences."""
+    from devices import lookup
+
+    families = {
+        "startup_gd32f407_427": (r"GD32F(407|427)", 98),
+        "startup_gd32f450_470": (r"GD32F(450|470)", 107),
+        "startup_gd32h7xx": (r"GD32H75[79]", 233),
+    }
+    family, count = families.get(startup.stem.lower(), ("", 0))
+    device = device.replace(" ", "").upper()
+    if not count or not re.fullmatch(family + r"[A-Z][A-Z0-9]\w*", device):
+        raise ValueError(f"GD32: matching SDK GCC startup/linker pair missing for {device}")
+    target = next(t for t in ET.parse(project).findall("Targets/Target")
+                  if t.findtext("TargetName") == target_name)
+    misc = target.find(".//ArmAdsMisc")
+    secondary = ["Ro1Chk", "Ro2Chk", "Ro3Chk", "Ir2Chk", "Ra1Chk", "Ra2Chk", "Ra3Chk", "NoZi4", "NoZi5"]
+    if (misc is None or target.findtext(".//LDads/useFile") != "0"
+            or target.findtext(".//LDads/umfTarg") != "1"
+            or misc.findtext("StupSel") != "8"
+            or any(misc.findtext(name) != "1" for name in ("Ir1Chk", "Im1Chk"))
+            or any(misc.findtext(name) != "0" for name in secondary) or _fixed_sections(sources)):
+        raise ValueError("GD32: 需要片内 Flash 启动与静态主区，额外分区或固定地址需单独适配")
+
+    def memory(name):
+        return tuple(_number(misc.findtext(f"OnChipMemories/{name}/{field}", "0"))
+                     for field in ("StartAddress", "Size"))
+
+    flash, ram = memory("OCR_RVCT4"), memory("OCR_RVCT9")
+    h7 = device.startswith("GD32H7")
+    preset = lookup(device)
+    primary = {(m["kind"], m["start"], m["size"]) for m in preset.core["memory"] if m.get("default")} \
+        if preset and preset.core else set()
+    if (("flash", *flash) not in primary or ("ram", *ram) not in primary
+            or flash != memory("IROM") or ram != memory("IRAM") or flash[0] != 0x08000000
+            or ram[0] != (0x24000000 if h7 else 0x20000000) or not flash[1] or ram[1] < 0x8000
+            or (misc.findtext("Im2Chk") != "0" and not
+                (h7 and misc.findtext("Im2Chk") == "1" and memory("OCR_RVCT10") == (0, 0x10000)))):
+        raise ValueError("GD32: 分区与器件默认主区不同，请指定配套的启动和链接文件")
+
+    text = re.sub(r";[^\n]*", "", startup.read_text(encoding="utf-8", errors="ignore"))
+    vectors = re.search(r"(?ms)^__Vectors\b(.*?)^__Vectors_End\b", text)
+    body = re.search(r"(?ms)^Reset_Handler\s+PROC\b(.*?)^\s*ENDP\b", text)
+    if (not vectors or len(entries) != count or entries[:2] != ["__initial_sp", "Reset_Handler"]
+            or not re.fullmatch(r"(\s*DCD\s+\w+){%d}\s*" % count, vectors[1])):
+        raise ValueError("GD32: 请核对 ARM 启动代码的完整中断向量表")
+    ops = [re.sub(r"\s+", "", ln) for ln in body[1].splitlines()
+           if ln.strip() and not ln.strip().startswith(("IMPORT ", "EXPORT "))] if body else []
+    main = ["LDRR0,=__main", "BXR0"]
+    init = ["LDRR0,=SystemInit", "BLXR0"]
+    if h7 and ops == [
+            "LDRR0,=|Image$$RW_IRAM1$$RW$$Base|", "ADDR1,R0,#0x8000", "LDRR2,=0x0",
+            "MEM_INITSTRDR2,R2,[R0],#8", "CMPR0,R1", "BNEMEM_INIT", *init, *main]:
+        return [
+            "    ldr r0, =_sstack", "    add r1, r0, #0x8000", "    movs r2, #0",
+            ".Linit_ram:", "    strd r2, r2, [r0], #8", "    cmp r0, r1", "    bne .Linit_ram",
+            "    bl SystemInit",
+        ]
+    if not h7 and ops == init + main:
+        return ["    bl SystemInit"]
+    if not h7 and ops == main:
+        return []
+    raise ValueError("GD32: 复位流程含未识别的初始化代码")
+
+
 def _without_comments(text: str) -> str:
     return re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
 
@@ -63,7 +133,7 @@ def select_assets(
     device: str, project: Path, target_name: str, sources: list[Path],
     original_startup: Path, arm_vectors: list[str], stack_heap: tuple[int, int],
 ) -> Gd32Assets:
-    match = re.fullmatch(r"(GD32[A-Z]\d{3})[A-Z]([0-9A-Z])[A-Z0-9_-]*", device, re.I)
+    match = re.fullmatch(r"(GD32[A-Z]\d{3})[A-Z]([0-9A-Z])[A-Z0-9_-]*", device.replace(" ", ""), re.I)
     if not match:
         raise ValueError(f"GD32: unsupported device identifier: {device}")
     expected = f"{match[1].lower()}x{match[2].upper()}_flash.ld"
@@ -71,6 +141,8 @@ def select_assets(
                else original_startup.parent.parent / "GCC")
     startup = gcc_dir / (original_startup.stem + ".S")
     sdk_linker = gcc_dir / "Ld" / expected
+    if not startup.exists() and not sdk_linker.exists():
+        raise MissingGnuPair(f"GD32: matching SDK GCC startup/linker pair missing: {startup}, {sdk_linker}")
     if not startup.is_file() or not sdk_linker.is_file():
         raise ValueError(f"GD32: matching SDK GCC startup/linker pair missing: {startup}, {sdk_linker}")
     startup_text = _without_comments(startup.read_text(encoding="utf-8"))

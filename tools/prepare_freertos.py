@@ -4,10 +4,22 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+import time
 import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from freertos_ports import BUNDLE, PORTS
+
+
+def download(url):
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(url, timeout=30) as response:
+                return response.read(128 * 1024).decode().replace("\r\n", "\n")
+        except OSError:
+            if attempt == 2:
+                raise
+            time.sleep(2 ** attempt)
 
 
 def prepare():
@@ -24,10 +36,7 @@ def prepare():
 
     bundle = {}
     for port in PORTS:
-        files = {}
-        for name in ("port.c", "portmacro.h"):
-            with urllib.request.urlopen(f"{port.url}/{name}", timeout=30) as response:
-                files[name] = response.read(128 * 1024).decode().replace("\r\n", "\n")
+        files = {name: download(f"{port.url}/{name}") for name in ("port.c", "portmacro.h")}
         port.verify(files)
         bundle[port.name] = files
     BUNDLE.parent.mkdir(exist_ok=True)

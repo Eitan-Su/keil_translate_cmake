@@ -10,6 +10,7 @@ on:
       - "*.py"
       - "tools/desktop_engine.py"
       - "tools/prepare_freertos.py"
+      - "tools/prepare_cmsis.py"
       - "tools/application_projects.json"
       - "tools/run_regression.py"
       - "tests/samples/pulse/**"
