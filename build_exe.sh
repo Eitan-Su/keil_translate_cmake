@@ -12,9 +12,9 @@ echo "[1/4] Checking Python..."
 echo "[2/4] Installing build dependencies..."
 "$PYTHON_BIN" -m pip install -r requirements.txt pyinstaller
 
-echo "[3/4] Cleaning previous executable and building KeilForge.exe..."
+echo "[3/4] Cleaning previous executable and building Keil2CMake.exe..."
 rm -rf build
-rm -f dist/KeilForge.exe
+rm -f dist/Keil2CMake.exe
 
 "$PYTHON_BIN" -B tools/prepare_freertos.py
 "$PYTHON_BIN" -m PyInstaller \
@@ -25,12 +25,12 @@ rm -f dist/KeilForge.exe
   --add-data "assets;assets" \
   --add-data "devices/catalog.json;devices" \
   --add-data ".cache/freertos-ports.json;." \
-  --icon "assets/keilforge-app-icon.ico" \
+  --icon "desktop/icons/icon.ico" \
   --version-file "assets/keilforge-version.txt" \
-  --name KeilForge \
+  --name Keil2CMake \
   main.py
 
 cp -f config.ini dist/config.ini
 
 echo "[4/4] Build complete."
-echo "Output: $SCRIPT_DIR/dist/KeilForge.exe"
+echo "Output: $SCRIPT_DIR/dist/Keil2CMake.exe"

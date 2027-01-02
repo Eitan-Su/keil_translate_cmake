@@ -13,7 +13,7 @@ async function testApplication() {
   const temp = await fs.mkdtemp(path.join(path.dirname(report), '..', 'ui-build-'))
   const output = path.join(temp, 'output')
   await fs.mkdir(output)
-  const args = ['--disable-gpu', '--user-data-dir=' + path.join(temp, 'profile')]
+  const args = ['--disable-gpu', '--disable-background-networking', '--user-data-dir=' + path.join(temp, 'profile')]
   if (process.getuid() === 0) args.push('--no-sandbox')
   const app = await electron.launch({
     executablePath: process.env.KEILFORGE_ELECTRON, args, timeout: 45000,

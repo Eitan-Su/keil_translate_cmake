@@ -123,7 +123,7 @@ aside {
   border-right: 1px solid var(--line); padding: 0 15px; overflow: auto;
 }
 .brand { display: flex; gap: 10px; align-items: center; height: 88px; padding: 0 9px; font-size: 21px; font-weight: 720; color: var(--ink); letter-spacing: -.9px }
-.brand img { width: 35px; border-radius: 10px; box-shadow: 0 3px 7px #3848df1c }
+.brand img { width: 35px; filter: drop-shadow(0 2px 3px #16204b26) }
 nav, .aside-bottom { display: flex; flex-direction: column; gap: 5px }
 .nav-btn, .recent button {
   justify-content: flex-start; height: 42px; gap: 12px; padding: 0 14px; border-radius: 9px;
@@ -142,6 +142,8 @@ nav, .aside-bottom { display: flex; flex-direction: column; gap: 5px }
 .recent svg { width: 15px }
 .aside-bottom { margin-top: auto }
 .version { display: flex; justify-content: space-between; padding: 18px 13px 23px; margin-top: 13px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted) }
+.version:hover:not(:disabled), .version b { color: var(--blue) }
+.version b { padding: 2px 6px; background: var(--active); border-radius: 6px; font-size: 11px }
 main { min-width: 0; min-height: 0; display: flex; flex-direction: column }
 .page-head, .action-bar, .canvas { width: 100%; max-width: var(--panel-max); padding: 0 var(--edge); margin: 0 auto }
 .page-head, .action-bar, .panel-heading, .actions, .panel-heading h3, .page-head h1, .action-bar>span {

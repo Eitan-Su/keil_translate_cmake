@@ -10,12 +10,12 @@ async function smoke() {
   const appDir = (await fs.readdir(directory)).find(name => /^(mac(-arm64|-x64)?|.*-unpacked)$/.test(name))
   assert.ok(appDir)
   const binary = {
-    win32: 'KeilForge.exe',
-    darwin: 'KeilForge.app/Contents/MacOS/KeilForge',
-    linux: 'keilforge',
+    win32: 'Keil2CMake.exe',
+    darwin: 'Keil2CMake.app/Contents/MacOS/Keil2CMake',
+    linux: 'keil2cmake',
   }[process.platform]
-  const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'KeilForge GUI-'))
-  const args = ['--disable-gpu', '--user-data-dir=' + profile]
+  const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'Keil2CMake GUI-'))
+  const args = ['--disable-gpu', '--disable-background-networking', '--user-data-dir=' + profile]
   if (process.platform === 'linux' && process.getuid() === 0) args.push('--no-sandbox')
   let app
   try {
@@ -26,6 +26,9 @@ async function smoke() {
     })
     assert.equal(await app.evaluate(({ app }) => app.isPackaged), true)
     const page = await app.firstWindow()
+    await page.locator('.brand').filter({ hasText: 'Keil2CMake' }).waitFor()
+    assert.equal(await page.title(), 'Keil2CMake')
+    await page.locator('.brand img').evaluate(img => img.decode())
     const button = name => page.getByRole('button', { name, exact: true })
     await button('体验示例').click()
     await page.getByRole('heading', { name: 'Pulse.uvprojx' }).waitFor()

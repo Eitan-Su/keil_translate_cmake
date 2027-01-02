@@ -1,12 +1,12 @@
 {
-  "name": "keilforge",
-  "productName": "KeilForge",
-  "desktopName": "keilforge.desktop",
+  "name": "keil2cmake",
+  "productName": "Keil2CMake",
+  "desktopName": "keil2cmake.desktop",
   "version": "2.0.0-beta.1",
   "private": true,
   "type": "module",
   "description": "Convert Keil projects to CMake and validate embedded builds",
-  "author": "KeilForge contributors",
+  "author": "Keil2CMake contributors",
   "license": "Apache-2.0",
   "main": "electron/main.cjs",
   "engines": {
@@ -15,12 +15,13 @@
   "scripts": {
     "dev": "npm run build && electron .",
     "start": "electron .",
-    "check": "tsc --noEmit && node --check electron/main.cjs && node --check electron/preload.cjs && node --check electron/runner.cjs",
+    "check": "tsc --noEmit && node --check electron/main.cjs && node --check electron/preload.cjs && node --check electron/runner.cjs && node --check electron/updates.cjs",
     "core": "node scripts/build-core.cjs",
     "build": "npm run check && npm run core && vite build",
     "test": "node --test tests/*.test.cjs",
     "test:e2e": "node tests/workbench.cjs",
-    "package": "npm run build && node scripts/freeze.cjs && electron-builder --publish never && node scripts/check-package.cjs"
+    "prepare:package": "npm run build && node scripts/freeze.cjs",
+    "package": "npm run prepare:package && electron-builder --publish never && node scripts/check-package.cjs"
   },
   "dependencies": {
     "react": "^19.2.0",
@@ -29,6 +30,7 @@
     "@radix-ui/react-dialog": "^1.1.15"
   },
   "devDependencies": {
+    "@electron/notarize": "2.5.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "electron": "^45.8.3",

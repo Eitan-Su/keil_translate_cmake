@@ -19,7 +19,7 @@ async function checkApp() {
     codex: '#!/bin/sh\n[ "$1" = exec ] || exit 2\ncat > "$TEST_INPUT"\necho "已收到构建诊断"\n',
     claude: '#!/bin/sh\nexit 3\n',
   }
-  const args = ['--disable-gpu', '--user-data-dir=' + profile]
+  const args = ['--disable-gpu', '--disable-background-networking', '--user-data-dir=' + profile]
   if (process.getuid() === 0) args.push('--no-sandbox')
   if (!packaged) args.push(path.resolve(__dirname, '..'))
   let app
@@ -54,6 +54,8 @@ async function checkApp() {
       shell.openPath = async dir => { global.testOutput = dir; return '' }
     }, promptFile)
     await button('工具链就绪').waitFor()
+    assert.equal(await page.title(), 'Keil2CMake')
+    assert.ok(await page.locator('.brand img').evaluate(img => img.complete && img.naturalWidth > 0))
     assert.equal(await page.evaluate(() => typeof window.require), 'undefined')
     assert.equal(await button('开始转换').isDisabled(), true)
     await shot('home')
@@ -192,10 +194,33 @@ async function checkApp() {
     await button('重新检测').click()
     await button('工具链就绪').waitFor()
     await shot('tools')
-    await button('偏好设置').click()
+    // 在主进程模拟 GitHub 版本记录，验证真实 IPC 与偏好设置。测试不会打开浏览器。
+    await app.evaluate(({ net, shell }) => {
+      global.updateCalls = 0
+      net.fetch = global.fetch = async () => {
+        global.updateCalls++
+        return Response.json([{ tag_name: 'v99.0.0', html_url: 'https://invalid.example' }])
+      }
+      shell.openExternal = async url => { global.openedRelease = url }
+    })
+    await button('查看版本更新').click()
+    await button('检查更新').click()
+    await button('查看新版').click()
+    assert.equal(await app.evaluate(() => global.openedRelease), 'https://github.com/Eitan-Su/keil_translate_cmake/releases/tag/v99.0.0')
+    await button('有新版本，查看版本更新').waitFor()
     await button('深色').click()
     await button('切换浅色').waitFor()
     await shot('settings')
+    await page.reload()
+    await button('有新版本，查看版本更新').click()
+    assert.equal(await app.evaluate(() => global.updateCalls), 1)
+    await page.getByRole('switch', { name: '启动时检查更新' }).click()
+    await page.reload()
+    await button('偏好设置').click()
+    assert.equal(await page.getByRole('switch', { name: '启动时检查更新' }).isChecked(), false)
+    await button('检查更新').click()
+    await button('查看新版').waitFor()
+    assert.equal(await app.evaluate(() => global.updateCalls), 2)
     // 工程读取失败时尚无 CMake 输出目录，也应支持两种求助方式。
     const invalid = path.join(root, 'Incomplete.uvproj')
     await fs.writeFile(invalid, '<Project/>')

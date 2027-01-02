@@ -1,11 +1,11 @@
 // 在每种原生打包环境中运行内置程序。测试覆盖资源位置、执行权限与 Python 模块打包。
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
-const { createReadStream } = require('node:fs')
-const { createHash } = require('node:crypto')
 const os = require('node:os')
 const path = require('node:path')
 const { startCore } = require('../electron/runner.cjs')
+const { productName } = require('../package.json')
+const { packagesFor, checksum } = require('./release.cjs')
 
 async function checkPackage() {
   const dir = path.resolve(__dirname, '../release')
@@ -13,7 +13,7 @@ async function checkPackage() {
   const apple = process.platform === 'darwin'
   const platformDir = entries.find(name => apple ? /^mac(-arm64|-x64)?$/.test(name) : name.endsWith('-unpacked'))
   assert.ok(platformDir, '找不到打包后的程序目录')
-  const resources = path.join(dir, platformDir, apple ? 'KeilForge.app/Contents/Resources' : 'resources')
+  const resources = path.join(dir, platformDir, apple ? productName + '.app/Contents/Resources' : 'resources')
   const suffix = process.platform === 'win32' ? '.exe' : ''
   const core = {
     bin: path.join(resources, 'bin/keilforge' + suffix),
@@ -41,19 +41,12 @@ async function checkPackage() {
     await fs.rm(temp, { recursive: true, force: true })
   }
 
-  const packages = entries.filter(name => /\.(AppImage|tar\.gz|zip|dmg|exe)$/.test(name)).sort()
-  const required = { linux: ['.AppImage', '.tar.gz'], win32: ['.exe', '.zip'], darwin: ['.dmg', '.zip'] }
-  const checksums = []
-  for (const suffix of required[process.platform]) {
-    assert.ok(packages.some(name => name.endsWith(suffix)), '缺少安装包 ' + suffix)
-  }
-  for (const name of packages) {
-    const hash = createHash('sha256')
-    for await (const data of createReadStream(path.join(dir, name))) hash.update(data)
-    checksums.push(hash.digest('hex') + '  ' + name)
-  }
-  await fs.writeFile(path.join(dir, 'SHA256SUMS.txt'), checksums.join('\n') + '\n')
-  console.log(checksums.join('\n'))
+  const osName = { linux: 'Linux', win32: 'Windows', darwin: 'macOS' }[process.platform]
+  const files = packagesFor(osName + '-' + process.arch.toUpperCase())
+  let sums = ''
+  for (const file of files) sums += await checksum(dir, file)
+  await fs.writeFile(path.join(dir, 'SHA256SUMS.txt'), sums)
+  console.log(sums)
 }
 
 checkPackage().catch(error => { console.error(error); process.exitCode = 1 })

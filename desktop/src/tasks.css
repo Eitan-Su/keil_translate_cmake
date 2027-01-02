@@ -66,6 +66,12 @@
 .subpage .panel-heading { margin-bottom: 17px }
 .subpage .panel .toggle { padding: 13px 0; font-weight: 500; font-size: 14px }
 .subpage .panel .toggle small { font-weight: 400 }
+.subpage .updates .panel-heading { margin-bottom: 4px; flex-wrap: wrap }
+.subpage .updates .toggle { padding: 14px 0 0; margin-top: 12px; border-top: 1px solid var(--line) }
+.updates h3 small { font-weight: 450; font-size: 13px }
+.updates .actions { gap: 16px }
+.update-result:not(:empty) { display: flex; align-items: center; gap: 7px; font-size: 13px; padding-top: 6px }
+.update-result svg { width: 16px; height: 16px }
 .subpage .panel .toggle + .toggle, .tool-list>div, .record { border-top: 1px solid var(--line) }
 .keys { display: flex; flex-wrap: wrap; gap: 18px 38px }
 .keys span { display: inline-flex; align-items: center; gap: 15px; font-size: 13px }

@@ -5,6 +5,8 @@ const invoke = name => (...values) => ipcRenderer.invoke('keilforge:' + name, ..
 contextBridge.exposeInMainWorld('desktop', {
   host: process.platform === 'darwin' ? 'macos' : process.platform === 'win32' ? 'windows' : 'linux',
   version: invoke('version'),
+  checkUpdates: invoke('checkUpdates'),
+  openRelease: invoke('openRelease'),
   chooseProject: invoke('chooseProject'),
   chooseFolder: invoke('chooseFolder'),
   sample: invoke('sample'),

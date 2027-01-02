@@ -9,6 +9,8 @@ import { AgentHelp } from './AgentHelp'
 import { Run } from './Run'
 import { HistoryPage, SettingsPage, ToolsPage, type Preferences } from './Pages'
 import { Modal } from './controls'
+import { useUpdates } from './Updates'
+import icon from '../../assets/keil2cmake.svg'
 import {
   api, fileName, initialSettings, messageOf, osNames, readLocal, requiredTools, unwrap,
   type Page, type Progress, type Project, type RecordItem, type Result, type Status, type Tool,
@@ -21,12 +23,14 @@ const nav = {
   tools: { icon: Wrench, title: '工具链' },
   settings: { icon: Settings2, title: '偏好设置' },
 }
-const defaults: Preferences = { theme: 'system', history: true, validate: true, vscode: true }
+const defaults: Preferences = { theme: 'system', history: true, validate: true, vscode: true, autoUpdate: true }
 
 export function App() {
   const [page, setPage] = useState<Page>('convert')
   const [version, setVersion] = useState('')
-  const [prefs, setPrefs] = useState(() => readLocal('preferences', defaults))
+  const [prefs, setPrefs] = useState(() => ({ ...defaults, ...readLocal<Partial<Preferences>>('preferences', {}) }))
+  const updates = useUpdates(version, prefs.autoUpdate)
+  const hasUpdate = updates.result?.status === 'available'
   const [systemDark, setSystemDark] = useState(matchMedia('(prefers-color-scheme: dark)').matches)
   const dark = prefs.theme === 'dark' || (prefs.theme === 'system' && systemDark)
   const [records, setRecords] = useState(() => readLocal<RecordItem[]>('records', []))
@@ -221,7 +225,7 @@ export function App() {
       }}
       onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDrag(false) }}>
       <aside>
-        <div className="brand"><img src="./mark.svg" alt="" />KeilForge</div>
+        <div className="brand"><img src={icon} alt="" />Keil2CMake</div>
         <nav>{(['convert', 'devices', 'history', 'tools'] as const).map(navigation)}</nav>
         {recent.length > 0 && <div className="recent">
           <div>最近工程</div>
@@ -234,7 +238,10 @@ export function App() {
         <div className="aside-bottom">
           {navigation('settings')}
           <button className="nav-btn" onClick={() => api.repository()}><Github/>项目仓库<ArrowUpRight/></button>
-          <div className="version"><span>v{version}</span><span>{osNames[api.host]}</span></div>
+          <button className="version" disabled={busy} aria-label={hasUpdate ? '有新版本，查看版本更新' : '查看版本更新'}
+            title="版本更新" onClick={() => { changePage('settings'); document.querySelector('.updates')?.scrollIntoView() }}>
+            <span>v{version}</span>{hasUpdate ? <b>有新版</b> : <span>{osNames[api.host]}</span>}
+          </button>
         </div>
       </aside>
       <main>
@@ -267,7 +274,7 @@ export function App() {
           clear={() => setRecords([])} notify={notify} enabled={prefs.history}/>}
         {page === 'devices' && <Devices target={target} back={() => changePage('convert')}/>}
         {page === 'tools' && <ToolsPage required={required} tools={tools} checking={checking} refresh={refreshTools}/>}
-        {page === 'settings' && <SettingsPage preferences={prefs} update={updatePreferences}/>}
+        {page === 'settings' && <SettingsPage preferences={prefs} update={updatePreferences} updates={updates} notify={notify}/>}
       </main>
       {modal === 'help' && <AgentHelp close={() => setModal(undefined)}/>}
       {modal === 'guide' && <Modal title="使用帮助" intro="Keil µVision 工程转换为 CMake" close={() => setModal(undefined)}>

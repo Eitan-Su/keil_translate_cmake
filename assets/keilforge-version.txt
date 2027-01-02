@@ -14,12 +14,12 @@ VSVersionInfo(
       StringTable(
         '080404b0',
         [
-          StringStruct('CompanyName', 'Keil Forge'),
+          StringStruct('CompanyName', 'Keil2CMake'),
           StringStruct('FileDescription', 'Keil 工程 GCC 与 CMake 转换工具'),
           StringStruct('FileVersion', '1.1.0.0'),
-          StringStruct('InternalName', 'KeilForge'),
-          StringStruct('OriginalFilename', 'KeilForge.exe'),
-          StringStruct('ProductName', 'Keil Forge'),
+          StringStruct('InternalName', 'Keil2CMake'),
+          StringStruct('OriginalFilename', 'Keil2CMake.exe'),
+          StringStruct('ProductName', 'Keil2CMake'),
           StringStruct('ProductVersion', '1.1.0.0')
         ]
       )

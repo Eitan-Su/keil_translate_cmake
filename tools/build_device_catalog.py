@@ -1,4 +1,4 @@
-"""Rebuild KeilForge's offline device facts from pinned pack and SDK metadata."""
+"""Rebuild Keil2CMake's offline device facts from pinned pack and SDK metadata."""
 import argparse
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -23,7 +23,7 @@ CATALOG = ROOT / "devices/catalog.json"
 def read_input(entry, cache, download):
     file = cache / entry["file"]
     if not file.exists() and download:
-        with urlopen(Request(entry["url"], headers={"User-Agent": "KeilForge-catalog/1"}), timeout=60) as r:
+        with urlopen(Request(entry["url"], headers={"User-Agent": "Keil2CMake-catalog/1"}), timeout=60) as r:
             data = r.read(32 << 20)
     elif file.is_file():
         data = file.read_bytes()

@@ -338,7 +338,7 @@ def prepare_sdk(workspace: Workspace, cache: Path, entry: dict, seven_zip: str |
         raise BatchError(f"Download cache checksum mismatch: {archive}")
     if not archive.exists():
         partial = workspace.output(downloads / (uuid.uuid4().hex + ".part"))
-        request = urllib.request.Request(source["url"], headers={"User-Agent": "KeilForge-sdk-batch/1"})
+        request = urllib.request.Request(source["url"], headers={"User-Agent": "Keil2CMake-sdk-batch/1"})
         with urllib.request.urlopen(request, timeout=60) as response, partial.open("xb") as stream:
             if urllib.parse.urlparse(response.url).scheme != "https":
                 raise BatchError("SDK download redirected outside HTTPS")

@@ -1,3 +1,5 @@
+import icon from '../../assets/keil2cmake.svg'
+
 // 在同一个等距平面内绘制焊盘、引脚与 PCB 走线，四边共用一组坐标。
 const sides = [0, 90, 180, 270]
 const pins = Array.from({ length: 14 }, (_, i) => -58.5 + i * 9)
@@ -15,8 +17,8 @@ export function Chip() {
     <svg className="chip" viewBox="0 0 550 224" fill="none" aria-hidden>
       <defs>
         <linearGradient id="chipFace" x1="0" y1="0" x2="1" y2=".95">
-          <stop stopColor="#98bcff" /><stop offset=".38" stopColor="#6787ff" />
-          <stop offset=".74" stopColor="#5158ed" /><stop offset="1" stopColor="#513ed9" />
+          <stop stopColor="#517ac2" /><stop offset=".38" stopColor="#203968" />
+          <stop offset=".74" stopColor="#0c1736" /><stop offset="1" stopColor="#09112c" />
         </linearGradient>
         <linearGradient id="bevel" x1="0" y1="0" x2="0" y2="1">
           <stop stopColor="#e0efff" /><stop offset="1" stopColor="#8b87ff" />
@@ -77,14 +79,9 @@ export function Chip() {
         <g transform={plane}>
           <g fill="url(#chipFace)" stroke="url(#bevel)" strokeWidth="2">{body}</g>
           <rect x="-65" y="-65" width="130" height="130" rx="7" stroke="#d9e4ff" strokeOpacity=".45" />
-          <path d="M-61 -64H60Q64 -64 64 -59V-49L-65 42V-59Q-65 -64 -61 -64Z" fill="url(#light)" opacity=".5"/>
           <circle cx="-54" cy="54" r="4" fill="#acbcff" />
-          <g transform="translate(-50 -52) scale(1.55)" fill="#fff">
-            <path d="M16 16Q16 14 18 14H24V50H18Q16 50 16 48Z"/>
-            <path d="M27 28 40 14H50L34 32Z" fill="#c8eaff"/>
-            <path d="M27 28 34 31 51 50H40L27 36Z"/>
-            <circle cx="48" cy="30" r="3.5" fill="#94f2ff" />
-          </g>
+          <image href={icon} x="-55" y="-55" width="110" height="110"/>
+          <path d="M-61 -64H60Q64 -64 64 -59V-49L-65 42V-59Q-65 -64 -61 -64Z" fill="url(#light)" opacity=".35"/>
           <path d="M29 50h28m-28 5h16m3 0h9" stroke="#cedbff" strokeWidth="2.4" strokeLinecap="round" opacity=".6" />
         </g>
       </g>
