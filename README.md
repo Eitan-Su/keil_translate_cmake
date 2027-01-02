@@ -39,7 +39,9 @@ KeilForge 将 Keil µVision 的 `.uvprojx` 和 `.uvproj` 工程转换为 CMake�
 
 ![芯片库中的 STM32H743 内存分区](docs/images/keilforge-devices.png)
 
-2027 年 1 月 2 日的 Linux 验证覆盖全部 16 家厂商。98 个原始 Keil 工程共 104 个目标，覆盖 47 种器件规格。另有 60 个按独立预期值检查的最小工程，以及 8,695 个按目录型号和内核生成的最小固件。三类测试分别统计。构建验证尚未涵盖实板运行。
+2027 年 1 月 2 日的 Linux 验证中，多厂商批次覆盖 16 家厂商、98 个原始 Keil 工程、104 个目标和 47 种器件规格。另有 60 个按独立预期值检查的最小工程，以及 8,695 个按目录型号和内核生成的最小固件。
+
+另行验证了 [6 个公开仓库中的 8 个第三方应用工程](docs/verified_keil_projects.md#2027-01-02-第三方应用工程)。工程涵盖示波器、记录仪、网络网关和双控制器分拣机等，涉及 FreeRTOS、FatFs、lwIP、LVGL 与多层驱动。CI 的 `applications` 任务分别从命令行和桌面核心构建，核对源码清单、业务函数、异常向量与分区，比较两次生成的 BIN 和 HEX。上述构建验证与实板运行分别统计。
 
 查阅[各厂商收录范围与配置规则](docs/device_presets.md)、[原始工程验证清单](docs/verified_keil_projects.md)及[最小工程测试](docs/regression_baseline.md)。
 
@@ -52,6 +54,7 @@ KeilForge 将 Keil µVision 的 `.uvprojx` 和 `.uvproj` 工程转换为 CMake�
 | `devices/` | Go 和 Python 共用的器件目录、PDSC 解析与厂商适配 |
 | `tools/device_sources.json` | 器件资料来源、版本与校验值 |
 | `tools/desktop_engine.py` | 桌面版生成适配层 |
+| `tools/check_applications.py` | [第三方应用回归验证](docs/batch_validation.md#第三方应用工程) |
 | `main.py` | PySide6 图形界面入口 |
 | `keil_to_cmake.py` | 工程解析与 CMake 生成核心 |
 | `get_keil_mdk_info.py` | Keil MDK 安装目录与 `TOOLS.INI` 信息读取 |
@@ -69,6 +72,8 @@ KeilForge 将 Keil µVision 的 `.uvprojx` 和 `.uvproj` 工程转换为 CMake�
 npm ci --prefix desktop
 npm run dev --prefix desktop
 ```
+
+FreeRTOS 工程优先使用工程内配套的 GCC 移植层。仅含 RVDS 文件时，源码版可先执行一次 `python -B tools/prepare_freertos.py`。当前可补齐已核对的 10.3.1 ARM_CM4F 和 11.1.0 ARM_CM3 文件。桌面安装包自带这两组资料，转换时离线校验。
 
 ### 原有 Qt 图形界面
 

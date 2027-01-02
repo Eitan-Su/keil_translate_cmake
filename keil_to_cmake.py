@@ -880,6 +880,7 @@ class KeilProjectToCMake:
         self.include_path_order: List[str] = []
         self.source_compile_settings: Dict[str, SourceCompileSettings] = {}
         self._prepared_source_origins: Dict[str, str] = {}
+        self._staged_freertos: Dict[Path, Path] = {}
 
         # 编译器设置
         self.defines: Set[str] = set()
@@ -945,6 +946,13 @@ class KeilProjectToCMake:
             # 解析链接器设置
             self._parse_linker_settings(target)
             self._apply_preset_memory()
+            if not self.linker_script and not self._preset_review:
+                from devices.stm32 import contiguous_sram
+
+                joined = contiguous_sram(target, self.device_preset)
+                if joined:
+                    self.ram_origin, self.ram_length = joined
+                    self.warnings.append("已合并 Keil 启用且与器件容量相符的连续 IRAM1 和 IRAM2。")
 
             self._parse_project_rte_assets(root, self.target_name)
             self._parse_runtime_env(root, self.target_name)
@@ -2526,16 +2534,41 @@ class KeilProjectToCMake:
         port_dir = (
             path.parent if path.name.lower() in {"port.c", "portmacro.h"} else path
         )
+        if port_dir in self._staged_freertos:
+            mapped = self._staged_freertos[port_dir]
+            return mapped / path.name if port_dir != path else mapped
+        # RVDS 的 M7 r0p1 移植层多一级目录。工程文件和搜索目录必须使用同一对文件。
+        if port_dir.parts[-4:] == ("portable", "RVDS", "ARM_CM7", "r0p1"):
+            rvds = port_dir.parent.parent
+            if self._normalize_gcc_cpu_name(self.cpu) == "cortex-m4":
+                include = rvds / "ARM_CM4F"
+                if str(include) not in self.include_paths or str(port_dir) in self.include_paths:
+                    return path
+                candidate = self._gcc_freertos_port(include)
+                if candidate != include:
+                    self._append_warning_once(
+                        "FreeRTOS 移植层有冲突。目标内核和头文件均指定 M4F，"
+                        f"采用配套的 {candidate}，请核对工程所列的 {port_dir}"
+                    )
+                    return candidate / path.name if port_dir != path else candidate
+                return path
+            if self._normalize_gcc_cpu_name(self.cpu) != "cortex-m7":
+                return path
+            arch = Path("ARM_CM7/r0p1")
+        elif port_dir.parent.name.lower() == "rvds":
+            rvds = port_dir.parent
+            arch = Path(port_dir.name)
+        else:
+            return path
+        portable = rvds.parent
+        kernel = portable.parent if portable.name.lower() == "portable" else portable
         if (
-            port_dir.parent.name.lower() != "rvds"
-            or port_dir.parent.parent.name.lower() != "portable"
+            not (kernel / "include" / "FreeRTOS.h").is_file()
+            or (kernel == portable and not (kernel / "tasks.c").is_file())
         ):
             return path
-        portable = port_dir.parent.parent
-        if not (portable.parent / "include" / "FreeRTOS.h").is_file():
-            return path
         for compiler_dir in ("GCC", "gcc"):
-            candidate = portable / compiler_dir / port_dir.name
+            candidate = portable / compiler_dir / arch
             # 仅采用同一内核中源文件和头文件完整的 GCC 移植层。
             if all((candidate / name).is_file() for name in ("port.c", "portmacro.h")):
                 self._append_warning_once(
@@ -2546,6 +2579,28 @@ class KeilProjectToCMake:
             f"FreeRTOS GCC 移植层缺失或文件不完整，保留原输入: {port_dir}"
         )
         return path
+
+    def _prepare_freertos_ports(self, dest: str) -> None:
+        self._staged_freertos = {}
+        for source in map(Path, self.source_files):
+            rvds = source.parent
+            if source.name.lower() != "port.c" or rvds.parent.name.lower() != "rvds":
+                continue
+            # 不覆盖工程中已有的 GCC 移植层（包括不完整或经过定制的版本）。
+            if any((rvds.parent.parent / cc / rvds.name).exists() for cc in ("GCC", "gcc")):
+                continue
+            import freertos_ports
+
+            port = freertos_ports.match(rvds, self._normalize_gcc_cpu_name(self.cpu))
+            if not port:
+                continue
+            mapped = freertos_ports.stage(port, Path(dest))
+            self._staged_freertos[rvds] = mapped
+            reason = f"FreeRTOS {port.name} · {port.url}"
+            for name in ("port.c", "portmacro.h"):
+                self._record_asset("source" if name == "port.c" else "header", mapped / name,
+                                   "generated", "review_required", reason)
+            self._append_warning_once(f"已核对 RVDS 文件与内核，采用上游 GCC 移植层 {reason}。请验证任务调度和中断。")
 
     def _gcc_source_files(self) -> List[str]:
         mapped: List[str] = []
@@ -4310,6 +4365,24 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
 
     def _stage_gcc_include_directory(self, include_path: Path, dest: str) -> str:
         resolved = include_path.resolve(strict=False)
+        if not resolved.exists():
+            # Keil 常在不区分大小写的文件系统上生成目录名。仅沿原目录逐级匹配。
+            parent = next((p for p in resolved.parents if p.exists()), None)
+            if parent and parent.is_dir() and parent != Path(parent.anchor):
+                current = parent
+                for part in resolved.relative_to(parent).parts:
+                    if (current / part).is_symlink():
+                        break
+                    if (current / part).is_dir():
+                        current /= part
+                        continue
+                    matches = [p for p in current.iterdir() if p.name.casefold() == part.casefold()]
+                    if len(matches) != 1 or matches[0].is_symlink() or not matches[0].is_dir():
+                        break
+                    current = matches[0]
+                else:
+                    self._append_warning_once(f"GCC 包含目录大小写修正: {resolved} -> {current}")
+                    resolved = current
         if not resolved.is_dir() or not self._path_contains_non_ascii(resolved):
             return str(resolved)
 
@@ -4382,12 +4455,19 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
         include_pattern = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.MULTILINE)
         header_references: Dict[str, List[str]] = {}
         canonical_candidates = [str(self._resolved_path(path)) for path in candidates]
-        for header in self._dedupe_keep_order(canonical_candidates):
+        unique_headers = self._dedupe_keep_order(canonical_candidates)
+        utf16_headers = {}
+        for header in unique_headers:
             header_path = Path(header)
             try:
-                content = header_path.read_text(encoding="utf-8", errors="ignore")
+                data = header_path.read_bytes()
             except OSError:
                 continue
+            if data.startswith((b"\xff\xfe", b"\xfe\xff")) and not data.startswith(b"\xff\xfe\0\0"):
+                utf16_headers[header_path] = data
+                continue
+            content = data.decode("utf-8", errors="ignore")
+            content = content.replace("\r\n", "\n").replace("\r", "\n")
             references = include_pattern.findall(content)
             includes.update(references)
             header_references[header] = [
@@ -4424,6 +4504,20 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
                 f"GCC 兼容头: {header_path}"
             )
 
+        # 仅转码被引用且名称唯一的头文件，原始字模及同名的板级头文件保持原样。
+        for header_path, data in utf16_headers.items():
+            name = header_path.name
+            if name not in includes:
+                continue
+            if sum(Path(h).name.casefold() == name.casefold() for h in unique_headers) != 1:
+                self._append_warning_once(f"同名 UTF-16 头文件存在歧义，保留原输入: {header_path}")
+                continue
+            compat_header = compat_dir / name
+            self._write_text_file(compat_header, data.decode("utf-16"))
+            self._record_asset("header", compat_header, "generated", "review_required",
+                               f"UTF-16 → UTF-8: {header_path}")
+            generated_names.add(name.lower())
+            self._append_warning_once(f"GCC 头文件由 UTF-16 转为 UTF-8: {header_path}")
         self._add_case_aliases(dest, canonical_candidates, includes)
         if generated_names:
             compat_dir_text = str(compat_dir.resolve(strict=False))
@@ -5431,6 +5525,18 @@ SECTIONS
         extra_memory_lines: List[str] = []
         extra_section_lines: List[str] = []
         scatter_path = Path(self.linker_script) if self.linker_script else None
+        if not scatter_path and self.device_name.upper().startswith("STM32H7"):
+            from devices.stm32 import ethernet_dma, ethernet_sections
+
+            dma = ethernet_dma(self.device_preset, self.source_files, generating=True)
+            if dma:
+                if ram_origin < dma["origin"] + dma["length"] and ram_origin + ram_length > dma["origin"]:
+                    raise ValueError("STM32H7 以太网 DMA 与主 RAM 重叠，请提供开发板链接脚本")
+                extra_memory_lines.append(
+                    f"  ETH_DMA (rw) : ORIGIN = 0x{dma['origin']:X}, LENGTH = 0x{dma['length']:X}"
+                )
+                extra_section_lines.extend(ethernet_sections(dma))
+                self._append_warning_once("已按 ethernetif.c 的地址将以太网描述符和接收池置于 D2 SRAM，请核对 MPU 和缓存。")
         if scatter_path and scatter_path.is_file() and scatter_path.suffix.lower() == ".sct":
             try:
                 scatter_text = scatter_path.read_text(
@@ -7824,6 +7930,7 @@ SECTIONS
         cmake_target = self._cmake_target_name()
         artifacts_target = self._cmake_artifacts_target_name()
         self._add_gcc_device_assets()
+        self._prepare_freertos_ports(dest)
         slib_layout = self._read_slib_layout()
         startup_replacements: Dict[str, Path] = {}
         gd32_assets = None
@@ -8055,6 +8162,12 @@ endif()
             ')\n\n'
         )
         self._write_source_compile_settings(f, source_files, dest, "gcc")
+        if self._staged_freertos:
+            # 移植层断言中的 __FILE__ 保留版本和内核名，省略本次生成使用的绝对目录。
+            f.write('if(CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_C_COMPILER_VERSION VERSION_GREATER_EQUAL "8")\n')
+            f.write(f'    target_compile_options({cmake_target} PRIVATE '
+                    '"-fmacro-prefix-map=${CMAKE_CURRENT_LIST_DIR}/cmake/sources/FreeRTOS/=FreeRTOS/")\n')
+            f.write("endif()\n\n")
 
         if gcc_include_paths:
             f.write(f"target_include_directories({cmake_target} PRIVATE\n")
@@ -8350,6 +8463,7 @@ endif()
         previous_callback = self._generation_progress_callback
         previous_resolved_paths = self._generation_resolved_paths
         previous_source_analysis = self._generation_source_analysis
+        previous_freertos = self._staged_freertos
         self._generation_progress_callback = progress_callback
 
         try:
@@ -8414,6 +8528,7 @@ endif()
             self._generation_progress_callback = previous_callback
             self._generation_resolved_paths = previous_resolved_paths
             self._generation_source_analysis = previous_source_analysis
+            self._staged_freertos = previous_freertos
 
     def generate_cmake(
         self,

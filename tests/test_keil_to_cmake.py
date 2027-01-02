@@ -3867,13 +3867,15 @@ class KeilToCMakeTests(unittest.TestCase):
             parser.header_files = [str(repeated)]
             parser._add_include_path(str(includes))
             reads = {}
-            read_text = Path.read_text
+            # 检查实际打开次数，涵盖文本读取和带 BOM 的二进制读取。
+            open_file = Path.open
 
-            def tracked_read(path, *args, **kwargs):
-                reads[path] = reads.get(path, 0) + 1
-                return read_text(path, *args, **kwargs)
+            def tracked_open(path, mode="r", *args, **kwargs):
+                if "r" in mode:
+                    reads[path] = reads.get(path, 0) + 1
+                return open_file(path, mode, *args, **kwargs)
 
-            with patch.object(Path, "read_text", tracked_read):
+            with patch.object(Path, "open", tracked_open):
                 forced = parser._generate_legacy_stdint_compat_headers(str(root / "out"))
 
             self.assertEqual(forced, ["z.h", "a.h"])

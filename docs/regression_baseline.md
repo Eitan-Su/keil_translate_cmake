@@ -1,5 +1,31 @@
 # 批量验证基线
 
+## 2027-01-02 第三方应用工程
+
+在 Debian 12 x86-64 上使用 Python 3.11.2、CMake 3.25.1、Ninja 1.11.1、GNU Arm GCC 12.2.1、
+Go 1.25.14、Node.js 24.24.0 和 PyInstaller 6.22.3。验证入口为
+[`python -B tools/check_applications.py`](batch_validation.md#第三方应用工程)。
+命令行、桌面核心与打包后的生成器均完成 8 个原始工程的构建。
+同一工具链及固定编译时间下，命令行和打包桌面版每对 BIN、HEX 内容相同。
+
+| 应用 | 原始编译单元 | ELF 中检查的代表函数或分区 |
+| --- | ---: | --- |
+| 示波器 | 221 | `scope_analyse`、`lv_timer_handler`、`f_write` |
+| 工业记录仪引导程序 | 20 | `Boot_JumpToApp`、16 KiB 引导分区 |
+| 工业记录仪主应用 | 66 | `task_ACQ`、`task_SD`、从 `0x08004000` 开始的 108 KiB 主程序 |
+| Modbus 网关 | 133 | `mbtcp_task`、`mbrtu_read`、`st7789_dma_init`、128 KiB 连续 RAM |
+| H743 以太网与 SD 卡 | 137 | `lwiperf_start_tcp_server_default`、`HAL_SD_ReadBlocks_DMA`、D2 SRAM 中的三组 DMA 符号 |
+| Photon | 223 | `application_init`、`app_network_init`、`app_usb_init`、`app_motor_init` |
+| 双控制器分拣机执行端 | 38 | `MODBUS_SLAVE_Poll`、`APP_MOTOR_CTRL_Init` |
+| 双控制器分拣机网关 | 52 | `GW_Task`、`GW_Poll`、`UI_Task` |
+
+共 890 个原始编译单元，外加每个目标的运行时兼容文件。按 Keil 文件组及文件开关独立计算，
+核对编译清单，识别启动汇编、CMSIS 和 FreeRTOS 的 GCC 替代文件。原始工程构建前后核对文件摘要。
+指定的业务和中间件函数需为最终可执行段中的非空、全局、强定义 Thumb 函数。
+6 个 FreeRTOS 工程同时检查 SVC、PendSV、SysTick 三个向量。镜像一致性限同一工具链的两个入口。
+网络通信、文件读写和实时调度尚待实板验证。[工程来源和六项未通过的候选记录](verified_keil_projects.md#2027-01-02-第三方应用工程)
+与设备目录最小固件分别统计。
+
 ## 2027-01-02 全目录最小固件
 
 `python -B tools/check_device_matrix.py` 按 [离线目录](device_presets.md)生成 8,461 个器件及封装名称的

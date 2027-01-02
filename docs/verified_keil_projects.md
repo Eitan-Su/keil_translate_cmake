@@ -1,9 +1,10 @@
 # Keil 工程转换验证清单
 
 本文档记录经过实际转换和 GCC 构建验证的 Keil 工程。统计日期为 2027 年 1 月 2 日。
-累计通过 **254 个独立工程、62 种器件规格**。最近一次[扩展工程验证](#2027-01-02-扩展工程验证)
-覆盖 16 家厂商的 98 个原始工程、104 个目标，共 47 种器件规格。两个入口均通过构建，
-其中新增 48 个独立工程、20 种器件规格。最小固件与实板验证分别统计。
+累计通过 **262 个独立工程、67 种器件规格**。[第三方应用批次](#2027-01-02-第三方应用工程)
+新增 8 个独立工程、5 种器件规格，覆盖 6 个公开仓库中的应用和配套固件。
+此前的[多厂商批次](#2027-01-02-扩展工程验证)覆盖 16 家厂商的 98 个原始工程、
+104 个目标，共 47 种器件规格。最小固件与实板验证分别统计。
 
 ## 历史批次
 
@@ -37,12 +38,13 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 
 | 项目 | 数量 |
 | --- | ---: |
-| 通过验证的独立 Keil 工程 | 254 |
-| 通过验证的器件规格 | 62 |
+| 通过验证的独立 Keil 工程 | 262 |
+| 通过验证的器件规格 | 67 |
 | AT32F415 官方 examples，含 2.1.9 的 3 个 GPIO 工程 | 121 |
 | GD32 官方例程和模板 | 27 |
 | AT32F402、F405、F423、L021、WB415 的 GPIO 工程与模板 | 23 |
-| 本次新增的 STM32Cube、NuMicro BSP 与 nRF5 SDK 工程 | 25 |
+| 多厂商批次新增的 STM32Cube、NuMicro BSP 与 nRF5 SDK 工程 | 25 |
+| 第三方应用批次，含 6 个 FreeRTOS 工程和 2 个配套固件 | 8 |
 | 其余代表工程、utility 工程和模板 | 58 |
 
 ## 器件规格
@@ -83,6 +85,7 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 | STMicroelectronics | `STM32F334R8` | 1 | STM32F334R8-Nucleo · GPIO_IOToggle |
 | STMicroelectronics | `STM32H503RBTx` | 1 | NUCLEO-H503RB · GPIO_IOToggle |
 | STMicroelectronics | `STM32H563ZITx` | 1 | NUCLEO-H563ZI · GPIO_IOToggle |
+| STMicroelectronics | `STM32H743IITx` | 1 | FreeRTOS、FatFs、lwIP 与 SDMMC |
 | STMicroelectronics | `STM32H743ZITx` | 1 | NUCLEO-H743ZI · GPIO_Demo |
 | STMicroelectronics | `STM32H745XIHx:CM4` | 1 | NUCLEO-H745ZI-Q · GPIO_Demo · CM4 |
 | STMicroelectronics | `STM32H745ZITx:CM7` | 1 | NUCLEO-H745ZI-Q · GPIO_Demo · CM7 |
@@ -91,12 +94,16 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 | STMicroelectronics | `STM32U545RETx` | 1 | NUCLEO-U545RE-Q · GPIO_IOToggle |
 | STMicroelectronics | `STM32U575ZITx` | 1 | NUCLEO-U575ZI-Q · GPIO_IOToggle |
 | STMicroelectronics | `STM32F100ZE` | 1 | 标准外设库模板 |
-| STMicroelectronics | `STM32F103C8` | 1 | PWM LED 工程 |
+| STMicroelectronics | `STM32F103C8` | 2 | PWM LED 工程、分拣机执行端 |
+| STMicroelectronics | `STM32F103CB` | 2 | 工业记录仪引导程序及主应用 |
 | STMicroelectronics | `STM32F103RB` | 1 | Nucleo GPIO IOToggle |
-| STMicroelectronics | `STM32F103ZE` | 1 | USART 工程 |
+| STMicroelectronics | `STM32F103ZE` | 2 | USART 工程、示波器 |
 | STMicroelectronics | `STM32F401VCTx` | 1 | SPI Receiver |
 | STMicroelectronics | `STM32F401VE` | 1 | RTE 环境检测工程 |
+| STMicroelectronics | `STM32F407VETx` | 1 | Modbus RTU 与 TCP 网关 |
 | STMicroelectronics | `STM32F407VGTx` | 1 | SPI Transmitter |
+| STMicroelectronics | `STM32F407ZETx` | 1 | 分拣机网关 |
+| STMicroelectronics | `STM32F407ZGTx` | 1 | Photon 网络、USB 与电机控制 |
 | WCH | `CH32F203C8` | 1 | GPIO Toggle |
 | HDSC | `HC32F460PETB` | 1 | EmptyMain |
 | MindMotion | `MM32F103RBT` | 1 | GPIO LED |
@@ -870,3 +877,64 @@ STM32Cube 依赖所选版本记录的子模块。下表仅列出验证工程需�
 2. 新唐 M2351 核对配套启动文件的 118 项向量，保留工程的 256 KiB Flash、32 KiB RAM、4 KiB 栈和 10 KiB 堆。M55M1 核对配套的 SCF 和 GNU 脚本后检查 ITCM、DTCM 和低功耗 SRAM，初始栈指针为 `0x20020000`。
 3. nRF52 的 blank、MBR 和 S132 应用向量表分别位于 `0x00000000`、`0x00001000` 和 `0x00026000`。验证范围仅包括应用的编译、链接及保留区边界。无线协议、引导程序和芯片实际运行尚待实板检查。
 4. 本机记录存于 `.cache/coverage/public59` 与 `.cache/coverage/local45`，各目录包含 `plan.json`、`summary.json`、`integrity.json`、`desktop-results.json` 及分目标日志。打包引擎的测试记录为 `.cache/coverage/packaged-104.json` 与 `.cache/coverage/frozen-elf.json`。首次失败的构建和日志保留在本机。批量工具检查了输入完整性，重复构建和最小工程均单独统计。
+
+## 2027-01-02 第三方应用工程
+
+6 个公开 GitHub 仓库共 8 个原始 Keil 工程，各有 1 个目标。涵盖 7 种 STM32 器件规格，
+其中 STM32F103C8 与 STM32F103ZE 原有验证记录，新增 5 种。独立工程累计由 254 个增至 262 个，
+器件规格由 62 种增至 67 种。该批次与此前 98 个工程分别统计。
+
+本机环境为 Debian 12 x86-64、Python 3.11.2、CMake 3.25.1、Ninja 1.11.1、GNU Arm GCC 12.2.1、
+Go 1.25.14、Node.js 24.24.0 和 PyInstaller 6.22.3。分别通过命令行和桌面 Go 核心调用生成器，
+桌面核心同时测试了源码版和独立打包版。每个目标都完成配置、编译、链接和 ELF、BIN、HEX 检查。
+原始工程和生成的源码均未经过手工修改。下表链接指向固定提交，归档校验值及预期函数见[应用清单](../tools/application_projects.json)。
+
+| 仓库与提交 | 器件 | 原始工程 | 构建目标 | 编译单元 |
+| --- | --- | --- | --- | ---: |
+| [lei0714-create/stm32-oscilloscope `11275170d0c3`](https://github.com/lei0714-create/stm32-oscilloscope/blob/11275170d0c32bd35794ba8f8f327982452839d9/MDK-ARM/scope.uvprojx) | `STM32F103ZE` | `MDK-ARM/scope.uvprojx` | `scope` | 221 |
+| [acnkx706/stm32-industrial-data-logger `13b6dc4c9ce9`](https://github.com/acnkx706/stm32-industrial-data-logger/blob/13b6dc4c9ce9a1563549b1ce4b8eef8cb82c82d1/Boot/Project.uvprojx) | `STM32F103CB` | `Boot/Project.uvprojx` | `Target 1` | 20 |
+| [acnkx706/stm32-industrial-data-logger `13b6dc4c9ce9`](https://github.com/acnkx706/stm32-industrial-data-logger/blob/13b6dc4c9ce9a1563549b1ce4b8eef8cb82c82d1/Project.uvprojx) | `STM32F103CB` | `Project.uvprojx` | `Target 1` | 66 |
+| [1430038895/STM32F407-Modbus-RTU-TCP-gateway-FreeRTOS-LwIP- `c26e4448d669`](https://github.com/1430038895/STM32F407-Modbus-RTU-TCP-gateway-FreeRTOS-LwIP-/blob/c26e4448d6690c104d420728aca4eff96f2a1041/MDK-ARM/modbus.uvprojx) | `STM32F407VETx` | `MDK-ARM/modbus.uvprojx` | `modbus` | 133 |
+| [hosainshoja/STM32H743I_LWIP_FatFS_RTOS `bb8a3017b1c2`](https://github.com/hosainshoja/STM32H743I_LWIP_FatFS_RTOS/blob/bb8a3017b1c2e3ac66d01e4a973dd0ea1451f44e/MDK-ARM/H743I_LWIP_FatFS_RTOS.uvprojx) | `STM32H743IITx` | `MDK-ARM/H743I_LWIP_FatFS_RTOS.uvprojx` | `H743I_LWIP_FatFS_RTOS` | 137 |
+| [Beric2025/photon-stm32f407 `6de361df9f90`](https://github.com/Beric2025/photon-stm32f407/blob/6de361df9f903ab5c98a78726db862ecda5ba593/keil/Photon.uvprojx) | `STM32F407ZGTx` | `keil/Photon.uvprojx` | `Photon` | 223 |
+| [Xuxiupa/dual-mcu-sorter `0b0c06b4c2e8`](https://github.com/Xuxiupa/dual-mcu-sorter/blob/0b0c06b4c2e83376f36b5f1250d45d6d98dc2aa7/f103_executor/MDK-ARM/stm32f103_motor_servo_adc.uvprojx) | `STM32F103C8` | `f103_executor/MDK-ARM/stm32f103_motor_servo_adc.uvprojx` | `stm32f103_motor_servo_adc` | 38 |
+| [Xuxiupa/dual-mcu-sorter `0b0c06b4c2e8`](https://github.com/Xuxiupa/dual-mcu-sorter/blob/0b0c06b4c2e83376f36b5f1250d45d6d98dc2aa7/f407_gateway/MDK-ARM/stm32f407_modbus_gateway.uvprojx) | `STM32F407ZETx` | `f407_gateway/MDK-ARM/stm32f407_modbus_gateway.uvprojx` | `stm32f407_modbus_gateway` | 52 |
+
+6 个 FreeRTOS 目标共 832 个原始编译单元，另有记录仪引导程序 20 个和分拣机执行端 38 个。
+每次构建均包含 890 个原始编译单元与 8 个生成的运行时兼容文件。3 个目标使用 FatFs，
+3 个使用 lwIP，1 个使用 LVGL。H743 工程同时包含 FreeRTOS、FatFs 和 lwIP。中间件计数存在交集。
+
+### 首次失败和复测
+
+1. 记录仪主应用、Modbus 网关、H743 工程和分拣机网关仅携带 RVDS 移植层，内联汇编无法由 GCC 编译。
+   核对内核与移植层文件内容后，Modbus 网关、H743 和分拣机网关采用 [10.3.1 ARM_CM4F](https://github.com/FreeRTOS/FreeRTOS-Kernel/tree/88e32327e975ddde97c390bc5b6c1f8e7d9d239e/portable/GCC/ARM_CM4F)，
+   记录仪采用 [11.1.0 ARM_CM3](https://github.com/FreeRTOS/FreeRTOS-Kernel/tree/dbf70559b27d39c1fdb68dfb9a32140b6a6777a0/portable/GCC/ARM_CM3)。
+   示波器和 Photon 使用各自工程内的 GCC 文件。
+2. Photon 包含目录的大小写有差异，首次构建缺少 `battery_dev.h`。仅修正逐级唯一匹配的目录。
+   工程列出了 M7 r0p1 的源文件，内核和头文件均指向 M4F，采用同一 FreeRTOS 目录中的 GCC M4F 文件并提示核对。
+3. Modbus 网关的 UTF-16 字模头文件在输出目录生成 UTF-8 副本。原先只使用首块 112 KiB RAM，
+   链接溢出 6,240 字节。两块启用的连续 RAM 共 128 KiB，与器件资料相符，合并后链接通过。
+4. H743 在初次链接成功时，以太网 DMA 符号落入 DTCM。根据原始 `ethernetif.c` 中的绝对地址、
+   GNU 段和 D2 SRAM 容量生成 NOLOAD 区。复测中接收描述符、发送描述符和接收池分别位于
+   `0x30040000`、`0x30040100`、`0x30040200`。记录仪引导程序和主应用的向量分别位于
+   `0x08000000` 和 `0x08004000`，主应用止于 `0x0801F000` 之前。
+5. 两个入口首次生成的 Photon 和记录仪镜像分别包含编译时刻和移植层绝对目录。固定回归构建时间，
+   将补充移植层的 `__FILE__` 前缀设为相对位置后，8 个工程的 BIN 和 HEX 在两次构建中逐项一致。
+   完整构建、初次失败和复测的本机报告保存在 `.cache/application-validation-20270102/`。
+
+### 未纳入的候选工程和运行边界
+
+本轮共检查 14 个候选工程。另有 6 个未满足纳入条件，未计入通过数。
+
+| 公开仓库及版本 | 主要原因 |
+| --- | --- |
+| [cmx0968/stm32-industrial-data-logger](https://github.com/cmx0968/stm32-industrial-data-logger/tree/17f3a6b772dfb3b88beeac4457e35378b56b1d59) | 工程列出的 `stack_monitor.c` 缺失 |
+| [AirMaxSys/stm32l475_freertos_iot](https://github.com/AirMaxSys/stm32l475_freertos_iot/tree/3e700097b11e48f52b6b1ef59596db7245a6f3f0) | 缺少 RTE 头文件，试验构建未保留所需文件系统和网络入口 |
+| [R6bandito/DissolvedOxygen_Meter_STM32F4](https://github.com/R6bandito/DissolvedOxygen_Meter_STM32F4/tree/b26965e88879ad67ab55a9fe6e6e448db9b6ed60) | 缺少 CMSIS-FreeRTOS 配套组件与 `RTE_Components.h` |
+| [Dan12elion/Embedded-NTP-Server](https://github.com/Dan12elion/Embedded-NTP-Server/tree/fce03462a56e1d6345c1b7570896d9c0fc6bdfbd) | 缺少 `cmsis_gcc.h` |
+| [lzzZzZZZzzL/STM32-MP3-Project](https://github.com/lzzZzZZZzzL/STM32-MP3-Project/tree/e8b0a39a189ef178614d555957b8c44fa6489767) | 宏拼接和 Helix 专用汇编仍需适配 |
+| [xaowang96/Transfer-files-by-Ethernet](https://github.com/xaowang96/Transfer-files-by-Ethernet/tree/41bb9dad4fc68583cce3adaf95c3a42a397ac9d0) | RVDS 移植层与旧版 lwIP 的 `timeval` 定义冲突仍需处理 |
+
+通过工程仍有上游警告。两个 F407 网关存在隐式函数声明，H743 的 `sd_diskio.c` 用空指针常量传递
+整数优先级，部分工程有宽字符 ABI 链接警告。GCC 14 及更新版本可能将前两类警告视作错误。
+实板上电、调度与中断时序、SD 卡读写、以太网通信、缓存一致性、电机及显示功能尚待验证。

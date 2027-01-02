@@ -34,6 +34,57 @@ class FirmwareValidationTests(unittest.TestCase):
             self.assertFalse(report["hardware_tested"])
             self.assertEqual(inspect_elf(path, [])["status"], "review_required")
 
+    def application_fixture(self, path, *, info=0x12, size=4, handler=0x08000045, dma=0x30040000,
+                            dma_size=96, dma_type=0x11, file_size=0):
+        # 独立的 ELF32 输入包含两个 Thumb 函数、一条调度异常向量和一块无初值 DMA 内存。
+        data = bytearray(1024)
+        flash, ram = 0x08000000, 0x30040000
+        names = b"\0.shstrtab\0.isr_vector\0.text\0.ethernet_dma\0.symtab\0.strtab\0"
+        strings = b"\0main\0PendSV_Handler\0DMARxDscrTab\0"
+        struct.pack_into("<16sHHIIIIIHHHHHH", data, 0, b"\x7fELF\x01\x01\x01" + bytes(9),
+                         2, 40, 1, flash + 65, 52, 512, 0x5000000, 52, 32, 2, 40, 7, 1)
+        struct.pack_into("<IIIIIIII", data, 52, 1, 128, flash, flash, 72, 72, 5, 4)
+        struct.pack_into("<IIIIIIII", data, 84, 1, 0, ram, ram, file_size, 96, 6, 4)
+        struct.pack_into("<II", data, 128, 0x20001000, flash + 65)
+        struct.pack_into("<I", data, 128 + 14 * 4, handler)
+        data[200:200 + len(names)] = names
+        data[300:300 + len(strings)] = strings
+        for index, (name, kind, flags, start, offset, length) in enumerate([
+                (b".shstrtab", 3, 0, 0, 200, len(names)), (b".isr_vector", 1, 2, flash, 128, 64),
+                (b".text", 1, 6, flash + 64, 192, 8), (b".ethernet_dma", 8, 3, ram, 0, 96),
+                (b".symtab", 2, 0, 0, 400, 64), (b".strtab", 3, 0, 0, 300, len(strings))], start=1):
+            struct.pack_into("<IIIIIIIIII", data, 512 + 40 * index, names.index(name), kind, flags,
+                             start, offset, length, 6 if kind == 2 else 0, 0, 4, 16 if kind == 2 else 0)
+        struct.pack_into("<IIIBBH", data, 416, 1, flash + 65, 4, 0x12, 0, 3)
+        struct.pack_into("<IIIBBH", data, 432, strings.index(b"PendSV_Handler"), flash + 69, size, info, 0, 3)
+        struct.pack_into("<IIIBBH", data, 448, strings.index(b"DMARxDscrTab"), dma, dma_size, dma_type, 0, 4)
+        path.write_bytes(data)
+        return [*self.regions, {"kind": "reserved", "section": ".ethernet_dma", "origin": ram,
+                                "length": 0x8000, "symbols": {"DMARxDscrTab": ram}}]
+
+    def test_application_checks_strong_thumb_functions_and_vectors(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "app.elf"
+            regions = self.application_fixture(path)
+            handlers = {14: "PendSV_Handler"}
+            report = inspect_elf(path, regions, functions=["main"], handlers=handlers)
+            self.assertEqual(report["status"], "verified")
+            self.assertEqual(report["functions"]["PendSV_Handler"], 0x08000045)
+            with self.assertRaisesRegex(BatchError, "missing linked functions"):
+                inspect_elf(path, regions, functions=["f_open"])
+            for bad in ({"info": 0x22}, {"info": 0x11}, {"size": 0}, {"size": 8}, {"handler": 0x08000041}):
+                self.application_fixture(path, **bad)
+                with self.subTest(bad=bad), self.assertRaisesRegex(BatchError, "PendSV_Handler"):
+                    inspect_elf(path, regions, handlers=handlers)
+
+    def test_dma_needs_bounded_objects_in_an_empty_load_segment(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "app.elf"
+            for bad in ({"dma": 0x20000000}, {"dma_size": 97}, {"dma_size": 0}, {"dma_type": 0x12}, {"file_size": 1}):
+                regions = self.application_fixture(path, **bad)
+                with self.subTest(bad=bad), self.assertRaisesRegex(BatchError, "Ethernet DMA"):
+                    inspect_elf(path, regions)
+
     def test_rejects_bad_stack_reset_memory_and_truncated_elf(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "firmware.elf"

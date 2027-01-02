@@ -9,6 +9,7 @@ on:
       - "go.mod"
       - "*.py"
       - "tools/desktop_engine.py"
+      - "tools/prepare_freertos.py"
       - "tests/samples/pulse/**"
       - ".github/workflows/desktop.yml"
   push:

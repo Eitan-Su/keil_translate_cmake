@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "sdks": [
+    {
+      "id": "oscilloscope",
+      "version": "11275170d0c3",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/lei0714-create/stm32-oscilloscope/zip/11275170d0c32bd35794ba8f8f327982452839d9",
+        "sha256": "32933432520e09d4578ae89587faacd29a9251de4e9f3b0861496096dd0d805e",
+        "format": "zip",
+        "root": "stm32-oscilloscope-11275170d0c32bd35794ba8f8f327982452839d9"
+      },
+      "checks": {
+        "MDK-ARM/scope.uvprojx": {
+          "target": "scope",
+          "device": "STM32F103ZE",
+          "sources": 221,
+          "flash_start": "0x08000000",
+          "flash_size": "0x80000",
+          "stack": "0x20010000",
+          "modules": ["FreeRTOS", "FatFs", "LVGL"],
+          "port": "portable/GCC/ARM_CM3",
+          "functions": ["scope_analyse", "scope_trigger_align", "StartTask"]
+        }
+      }
+    },
+    {
+      "id": "data-logger",
+      "version": "13b6dc4c9ce9",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/acnkx706/stm32-industrial-data-logger/zip/13b6dc4c9ce9a1563549b1ce4b8eef8cb82c82d1",
+        "sha256": "2e8d0ded3a4c36beaddb6d94f41953d0ac1381f14ca0b925e9e031252af221fe",
+        "format": "zip",
+        "root": "stm32-industrial-data-logger-13b6dc4c9ce9a1563549b1ce4b8eef8cb82c82d1"
+      },
+      "checks": {
+        "Boot/Project.uvprojx": {
+          "target": "Target 1",
+          "device": "STM32F103CB",
+          "sources": 20,
+          "flash_start": "0x08000000",
+          "flash_size": "0x4000",
+          "stack": "0x20005000",
+          "modules": [],
+          "functions": ["Boot_JumpToApp", "BootUpgrade_Run", "BootFlash_WritePage"]
+        },
+        "Project.uvprojx": {
+          "target": "Target 1",
+          "device": "STM32F103CB",
+          "sources": 66,
+          "flash_start": "0x08004000",
+          "flash_size": "0x1B000",
+          "stack": "0x20005000",
+          "modules": ["FreeRTOS", "FatFs"],
+          "port": "cmake/sources/FreeRTOS/11.1.0/ARM_CM3",
+          "functions": ["task_ACQ", "task_SD", "Golden_Task"]
+        }
+      }
+    },
+    {
+      "id": "modbus-gateway",
+      "version": "c26e4448d669",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/1430038895/STM32F407-Modbus-RTU-TCP-gateway-FreeRTOS-LwIP-/zip/c26e4448d6690c104d420728aca4eff96f2a1041",
+        "sha256": "3425f89801266c8894ca151adad914c684296eb2235e1fc374c3d3e9d100a1bd",
+        "format": "zip",
+        "root": "STM32F407-Modbus-RTU-TCP-gateway-FreeRTOS-LwIP--c26e4448d6690c104d420728aca4eff96f2a1041"
+      },
+      "checks": {
+        "MDK-ARM/modbus.uvprojx": {
+          "target": "modbus",
+          "device": "STM32F407VETx",
+          "sources": 133,
+          "flash_start": "0x08000000",
+          "flash_size": "0x80000",
+          "stack": "0x20020000",
+          "modules": ["FreeRTOS", "lwIP"],
+          "port": "cmake/sources/FreeRTOS/10.3.1/ARM_CM4F",
+          "functions": ["mbtcp_task", "mbrtu_read", "mbgw_poll_task", "st7789_dma_init"]
+        }
+      }
+    },
+    {
+      "id": "ethernet-sd",
+      "version": "bb8a3017b1c2",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/hosainshoja/STM32H743I_LWIP_FatFS_RTOS/zip/bb8a3017b1c2e3ac66d01e4a973dd0ea1451f44e",
+        "sha256": "6145d78d42d939a1709719101bdbf2057d16ddf8d135d8720bf4c487cc505adf",
+        "format": "zip",
+        "root": "STM32H743I_LWIP_FatFS_RTOS-bb8a3017b1c2e3ac66d01e4a973dd0ea1451f44e"
+      },
+      "checks": {
+        "MDK-ARM/H743I_LWIP_FatFS_RTOS.uvprojx": {
+          "target": "H743I_LWIP_FatFS_RTOS",
+          "device": "STM32H743IITx",
+          "sources": 137,
+          "flash_start": "0x08000000",
+          "flash_size": "0x200000",
+          "stack": "0x20020000",
+          "modules": ["FreeRTOS", "FatFs", "lwIP"],
+          "port": "cmake/sources/FreeRTOS/10.3.1/ARM_CM4F",
+          "functions": ["lwiperf_start_tcp_server_default", "HAL_SD_ReadBlocks_DMA", "StartDefaultTask"],
+          "dma": {
+            "DMARxDscrTab": "0x30040000",
+            "DMATxDscrTab": "0x30040100",
+            "memp_memory_RX_POOL_base": "0x30040200"
+          }
+        }
+      }
+    },
+    {
+      "id": "photon",
+      "version": "6de361df9f90",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/Beric2025/photon-stm32f407/zip/6de361df9f903ab5c98a78726db862ecda5ba593",
+        "sha256": "b8d6426ea65d600f5e83c3dc3259aef3d6f89389094e9f363017a61136e01c23",
+        "format": "zip",
+        "root": "photon-stm32f407-6de361df9f903ab5c98a78726db862ecda5ba593"
+      },
+      "checks": {
+        "keil/Photon.uvprojx": {
+          "target": "Photon",
+          "device": "STM32F407ZGTx",
+          "sources": 223,
+          "flash_start": "0x08000000",
+          "flash_size": "0x100000",
+          "stack": "0x20020000",
+          "modules": ["FreeRTOS", "lwIP"],
+          "port": "portable/GCC/ARM_CM4F",
+          "functions": ["application_init", "app_network_init", "app_usb_init", "app_motor_init"]
+        }
+      }
+    },
+    {
+      "id": "sorter",
+      "version": "0b0c06b4c2e8",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/Xuxiupa/dual-mcu-sorter/zip/0b0c06b4c2e83376f36b5f1250d45d6d98dc2aa7",
+        "sha256": "bad7b6609ed85a73c52bb220902aa6b7a2ed0761e8fd9bd8aafa5cc941ac43a4",
+        "format": "zip",
+        "root": "dual-mcu-sorter-0b0c06b4c2e83376f36b5f1250d45d6d98dc2aa7"
+      },
+      "checks": {
+        "f103_executor/MDK-ARM/stm32f103_motor_servo_adc.uvprojx": {
+          "target": "stm32f103_motor_servo_adc",
+          "device": "STM32F103C8",
+          "sources": 38,
+          "flash_start": "0x08000000",
+          "flash_size": "0x10000",
+          "stack": "0x20005000",
+          "modules": [],
+          "functions": ["MODBUS_SLAVE_Poll", "APP_MOTOR_CTRL_Init"]
+        },
+        "f407_gateway/MDK-ARM/stm32f407_modbus_gateway.uvprojx": {
+          "target": "stm32f407_modbus_gateway",
+          "device": "STM32F407ZETx",
+          "sources": 52,
+          "flash_start": "0x08000000",
+          "flash_size": "0x80000",
+          "stack": "0x20020000",
+          "modules": ["FreeRTOS"],
+          "port": "cmake/sources/FreeRTOS/10.3.1/ARM_CM4F",
+          "functions": ["GW_Task", "GW_Poll", "UI_Task"]
+        }
+      }
+    }
+  ]
+}

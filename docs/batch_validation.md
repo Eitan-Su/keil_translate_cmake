@@ -9,7 +9,7 @@
 使用 Python 3.11 或更新版本、CMake、GNU Arm Embedded GCC，以及 Ninja 或 Make。
 Python 模块全部使用标准库，无新增必装依赖。7z 文件需要单独安装 7-Zip，或者通过
 `--seven-zip` 指定现有的 `7z`、`7za`、`7zr` 程序。ZIP 和 tar 使用 Python 内置解包器。
-当前真实构建验收环境为 Windows；其他宿主环境仍需实际验证。
+原始 SDK 构建记录覆盖 Windows 和 Linux。第三方应用批次使用 Linux。
 
 所有相对输出目录均相对于本仓库根目录。输出目录和缓存目录应为空目录，或由本工具
 创建并持有 `.sdk-batch.json` 标记；现有的无关文件目录会被拒绝。
@@ -37,6 +37,35 @@ python -B tools/run_regression.py run --sdk at32f415 `
 清单中的 AT32F415 还支持环境变量 `AT32F415_SDK`。省略 `--sdk` 会选择清单中的全部
 SDK，因此需要同时提供 AT32 本地输入。版本字段是来源登记信息；本地覆盖时应提供对应
 版本，工具通过内容 SHA-256 识别变化，无法仅凭目录内容推断官方版本。
+
+## 第三方应用工程
+
+在 Linux 上使用 Python 3.11 以上版本、Go 1.25、Node.js 24、CMake、Ninja、GNU Arm GCC 与 newlib。
+在仓库根目录执行 `python -B tools/check_applications.py`。首次执行按照[应用清单](../tools/application_projects.json)
+下载固定提交的 ZIP 并校验 SHA-256，命令行和桌面核心分别从原始 Keil 工程生成、编译、链接。
+每次执行均重新构建，存放在独立目录。可用 `--cache` 和 `--out` 指定缓存与输出目录。
+默认报告位于 `.cache/applications/applications.json`，以 `status: passed` 表示整批通过。
+保留输入及构建目录时，`python -B tools/check_applications.py --verify-only` 可重新核对已有固件。
+
+脚本自动执行 `python -B tools/prepare_freertos.py`，准备两组移植层。仅运行普通源码版时也可单独执行该命令。
+缓存文件为 `.cache/freertos-ports.json`。下载来自 [FreeRTOS-Kernel](https://github.com/FreeRTOS/FreeRTOS-Kernel)，
+固定提交及文件校验值见 [freertos_ports.py](../freertos_ports.py)。生成器优先使用工程自带的 GCC 文件。
+工程只有 RVDS 移植层时，核对 CPU、内核头文件、任务实现和 RVDS 的源文件与头文件，
+匹配后才把带有上游 MIT 许可的 GCC 文件写入输出目录。转换期间使用本地资料。
+
+桌面核心默认使用源码版生成器。与 CI 相同的 Linux 独立打包测试可用以下命令。
+
+```sh
+python -m pip install -r desktop/requirements-build.txt
+node desktop/scripts/freeze.cjs
+KEILFORGE_ENGINE="$PWD/desktop/bin/keilforge-engine/keilforge-engine" python -B tools/check_applications.py
+```
+
+每个目标均核对原始 XML 的编译开关和编译数据库。最终 ELF 需保留清单指定的全局函数，
+FreeRTOS 工程还需核对异常向量的实际指向。两次构建使用同一工具链及固定的 `SOURCE_DATE_EPOCH`，
+按 SHA-256 比较 BIN 和 HEX。ELF 可以保留各自的调试目录。测试时间设置仅传给回归子进程。
+GitHub Actions 的 `applications` 任务使用 Ubuntu 24.04，上传报告并保留 14 天。
+各工程的编译器警告和实板验证范围见[工程记录](verified_keil_projects.md#2027-01-02-第三方应用工程)。
 
 ## 登记 SDK
 

@@ -44,6 +44,24 @@ def target_regions(target: ET.Element, project_dir: Path | None = None) -> list[
     # scatter and GNU scripts. It is not general-purpose SRAM or stack space.
     common = "TargetOption/TargetCommonOption/"
     device = target.findtext(common + "Device", "").strip().lstrip("-")
+    if device.upper().startswith(("STM32F4", "STM32H7")):
+        import devices
+        from devices.stm32 import contiguous_sram, ethernet_dma
+
+        preset = devices.lookup(device)
+        joined = contiguous_sram(target, preset)
+        if joined:
+            regions = [r for r in regions if r["kind"] != "ram"]
+            regions.append({"kind": "ram", "origin": joined[0], "length": joined[1]})
+        if project_dir is not None and not target.findtext(".//LDads/ScatterFile", "").strip():
+            sources = (project_dir / node.findtext("FilePath", "").replace("\\", "/")
+                       for group in target.findall("Groups/Group")
+                       if group.findtext("GroupOption/CommonProperty/IncludeInBuild") != "0"
+                       for node in group.findall("Files/File")
+                       if node.findtext("FileOption/CommonProperty/IncludeInBuild") != "0")
+            dma = ethernet_dma(preset, sources)
+            if dma:
+                regions.append(dma)
     if project_dir is not None and device.upper().startswith("M55M1"):
         from devices.nuvoton import M55_EXTRA, m55m1_linker
 
@@ -60,7 +78,7 @@ def target_regions(target: ET.Element, project_dir: Path | None = None) -> list[
     return regions
 
 
-def inspect_elf(path: Path, regions: list[dict]) -> dict:
+def inspect_elf(path: Path, regions: list[dict], *, functions=(), handlers=None) -> dict:
     data = path.read_bytes()
 
     def require(condition, reason):
@@ -91,6 +109,10 @@ def inspect_elf(path: Path, regions: list[dict]) -> dict:
     named = {string(names, s[0]): s for s in sections}
     symbols = {}
     symbol_sizes = {}
+    symbol_metadata = {}
+    handlers = handlers or {}
+    required = set(functions) | set(handlers.values())
+    code = {}
     if ".symtab" in named:
         symtab = named[".symtab"]
         require(symtab[6] < len(sections) and symtab[9] == 16 and symtab[5] % 16 == 0, "invalid symbol table")
@@ -102,6 +124,13 @@ def inspect_elf(path: Path, regions: list[dict]) -> dict:
                 key = string(strings, name)
                 symbols[key] = value
                 symbol_sizes[key] = size
+                symbol_metadata[key] = (index, info)
+                # STB_GLOBAL + STT_FUNC，排除弱别名、未定义引用和同名数据。
+                if (key in required and info == 0x12 and size and value & 1 and index < len(sections)
+                        and sections[index][2] & 6 == 6
+                        and sections[index][3] <= (value & ~1)
+                        and (value & ~1) + size <= sections[index][3] + sections[index][5]):
+                    code[key] = (value, size)
     segments = [read("<IIIIIIII", header[5] + i * header[9]) for i in range(header[10])]
     loads = [s for s in segments if s[0] == 1 and s[5]]
     require(bool(loads), "missing loadable segments")
@@ -118,15 +147,32 @@ def inspect_elf(path: Path, regions: list[dict]) -> dict:
         section = named.get(".no_init")
         if not section or section[1] != 8 or segment[4] or segment[6] != 6:
             return False
-        return any(r["kind"] == "reserved"
+        return any(r["kind"] == "reserved" and "symbol" in r
                    and segment[2] == r["origin"] == section[3] == symbols.get(r["symbol"])
                    and segment[5] == r["length"] == section[5] == symbol_sizes.get(r["symbol"])
                    for r in regions)
 
     complete = all(any(r["kind"] == kind for r in regions) for kind in ("flash", "ram"))
+    reserved_segments = set()
+    for region in regions:
+        if region["kind"] != "reserved" or region.get("section") != ".ethernet_dma":
+            continue
+        section = named.get(".ethernet_dma")
+        require(section and section[1] == 8 and section[2] == 3 and section[3] == region["origin"]
+                and section[5] <= region["length"], "invalid Ethernet DMA section")
+        positions = sorted(region["symbols"].items(), key=lambda item: item[1])
+        limits = [address for _, address in positions[1:]] + [section[3] + section[5]]
+        for (name, address), limit in zip(positions, limits):
+            require(symbols.get(name) == address and symbol_metadata[name] == (sections.index(section), 0x11)
+                    and 0 < symbol_sizes[name] <= limit - address,
+                    f"invalid Ethernet DMA placement for {name}")
+        matching = [s for s in loads if s[2] == section[3] and s[4] == 0 and s[5] == section[5] and s[6] == 6]
+        require(len(matching) == 1, "invalid Ethernet DMA load segment")
+        reserved_segments.add(matching[0])
     if complete:
         for segment in loads:
-            require(contains(segment[2], segment[5]) or reserved_word(segment), "load segment exceeds target memory")
+            require(contains(segment[2], segment[5]) or reserved_word(segment) or segment in reserved_segments,
+                    "load segment exceeds target memory")
             if segment[4]:
                 require(contains(segment[3], segment[4]), "load image exceeds target memory")
     vector = next((named[name] for name in (".isr_vector", ".vectors", ".vector_table")
@@ -150,5 +196,16 @@ def inspect_elf(path: Path, regions: list[dict]) -> dict:
             require(contains(vector[3], vector[5], "flash"), "vectors are outside target FLASH")
             require(vector[3] == min(r["origin"] for r in regions if r["kind"] == "flash"), "vectors do not start at target FLASH origin")
         report.update(vector_address=vector[3], initial_stack=stack)
+    if required:
+        require(not (required - code.keys()), f"missing linked functions: {sorted(required - code.keys())}")
+        for name, (address, size) in code.items():
+            start = address & ~1
+            require(any(s[6] & 1 and s[2] <= start and start + size <= s[2] + s[4] for s in loads),
+                    f"function outside executable image: {name}")
+        for slot, name in handlers.items():
+            require(vector and 0 <= slot < vector[5] // 4, f"missing vector for {name}")
+            require(read("<I", vector[4] + slot * 4)[0] == code[name][0], f"incorrect vector for {name}")
+        report["functions"] = {name: code[name][0] for name in sorted(code)}
+        report["handlers"] = handlers
     report["status"] = "verified" if complete and vector is not None else "review_required"
     return report

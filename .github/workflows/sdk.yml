@@ -11,6 +11,8 @@ on:
       - "tools/run_regression.py"
       - "batch_validation.py"
       - "firmware_validation.py"
+      - "freertos_ports.py"
+      - "tools/prepare_freertos.py"
       - "sdk_sources.py"
       - "gd32_assets.py"
       - "keil_to_cmake.py"
