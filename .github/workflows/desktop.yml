@@ -10,6 +10,8 @@ on:
       - "*.py"
       - "tools/desktop_engine.py"
       - "tools/prepare_freertos.py"
+      - "tools/application_projects.json"
+      - "tools/run_regression.py"
       - "tests/samples/pulse/**"
       - ".github/workflows/desktop.yml"
   push:
@@ -80,6 +82,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi ninja-build xvfb xauth
           KEILFORGE_ELECTRON="$PWD/release/linux-unpacked/keilforge" xvfb-run -a -s "-screen 0 1440x1000x24" npm run test:e2e
+      - name: Build H743 FreeRTOS, FatFs and lwIP from the Linux archive in Electron
+        if: runner.os == 'Linux'
+        env:
+          SOURCE_DATE_EPOCH: "1798848000"
+        run: |
+          python -B tools/run_regression.py run --catalog tools/application_projects.json --sdk ethernet-sd --out .cache/gui-cli
+          mkdir -p "$RUNNER_TEMP/keilforge"
+          tar -xzf desktop/release/KeilForge-*-linux-x64.tar.gz --strip-components=1 -C "$RUNNER_TEMP/keilforge"
+          export KEILFORGE_ELECTRON="$RUNNER_TEMP/keilforge/keilforge"
+          xvfb-run -a -s "-screen 0 1440x1000x24" node desktop/tests/application.cjs "$PWD/.cache/gui-cli/summary.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: KeilForge-${{ runner.os }}-${{ runner.arch }}

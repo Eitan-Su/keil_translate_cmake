@@ -2619,7 +2619,10 @@ class KeilProjectToCMake:
                     )
                     continue
             mapped.append(self._map_source_for_gcc(source))
-        return sorted(self._dedupe_keep_order(mapped))
+        # 补入的 GCC 文件随输出目录移动，链接顺序仍按原始 RVDS 文件的位置确定。
+        port_origins = {str(gcc / "port.c"): str(rvds / "port.c")
+                        for rvds, gcc in self._staged_freertos.items()}
+        return sorted(self._dedupe_keep_order(mapped), key=lambda path: port_origins.get(path, path))
 
     @staticmethod
     def _format_stm32_startup_define(token: str) -> Optional[str]:

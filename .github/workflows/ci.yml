@@ -131,7 +131,8 @@ jobs:
       - name: Build third-party applications via CLI and desktop and inspect both firmware images
         run: |
           export KEILFORGE_ENGINE="$PWD/desktop/bin/keilforge-engine/keilforge-engine"
-          python -B tools/check_applications.py
+          # 两个输出目录按名称分别排在 sdk-cache 前后，用于检测绝对目录影响链接顺序的问题。
+          python -B tools/check_applications.py --desktop-out .cache/ui-applications
       - name: Keep application reports only
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

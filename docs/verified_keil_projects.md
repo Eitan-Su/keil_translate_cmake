@@ -921,6 +921,11 @@ Go 1.25.14、Node.js 24.24.0 和 PyInstaller 6.22.3。分别通过命令行和�
 5. 两个入口首次生成的 Photon 和记录仪镜像分别包含编译时刻和移植层绝对目录。固定回归构建时间，
    将补充移植层的 `__FILE__` 前缀设为相对位置后，8 个工程的 BIN 和 HEX 在两次构建中逐项一致。
    完整构建、初次失败和复测的本机报告保存在 `.cache/application-validation-20270102/`。
+6. [GitHub Actions 首轮应用检查](https://github.com/Eitan-Su/keil_translate_cmake/actions/runs/53242771842/job/164881869630)
+   使用 Ubuntu 24.04、GNU Arm GCC 13.2.1、CMake 3.31.6、Ninja 1.13.2，8 个目标全部通过。
+   另在本机通过 Electron 窗口改变 H743 的输出目录，发现补充的 GCC 移植层按生成位置排序，
+   影响了函数地址。改用原始 RVDS 文件的位置决定顺序后，在源码目录前后分别生成、编译，
+   8 对 BIN、HEX 逐项一致。重复测试未增加工程数量。
 
 ### 未纳入的候选工程和运行边界
 
