@@ -295,18 +295,101 @@
         "root": "gd32f4xx-freertos-0076d528ab904a49bb5f5340f137cf89ac44f724"
       },
       "include": ["Project/rtosTT.uvprojx"],
-      "targets": ["00_TT_chip_flash(code)+chip_ram(data)"],
+      "targets": [
+        "00_TT_chip_flash(code)+chip_ram(data)",
+        "10_TT_chip_ram(code+data)",
+        "20_TT_ext_sdram(code+data)",
+        "21_TT_bootloader"
+      ],
       "checks": {
-        "Project/rtosTT.uvprojx": {
-          "target": "00_TT_chip_flash(code)+chip_ram(data)",
-          "device": "GD32F47 0IK",
-          "sources": 54,
+        "Project/rtosTT.uvprojx": [
+          {
+            "target": "00_TT_chip_flash(code)+chip_ram(data)",
+            "device": "GD32F47 0IK",
+            "sources": 54,
+            "flash_start": "0x08000000",
+            "flash_size": "0x300000",
+            "stack": "0x20030000",
+            "modules": [],
+            "port": "cmake/sources/FreeRTOS/10.5.1/ARM_CM4F",
+            "functions": ["bootloader_run", "syscfg_bootmode_config", "exmc_synchronous_dynamic_ram_init"]
+          },
+          {
+            "target": "10_TT_chip_ram(code+data)",
+            "device": "GD32F47 0IK",
+            "sources": 54,
+            "flash_start": "0x20000000",
+            "flash_size": "0x20000",
+            "stack": "0x20030000",
+            "modules": [],
+            "port": "cmake/sources/FreeRTOS/10.5.1/ARM_CM4F",
+            "functions": ["bootloader_run", "syscfg_bootmode_config", "exmc_synchronous_dynamic_ram_init"]
+          },
+          {
+            "target": "20_TT_ext_sdram(code+data)",
+            "device": "GD32F47 0IK",
+            "sources": 54,
+            "flash_start": "0x08004000",
+            "flash_size": "0x2FC000",
+            "stack": "0x000A0000",
+            "modules": [],
+            "port": "cmake/sources/FreeRTOS/10.5.1/ARM_CM4F",
+            "functions": ["bootloader_run", "syscfg_bootmode_config", "exmc_synchronous_dynamic_ram_init"]
+          },
+          {
+            "target": "21_TT_bootloader",
+            "device": "GD32F47 0IK",
+            "sources": 54,
+            "flash_start": "0x08000000",
+            "flash_size": "0x4000",
+            "stack": "0x20030000",
+            "modules": [],
+            "port": "cmake/sources/FreeRTOS/10.5.1/ARM_CM4F",
+            "functions": ["bootloader_run", "syscfg_bootmode_config", "exmc_synchronous_dynamic_ram_init"]
+          }
+        ]
+      }
+    },
+    {
+      "id": "transfer",
+      "version": "41bb9dad4fc6",
+      "source": {
+        "type": "archive",
+        "url": "https://codeload.github.com/xaowang96/Transfer-files-by-Ethernet/zip/41bb9dad4fc68583cce3adaf95c3a42a397ac9d0",
+        "sha256": "6720a8400ea0fbe53d03658c8f56cf4a6689b76d0c331732c520947278c6cfae",
+        "format": "zip",
+        "root": "Transfer-files-by-Ethernet-41bb9dad4fc68583cce3adaf95c3a42a397ac9d0"
+      },
+      "include": ["FreeRTOSTCPServer/USER/FreeRTOS.uvprojx"],
+      "checks": {
+        "FreeRTOSTCPServer/USER/FreeRTOS.uvprojx": {
+          "target": "Template",
+          "device": "STM32F103ZE",
+          "sources": 75,
           "flash_start": "0x08000000",
-          "flash_size": "0x300000",
-          "stack": "0x20030000",
-          "modules": [],
-          "port": "cmake/sources/FreeRTOS/10.5.1/ARM_CM4F",
-          "functions": ["bootloader_run", "syscfg_bootmode_config"]
+          "flash_size": "0x80000",
+          "stack": "0x20010000",
+          "modules": ["FreeRTOS", "FatFs", "FatFs-write", "lwIP"],
+          "port": "cmake/sources/FreeRTOS/10.0.0/ARM_CM3",
+          "functions": ["FSMC_SRAM_Init", "my_mem_init", "W25QXX_Init", "tcp_server_init", "xPortSysTickHandler"],
+          "fixed": {
+            "mem2base": ["0x68000000", "0xF0000"],
+            "mem2mapbase": ["0x680F0000", "0xF000"]
+          },
+          "recovered_sources": [
+            "../FATFS/exfuns/exfuns.c",
+            "../FATFS/exfuns/fattester.c",
+            "../FATFS/src/diskio.c",
+            "../FATFS/src/ff.c",
+            "../FATFS/src/option/cc936.c",
+            "../HARDWARE/SDIO/sdio_sdcard.c",
+            "../HARDWARE/SPI/spi.c",
+            "../HARDWARE/W25QXX/w25qxx.c",
+            "../SOFTWARE/INIT/TskInit.c",
+            "../STM32F10x_FWLib/src/stm32f10x_dma.c",
+            "../STM32F10x_FWLib/src/stm32f10x_sdio.c",
+            "../STM32F10x_FWLib/src/stm32f10x_spi.c"
+          ]
         }
       }
     },

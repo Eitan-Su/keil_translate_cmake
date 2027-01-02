@@ -59,7 +59,7 @@ node desktop/tests/sdk.cjs
 | 任务 | 内容 |
 | --- | --- |
 | CI | Go 格式、静态检查和竞态测试，React 类型检查，Actionlint，Windows 和 Linux 兼容测试，16 家厂商的 60 个最小工程编译与 ELF 检查、Electron 交互 |
-| CI · applications | PR、主分支推送及手动触发，分别构建 24 个第三方工程与 22 个厂商 SDK 工程，核对 55 个目标的源码、固件结构以及命令行与打包桌面引擎生成的烧录镜像 |
+| CI · applications | PR、主分支推送及手动触发，分别构建 25 个第三方工程与 22 个厂商 SDK 工程，核对 59 个目标的源码、固件结构以及命令行与打包桌面引擎生成的烧录镜像 |
 | Device catalog | 相关 PR 和手动触发，分 8 组编译每个目录型号的全部内核并检查 ELF，保存逐项报告 |
 | Desktop packages | 相关 PR、版本标签或手动触发，在 Windows、Linux、macOS Apple Silicon 和 Intel Mac 上分别原生打包、启动并验证，生成 SHA-256 清单。Linux 还会通过归档中的桌面窗口编译 H743 应用并比较固件 |
 | SDK regression | 相关 PR、每周一及手动触发，分别通过批量工具和桌面核心验证 59 个 GD32、AT32、CH32 目标，保留摘要 |

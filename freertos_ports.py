@@ -24,7 +24,9 @@ class Port:
 
     @property
     def url(self):
-        return f"https://raw.githubusercontent.com/FreeRTOS/FreeRTOS-Kernel/{self.commit}/portable/GCC/{self.arch}"
+        # V10.0.0 的标签仍使用拆分内核仓库之前的目录。
+        root = "FreeRTOS/Source/" if self.version == "10.0.0" else ""
+        return f"https://raw.githubusercontent.com/FreeRTOS/FreeRTOS-Kernel/{self.commit}/{root}portable/GCC/{self.arch}"
 
     def verify(self, files):
         if not isinstance(files, dict) or set(files) != {"port.c", "portmacro.h"}:
@@ -38,6 +40,12 @@ class Port:
 _WCH_CM3 = "970846966b8c9d4cb3d96d0323de7156363a53e24eaeb06fef44da0880620c49"
 
 PORTS = (
+    # 此版上游 task.h 仍标作 V9.0.0。原工程的 RVDS 文件和 task.h 与 V10.0.0 一致，
+    # FreeRTOS.h 与 tasks.c 启用了静态任务分配。只替换经过校验的移植层。
+    Port("10.0.0", "ARM_CM3", "6883316a3bba6c6b044076285d01b5e767404c22", (
+        "a1026052237d3bbb0a9d9f9ea213b93e067bdefcee9687629fbb9e1d11d4f666",
+    ), "ad67cd0360a4da464c1524147b9d2748e7b5776bf3dd1f9e40b23692f5110294",
+       "16c39aa9ae1940bc5af602057b7e024901cd603599ab59f4b597958a2be89946"),
     Port("10.3.1", "ARM_CM4F", "88e32327e975ddde97c390bc5b6c1f8e7d9d239e", (
         "d9498025e648f21ff3f79ce91048ffcb606b74d170c48fd4a902113c9431fe09",
     ), "41538311e845a7b4b6e8227b595c63b0d6c1e7b1ffd196104b57339d6c5ba3f7",

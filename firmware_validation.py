@@ -6,6 +6,7 @@ import struct
 import xml.etree.ElementTree as ET
 
 from sdk_sources import BatchError
+from memory_layout import primary_address
 
 
 def target_regions(target: ET.Element, project_dir: Path | None = None) -> list[dict]:
@@ -17,17 +18,37 @@ def target_regions(target: ET.Element, project_dir: Path | None = None) -> list[
         origin = (node.findtext("StartAddress") or "").strip()
         if not size or not int(size, 0) or not origin:
             return False
-        regions.append({"kind": kind, "origin": int(origin, 0), "length": int(size, 0)})
+        region = {"kind": kind, "origin": int(origin, 0), "length": int(size, 0)}
+        if region not in regions:
+            regions.append(region)
         return True
 
     memories = target.find(".//OnChipMemories")
     if memories is not None:
         for kind, nodes in (("flash", ("OCR_RVCT4", "IROM")), ("ram", ("OCR_RVCT9", "IRAM"))):
+            address = primary_address(target, kind)
+            full = memories.find(nodes[1])
+            if address is not None and full is not None:
+                first = int(full.findtext("StartAddress") or "0", 0)
+                end = first + int(full.findtext("Size") or "0", 0)
+                if first <= address < end:
+                    regions.append({"kind": kind, "origin": address, "length": end - address})
+                    continue
+            if (kind == "flash" and target.findtext(".//ArmAdsMisc/StupSel") == "16"
+                    and target.findtext(".//ArmAdsMisc/Ir2Chk") == "1"):
+                nodes = ("OCR_RVCT5",)
             for name in nodes:
                 node = memories.find(name)
                 if node is not None and add_memory(node, kind):
                     break
-        for name, kind in (("IROM2", "flash"), ("IRAM2", "ram")):
+        for name, kind, flag, override in (("IROM2", "flash", "Ir2Chk", "OCR_RVCT5"),
+                                           ("IRAM2", "ram", "Im2Chk", "OCR_RVCT10")):
+            enabled = target.findtext(".//ArmAdsMisc/" + flag)
+            if enabled == "0":
+                continue
+            second = memories.find(override)
+            if enabled == "1" and second is not None and add_memory(second, kind):
+                continue
             node = memories.find(name)
             if node is not None:
                 add_memory(node, kind)
@@ -79,6 +100,32 @@ def target_regions(target: ET.Element, project_dir: Path | None = None) -> list[
     return regions
 
 
+def effective_regions(target: list[dict], report: dict) -> list[dict]:
+    """主区只能在原工程允许的范围内收窄。独立保留芯片专项检查所需的保留区。"""
+    layout = report.get("memory_regions")
+    if not layout:
+        return target
+    for region in layout:
+        if "init" in region:
+            continue
+        available = [r for r in target if r["kind"] == region["kind"]]
+        if available and not any(r["origin"] <= region["origin"]
+                                 and region["origin"] + region["length"] <= r["origin"] + r["length"]
+                                 for r in available):
+            raise BatchError(f"生成分区超出 Keil 目标内存范围 {region}")
+    return layout + [r for r in target if r["kind"] == "reserved"]
+
+
+def image_suffixes(regions: list[dict]) -> list[str]:
+    result = [".bin", ".hex"]
+    for r in regions:
+        if r.get("init") == "flash":
+            if not re.fullmatch(r"\.kf_[a-zA-Z_][a-zA-Z0-9_]*", r["section"]):
+                raise BatchError("Invalid image section name")
+            result.append("." + r["section"][4:] + ".bin")
+    return result
+
+
 def inspect_elf(path: Path, regions: list[dict], *, functions=(), handlers=None,
                 runtime_vectors=None, assembly_ends=None, flash_objects=None) -> dict:
     data = path.read_bytes()
@@ -105,8 +152,9 @@ def inspect_elf(path: Path, regions: list[dict], *, functions=(), handlers=None,
     names = contents(sections[header[13]])
 
     def string(table, offset):
-        require(0 <= offset < len(table) and b"\0" in table[offset:], "invalid string table offset")
-        return table[offset:table.index(b"\0", offset)].decode("utf-8", errors="replace")
+        end = table.find(b"\0", offset)
+        require(0 <= offset <= end, "invalid string table offset")
+        return table[offset:end].decode("utf-8", errors="replace")
 
     named = {string(names, s[0]): s for s in sections}
     symbols = {}
@@ -156,7 +204,47 @@ def inspect_elf(path: Path, regions: list[dict], *, functions=(), handlers=None,
 
     complete = all(any(r["kind"] == kind for r in regions) for kind in ("flash", "ram"))
     reserved_segments = set()
+    primary = next((r for r in regions if r["kind"] == "flash" and "init" not in r), None)
     for region in regions:
+        if "init" in region:
+            label, mode = region["section"], region["init"]
+            require(re.fullmatch(r"\.kf_[a-zA-Z_][a-zA-Z0-9_]*", label) and
+                    mode in ("copy", "zero", "uninit", "flash") and primary, "invalid generated section")
+            section = named.get(label)
+            start, capacity = region["origin"], region["length"]
+            require(section and section[2] & 2 and section[3] == start and 0 < section[5] <= capacity,
+                    f"missing or misplaced section {label}")
+            size = section[5]
+            noload = mode in ("uninit", "zero")
+            require(section[1] == (8 if noload else 1), f"incorrect initialization type {label}")
+            segments = [s for s in loads if s[2] <= start and start + size <= s[2] + s[5]]
+            require(len(segments) == 1, f"missing or overlapping segment for {label}")
+            segment = segments[0]
+            delta = start - segment[2]
+            if noload:
+                require(segment[4] <= delta, f"unexpected load contents in {label}")
+            else:
+                require(delta + size <= segment[4] and segment[1] + delta == section[4]
+                        and contains(segment[3] + delta, size, "flash"), f"invalid load range {label}")
+            if mode == "flash":
+                require(not section[2] & 1 and segment[3] + delta == start, f"invalid XIP section {label}")
+                image = path.with_suffix("." + label.removeprefix(".kf_") + ".bin")
+                require(image.is_file() and image.stat().st_size == size and image.read_bytes() == contents(section),
+                        f"external image differs from ELF section {label}")
+            if mode in ("copy", "zero"):
+                key = "__kf_" + label.removeprefix(".kf_")
+                require(symbols.get(key + "_start") == start and symbols.get(key + "_end") == start + size,
+                        f"startup bounds differ from section {label}")
+                if mode == "copy":
+                    require(symbols.get(key + "_load") == segment[3] + delta and
+                            primary["origin"] <= segment[3] + delta and
+                            segment[3] + delta + size <= primary["origin"] + primary["length"],
+                            f"startup source differs from load address for {label}")
+            if region.get("symbol"):
+                symbol = region["symbol"]
+                require(symbols.get(symbol) == start and size == capacity == symbol_sizes.get(symbol)
+                        and symbol_metadata[symbol][0] == sections.index(section), f"invalid fixed object {symbol}")
+            continue
         if region.get("section") in (".ccm_pool", ".fsmc_pool"):
             section = named.get(region["section"])
             start, length = region["origin"], region["length"]
@@ -221,7 +309,8 @@ def inspect_elf(path: Path, regions: list[dict], *, functions=(), handlers=None,
         if complete:
             require(contains(stack - 4, 4, "ram"), "initial stack is outside target RAM")
             require(contains(vector[3], vector[5], "flash"), "vectors are outside target FLASH")
-            require(vector[3] == min(r["origin"] for r in regions if r["kind"] == "flash"), "vectors do not start at target FLASH origin")
+            require(vector[3] == min(r["origin"] for r in regions if r["kind"] == "flash" and "init" not in r),
+                    "vectors do not start at target FLASH origin")
         report.update(vector_address=vector[3], initial_stack=stack)
     if required:
         # Some assembler routines have .type but no .size. Only accept the explicit

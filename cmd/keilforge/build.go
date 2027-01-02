@@ -18,8 +18,10 @@ import (
 )
 
 type artifact struct {
-	Name  string `json:"name"`
-	Bytes int64  `json:"bytes"`
+	Name    string `json:"name"`
+	Bytes   int64  `json:"bytes"`
+	Region  string `json:"region,omitempty"`
+	Address string `json:"address,omitempty"`
 }
 
 var steps = regexp.MustCompile(`^\[\s*(\d+)/(\d+)\]`)
@@ -118,6 +120,7 @@ func verifyArtifacts(r Request, name string) ([]artifact, error) {
 		suffixes = []string{".axf"}
 	}
 	results := []artifact{}
+	var extra []artifact
 	for _, suffix := range suffixes {
 		path := filepath.Join(r.Output, r.BuildDir, name+suffix)
 		st, err := os.Lstat(path)
@@ -132,15 +135,18 @@ func verifyArtifacts(r Request, name string) ([]artifact, error) {
 			if e != nil {
 				return nil, e
 			}
-			valid := f.Machine == elf.EM_ARM && f.Class == elf.ELFCLASS32 && f.Type == elf.ET_EXEC
-			f.Close()
-			if !valid {
+			defer f.Close()
+			if f.Machine != elf.EM_ARM || f.Class != elf.ELFCLASS32 || f.Type != elf.ET_EXEC || f.Data != elf.ELFDATA2LSB {
 				return nil, errors.New("未生成 ARM ELF32 可执行固件")
 			}
+			extra, err = verifyMemory(r, name, f)
+			if err != nil {
+				return nil, err
+			}
 		}
-		results = append(results, artifact{st.Name(), st.Size()})
+		results = append(results, artifact{Name: st.Name(), Bytes: st.Size()})
 	}
-	return results, nil
+	return append(results, extra...), nil
 }
 
 func build(ctx context.Context, r Request, name string) ([]artifact, error) {

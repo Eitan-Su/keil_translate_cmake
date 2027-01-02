@@ -19,6 +19,8 @@ on:
       - "sdk_sources.py"
       - "gd32_assets.py"
       - "keil_to_cmake.py"
+      - "keil_build.py"
+      - "memory_layout.py"
       - "devices/**"
       - "tools/desktop_engine.py"
       - "cmd/keilforge/**"

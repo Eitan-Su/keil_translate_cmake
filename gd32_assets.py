@@ -19,8 +19,8 @@ class MissingGnuPair(ValueError):
 
 
 def arm_reset(device: str, project: Path, target_name: str, sources: list[Path],
-              startup: Path, entries: list[str]) -> list[str]:
-    """Translate only reviewed GD32F4/H7 static, internal Flash reset sequences."""
+              startup: Path, entries: list[str], *, layout=None, build=None) -> list[str]:
+    """保留 GD32F4/H7 原有复位顺序。非默认分区还需核对器件容量或同一目标的链接记录。"""
     from devices import lookup
 
     families = {
@@ -35,11 +35,14 @@ def arm_reset(device: str, project: Path, target_name: str, sources: list[Path],
     target = next(t for t in ET.parse(project).findall("Targets/Target")
                   if t.findtext("TargetName") == target_name)
     misc = target.find(".//ArmAdsMisc")
-    secondary = ["Ro1Chk", "Ro2Chk", "Ro3Chk", "Ir2Chk", "Ra1Chk", "Ra2Chk", "Ra3Chk", "NoZi4", "NoZi5"]
+    secondary = ["Ro1Chk", "Ro2Chk", "Ro3Chk", "Ra1Chk", "Ra2Chk", "Ra3Chk", "NoZi4", "NoZi5"]
+    run_ram = (layout is not None and misc is not None and misc.findtext("StupSel") == "16"
+               and misc.findtext("Ir1Chk") == "0" and misc.findtext("Ir2Chk") == "1")
     if (misc is None or target.findtext(".//LDads/useFile") != "0"
             or target.findtext(".//LDads/umfTarg") != "1"
-            or misc.findtext("StupSel") != "8"
-            or any(misc.findtext(name) != "1" for name in ("Ir1Chk", "Im1Chk"))
+            or not (run_ram or (misc.findtext("StupSel") == "8" and misc.findtext("Ir1Chk") == "1"
+                               and misc.findtext("Ir2Chk") == "0"))
+            or misc.findtext("Im1Chk") != "1"
             or any(misc.findtext(name) != "0" for name in secondary) or _fixed_sections(sources)):
         raise ValueError("GD32: 需要片内 Flash 启动与静态主区，额外分区或固定地址需单独适配")
 
@@ -52,7 +55,27 @@ def arm_reset(device: str, project: Path, target_name: str, sources: list[Path],
     preset = lookup(device)
     primary = {(m["kind"], m["start"], m["size"]) for m in preset.core["memory"] if m.get("default")} \
         if preset and preset.core else set()
-    if (("flash", *flash) not in primary or ("ram", *ram) not in primary
+    if (layout is not None and not h7 and ("flash", *memory("IROM")) in primary
+            and ("ram", *memory("IRAM")) in primary and (flash, ram) == (layout.flash, layout.ram)):
+        import memory_layout
+
+        def fits(region, bank):
+            return bank[0] <= region[0] and region[1] > 0 and sum(region) <= sum(bank)
+
+        if run_ram:
+            code = memory("OCR_RVCT5")
+            if (misc.findtext("Im2Chk") != "0" or not fits(code, memory("IRAM"))
+                    or not fits(ram, memory("IRAM"))):
+                raise ValueError("GD32: SRAM 执行地址超出片内 RAM")
+            layout.flash = code
+        elif not fits(flash, memory("IROM")) or ram != memory("IRAM"):
+            raise ValueError("GD32: 分区与器件默认主区不同，请指定配套的启动和链接文件")
+        elif misc.findtext("Im2Chk") != "0":
+            if misc.findtext("Im2Chk") != "1" or build is None:
+                raise ValueError("GD32: 缺少第二数据区的分配依据")
+            layout.ram = memory_layout.alternate_ram(build, flash, ram, memory("OCR_RVCT10"))
+        layout.check()
+    elif (run_ram or ("flash", *flash) not in primary or ("ram", *ram) not in primary
             or flash != memory("IROM") or ram != memory("IRAM") or flash[0] != 0x08000000
             or ram[0] != (0x24000000 if h7 else 0x20000000) or not flash[1] or ram[1] < 0x8000
             or (misc.findtext("Im2Chk") != "0" and not

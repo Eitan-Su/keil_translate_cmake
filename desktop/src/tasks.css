@@ -10,10 +10,14 @@
 .run-banner .result-icon { color: inherit }
 .run-title { color: var(--text) }
 .run-title h2 { font-size: 22px; line-height: 1.45; word-break: break-word }
-.artifacts { display: flex; align-items: center; gap: 4px }
+.artifacts { display: flex; align-items: center; gap: 4px; max-width: 43vw; overflow-x: auto }
 .artifacts div { display: flex; flex-direction: column; text-align: center; min-width: 74px }
 .artifacts div + div { border-left: 1px solid var(--line) }
-.artifacts b { color: var(--ok); line-height: 1.75; font-size: 14px; letter-spacing: .3px }
+.artifacts b {
+  color: var(--ok); line-height: 1.75; font-size: 14px; letter-spacing: .3px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.artifacts div:has(small + small) { flex: none; padding: 0 8px; max-width: 180px }
 .artifacts small { color: var(--text); font-size: 12px }
 .diagnostic, .warnings { grid-column: 1 / -1; max-height: 122px; overflow: auto; line-height: 1.65; overflow-wrap: anywhere; font-size: 13px }
 .diagnostic { border-radius: 7px; padding: 10px 14px; background: var(--paper); border: 1px solid color-mix(in srgb, var(--red) 19%, transparent) }

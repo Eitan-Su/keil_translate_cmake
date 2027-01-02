@@ -50,7 +50,7 @@ export interface Result {
   elapsed: number
   warnings: string[]
   buildDir: string
-  artifacts?: { name: string; bytes: number }[]
+  artifacts?: { name: string; bytes: number; region?: string; address?: string }[]
 }
 
 export interface RecordItem {

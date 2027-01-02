@@ -26,6 +26,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path, PureWindowsPath
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 import devices
+import keil_build
+import memory_layout
 from get_keil_mdk_info import find_keil_mdk_root, get_keil_mdk_info
 
 
@@ -899,6 +901,11 @@ class KeilProjectToCMake:
         self.linker_script = ""
         self.linker_inputs: List[str] = []
         self._bsp_linker_overrides = False
+        self._target_xml = None
+        self._shared_output = False
+        self._original_build = keil_build.Build()
+        self._layout: Optional[memory_layout.Layout] = None
+        self._layout_startup = False
 
         # 库文件
         self.libraries: List[str] = []
@@ -936,6 +943,8 @@ class KeilProjectToCMake:
 
             # 解析项目基本信息
             self._parse_project_info(target)
+            self._target_xml = target
+            self._shared_output = keil_build.shared_output(self.uvprojx_path, target, targets)
             self._armcc5 = target.findtext("uAC6") == "0"
 
             # 解析目标设备信息
@@ -1117,6 +1126,13 @@ class KeilProjectToCMake:
         )
         # The Target memory editor can override the device defaults in Cpu.
         for kind, nodes in (("flash", ("OCR_RVCT4", "IROM")), ("ram", ("OCR_RVCT9", "IRAM"))):
+            address = memory_layout.primary_address(root, kind)
+            if address is not None:
+                start, size = self._extract_memory_node(root, nodes[1])
+                if start is not None and size and start <= address < start + size:
+                    setattr(self, kind + "_origin", address)
+                    setattr(self, kind + "_length", start + size - address)
+                    continue
             for name in nodes:
                 origin, size = self._extract_memory_node(root, name)
                 if size:
@@ -2458,6 +2474,15 @@ class KeilProjectToCMake:
         self, output_path: Path, options: GenerationOptions
     ) -> None:
         report = asdict(self.converted_target(output_path, options))
+        if options.compiler == "gcc" and self._original_build.files:
+            report["keil_build"] = self._original_build.report(self.project_dir)
+        if options.compiler == "gcc" and self._layout:
+            report["memory_regions"] = self._layout.records()
+            report["binary_images"] = [
+                {"file": self._artifact_name() + ".bin", "origin": self._layout.flash[0]},
+                *({"file": f"{self._artifact_name()}.{region.name}.bin", "origin": region.origin}
+                  for region in self._layout.images()),
+            ]
         if self.device_preset:
             report["device_preset"] = {
                 **asdict(self.device_preset),
@@ -2971,6 +2996,13 @@ class KeilProjectToCMake:
             reset = hc32_reset(self._clean_device_name().upper(), source_path, vector_entries)
 
         pre_system_init_calls = self._parse_armasm_pre_system_init_calls(source_path)
+        memory_init = self._layout.startup() if self._layout else []
+        if self._layout and self._layout.extra:
+            if reset is not None or boot_routine:
+                raise ValueError("多区初始化需要与器件复位指令配套的启动文件")
+            reset = memory_layout.reset_sequence(source_path.read_text(encoding="utf-8", errors="ignore"))
+            pre_system_init_calls = []
+            self._layout_startup = True
         application_entry = "keilforge_rt_entry" if self._rtthread_entry() else "main"
 
         cpu_name = self._normalize_gcc_cpu_name(self.cpu or "cortex-m3")
@@ -3048,6 +3080,7 @@ class KeilProjectToCMake:
                 "    adds r1, r1, #4",
                 "    b .Lfill_bss",
                 ".Linit_runtime:",
+                *memory_init,
                 "    bl __libc_init_array",
                 f"    bl {application_entry}",
                 ".Lhang:",
@@ -3225,6 +3258,17 @@ class KeilProjectToCMake:
                 + patched[match.end() :]
             )
         names = [match.group("name") for match in matches]
+        # AC5 入口按 AAPCS 使用 r0 传入新的主栈指针，切换后不能生成 C 函数尾声。
+        msp = re.search(
+            r"\b__asm\s+void\s+(MSR_MSP)\s*\(\s*(u32|uint32_t)\s+(\w+)\s*\)\s*\{\s*"
+            r"MSR\s+MSP\s*,\s*r0\s+BX\s+(?:r14|lr)\s*\}", KeilProjectToCMake._mask_c_comments_and_literals(patched),
+            re.I,
+        )
+        if msp:
+            replacement = (f"__attribute__((naked)) void {msp[1]}({msp[2]} {msp[3]})\n"
+                           '{ __asm volatile("msr msp, r0\\n bx lr"); }')
+            patched = patched[:msp.start()] + replacement + patched[msp.end():]
+            names.append(msp[1])
         fault = re.compile(
             r"\b__asm\s+void\s+HardFault_Handler\s*\(\s*void\s*\)\s*\{\s*"
             r"IMPORT\s+(?P<handler>[a-zA-Z_]\w*)\s+TST\s+LR,\s*#4\s+ITE\s+EQ\s+"
@@ -3400,14 +3444,15 @@ class KeilProjectToCMake:
         prepared_content: Optional[str] = None
         if source_path.suffix.lower() == ".c":
             try:
-                original_content = source_path.read_text(
-                    encoding="utf-8", errors="ignore"
-                )
+                # 副本可能含有旧版工程的 GBK 字符串，保留没有参与转换的原始字节。
+                original_content = source_path.read_text(encoding="utf-8", errors="surrogateescape")
                 if self._generation_source_analysis is not None:
                     self._analyze_source_file(source_path, original_content)
                 content = self._patch_freertos_port_includes(
                     original_content, source_path, staged_dir
                 )
+                if self._layout and self._layout.declarations:
+                    content = memory_layout.place_fixed(source_path, content, self._layout)
                 normalized_source = source_path.as_posix().lower()
                 if (source_path.name.lower() == "retarget.c" and "#include <rt_misc.h>" in content
                         and "__use_no_semihosting_swi" in content and "SER_PutChar(" in content
@@ -3540,7 +3585,7 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
             shutil.copy2(source_path, staged_path)
             staged_path.chmod(staged_path.stat().st_mode | 0o200)
         else:
-            self._write_text_file(staged_path, prepared_content)
+            staged_path.write_bytes(prepared_content.encode("utf-8", errors="surrogateescape"))
 
         # A staged source loses GCC's implicit search of its original directory.
         # Add that directory only for staged files instead of every source file.
@@ -5162,6 +5207,20 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
                 break
 
         lines = ["#pragma once"]
+        for directory in self._ordered_include_paths():
+            header = Path(directory) / "lwip/sockets.h"
+            if not header.is_file():
+                continue
+            text = header.read_text(encoding="utf-8", errors="ignore")
+            if ("#ifndef LWIP_TIMEVAL_PRIVATE" in text and "#define LWIP_TIMEVAL_PRIVATE 1" in text
+                    and re.search(r"#if LWIP_TIMEVAL_PRIVATE\s+struct timeval\s*\{", text)
+                    and not any(self._macro_name(m) == "LWIP_TIMEVAL_PRIVATE" for m in self.defines)
+                    and not any(re.search(r"(?m)^\s*#\s*define\s+LWIP_TIMEVAL_PRIVATE\b",
+                                          p.read_text(encoding="utf-8", errors="ignore"))
+                                for p in (Path(d) / "lwipopts.h" for d in self.include_paths) if p.is_file())):
+                lines += ["#include <sys/time.h>", "#define LWIP_TIMEVAL_PRIVATE 0"]
+                self._append_warning_once("旧版 lwIP 使用 newlib 提供的 timeval。")
+            break
         for header_name in forced_headers or []:
             lines.append(f'#include "compat-includes/{header_name}"')
         if missing_namespace_declarations:
@@ -5663,11 +5722,46 @@ SECTIONS
             "Added Nordic SDK GCC section-variable definitions",
         )
 
-    def _generate_fallback_gcc_linker_script(self, dest: str, sam_layout=None, *, use_scatter=True) -> Optional[str]:
+    def _selected_scatter(self) -> Optional[Path]:
+        # 开启自动布局时，Keil 仍可保留上一个目标生成的 ScatterFile 名称。
+        if self._target_xml is not None and self._target_xml.findtext(".//LDads/umfTarg") == "1":
+            build = self._original_build
+            if (build.scatter and build.regions
+                    and any((r.origin, r.limit) == (self.flash_origin, self.flash_length) for r in build.regions)
+                    and any((r.origin, r.limit) == (self.ram_origin, self.ram_length) for r in build.regions)):
+                if memory_layout.matches_map(build.scatter, build.regions):
+                    return build.scatter
+                self._append_warning_once("自动生成的分散加载文件与同一目标 MAP 不符，忽略旧脚本。")
+            return None
+        if self.linker_script:
+            path = Path(self.linker_script)
+            if path.suffix.lower() in (".sct", ".scf"):
+                if path.is_file():
+                    return path
+                if self._target_xml is not None and self._target_xml.findtext(".//LDads/useFile") == "1":
+                    raise ValueError(f"缺少所选目标的分散加载文件 {path}，请提供该文件或配套的 GNU 链接脚本")
+        return None
+
+    def _generate_fallback_gcc_linker_script(self, dest: str, sam_layout=None, *, use_scatter=True,
+                                             partition=None) -> Optional[str]:
         flash_origin = self.flash_origin
         flash_length = self.flash_length
         ram_origin = self.ram_origin
         ram_length = self.ram_length
+        if partition:
+            flash_origin, flash_length = partition.flash
+            ram_origin, ram_length = partition.ram
+            self._layout = partition
+        scatter_path = self._selected_scatter() if use_scatter and not sam_layout else None
+        from_scatter = False
+        if scatter_path and None in (flash_origin, flash_length, ram_origin, ram_length):
+            flash, ram = memory_layout.primary_regions(scatter_path.read_text(encoding="utf-8-sig", errors="replace"))
+            if None in (flash_origin, flash_length):
+                flash_origin, flash_length = flash
+            if None in (ram_origin, ram_length):
+                ram_origin, ram_length = ram
+            from_scatter = True
+            self._append_warning_once("Keil 目标缺少主区参数，已使用分散加载文件中明确声明的起点与容量。")
         if (
             flash_origin is None
             or flash_length is None
@@ -5694,7 +5788,6 @@ SECTIONS
                 "  FSymTab : { __fsymtab_start = .; KEEP(*(FSymTab)) __fsymtab_end = .; } > FLASH",
                 "  VSymTab : { __vsymtab_start = .; KEEP(*(VSymTab)) __vsymtab_end = .; } > FLASH",
             ])
-        scatter_path = Path(self.linker_script) if self.linker_script and use_scatter else None
         before_bss = ""
         if not scatter_path and self._clean_device_name().upper().startswith("STM32F407"):
             from devices.stm32 import fixed_pools, pool_sections
@@ -5718,51 +5811,32 @@ SECTIONS
                 )
                 extra_section_lines.extend(ethernet_sections(dma))
                 self._append_warning_once("已按 ethernetif.c 的地址将以太网描述符和接收池置于 D2 SRAM，请核对 MPU 和缓存。")
-        if scatter_path and scatter_path.is_file() and scatter_path.suffix.lower() == ".sct":
-            try:
-                scatter_text = scatter_path.read_text(
-                    encoding="utf-8", errors="ignore"
-                )
-            except OSError:
-                scatter_text = ""
-            region_pattern = re.compile(
-                r"(?ms)^\s{2}(RW_[A-Za-z0-9_]+)\s+(0x[0-9A-Fa-f]+)\s+(?:UNINIT\s+)?(0x[0-9A-Fa-f]+)\s*\{(.*?)^\s{2}\}"
-            )
-            for match in region_pattern.finditer(scatter_text):
-                region_name, origin_text, length_text, body = match.groups()
-                origin = int(origin_text, 16)
-                length = int(length_text, 16)
-                if origin == ram_origin:
-                    if ram_length != length:
-                        ram_length = length
-                        self.warnings.append(
-                            f"使用 SCT 主 RAM 区域 {region_name}: "
-                            f"0x{origin:08X}+0x{length:X}"
-                        )
-                    continue
-                section_names = re.findall(r"\*\(\.([A-Za-z0-9_.$-]+)\)", body)
-                if not section_names:
-                    continue
-                extra_memory_lines.append(
-                    f"  {region_name} (xrw) : ORIGIN = 0x{origin:08X}, LENGTH = 0x{length:X}"
-                )
-                for section_name in section_names:
-                    extra_section_lines.extend(
-                        [
-                            f"  .{section_name} (NOLOAD) :",
-                            "  {",
-                            "    . = ALIGN(4);",
-                            f"    *(.{section_name})",
-                            f"    *(.{section_name}.*)",
-                            "    . = ALIGN(4);",
-                            f"  }} > {region_name}",
-                            "",
-                        ]
+        layout_lines = []
+        if use_scatter and not sam_layout:
+            layout = memory_layout.Layout((flash_origin, flash_length), (ram_origin, ram_length))
+            if scatter_path:
+                memory_layout.scatter(scatter_path.read_text(encoding="utf-8-sig", errors="replace"), layout)
+                self._record_asset("scatter", scatter_path, self._asset_source(scatter_path), "review_required",
+                                   "按所选目标的静态加载域及执行域生成 GNU 链接配置")
+            if not before_bss:
+                memory_layout.add_fixed(layout, self._original_build, list(map(Path, self.source_files)))
+            if (from_scatter or layout.extra or layout.ram != (ram_origin, ram_length)
+                    or layout.flash != (flash_origin, flash_length)):
+                flash_origin, flash_length = layout.flash
+                ram_origin, ram_length = layout.ram
+                memory, layout_lines = layout.linker_blocks()
+                extra_memory_lines.extend(memory)
+                self._layout = layout
+                if layout.images():
+                    self._append_warning_once(
+                        "多加载区工程按区输出 BIN，主 BIN 只包含主区。完整地址见 HEX 及转换报告中的 "
+                        "binary_images。烧录外部 Flash 前请核对板级下载算法。"
                     )
-            if extra_memory_lines:
-                self.warnings.append(
-                    f"从 SCT 转换额外 RAM 区域: {scatter_path}"
-                )
+                for region in layout.extra:
+                    self._append_warning_once(
+                        f"保留 {region.name} 区域 {region.origin:#010x}，{region.length} 字节，"
+                        f"初始化方式 {region.init}。请核对板载容量和首次访问前的存储器配置。"
+                    )
 
         if sam_layout:
             extra_memory_lines.append(
@@ -5782,6 +5856,9 @@ SECTIONS
             before_text = flash_sections(list(map(Path, self.source_files)), flash_origin)
             if before_text:
                 self._append_warning_once("按 HC32F460 驱动声明保留专用 Flash 段，请核对 ICG 与命令表。")
+        # 先处理指定输入段，禁止被下方的 .text*、.data*、.bss* 通配规则抢先收录。
+        if layout_lines:
+            before_text += "\n".join(layout_lines) + "\n"
         stack_size, heap_size = (sam_layout.stack, sam_layout.heap) if sam_layout else self._gcc_stack_heap_sizes()
 
         content = f"""/* Auto-generated fallback linker script from target memory and device defaults */
@@ -7145,6 +7222,8 @@ SECTIONS
         )
 
     def _flash_load_address(self) -> int:
+        if self._layout:
+            return self._layout.flash[0]
         return int(self.flash_origin if self.flash_origin is not None else 0x08000000)
 
     def _flash_load_address_text(self) -> str:
@@ -7200,6 +7279,8 @@ SECTIONS
         }
 
         for file_name, content in scripts.items():
+            if self._layout and self._layout.images() and "_bin" in file_name:
+                continue
             self._write_text_file(vsc_dir / file_name, content)
 
     def _build_vscode_tasks(
@@ -7636,6 +7717,9 @@ SECTIONS
                     ]
                 )
 
+        if options.compiler == "gcc" and self._layout and self._layout.images():
+            # OpenOCD / J-Link 的通用单文件 BIN 命令会遗漏次级 Flash。
+            tasks = [t for t in tasks if not (t["label"].startswith("Flash ") and " BIN" in t["label"])]
         return {"version": "2.0.0", "tasks": tasks}
 
     def _build_vscode_launch(
@@ -8163,10 +8247,26 @@ SECTIONS
         self, f: TextIOWrapper, dest: str, options: GenerationOptions
     ) -> None:
         self._emit_generation_progress(2, "解析 GCC 设备与链接配置")
+        self._layout = None
+        self._layout_startup = False
         if self.device_preset and not self.device_preset.core:
             raise ValueError(f"{self.device_preset.model} · 需在所选 Keil 目标中明确处理器内核或 Pname")
         cmake_target = self._cmake_target_name()
         artifacts_target = self._cmake_artifacts_target_name()
+        if self._target_xml is not None:
+            self._original_build = keil_build.read_build(
+                self.uvprojx_path, self._target_xml, self._shared_output,
+                self._project_content_root(), list(map(Path, self.source_files)), self.flash_origin,
+            )
+            self.warnings.extend(self._original_build.notes)
+            if self._original_build.sources:
+                self.source_files.extend(map(str, self._original_build.sources))
+                for directory in self._original_build.includes:
+                    self._add_include_path(str(directory))
+                self._append_warning_once(
+                    f"依据同一 Keil 目标的链接清单与依赖记录补入 {len(self._original_build.sources)} 个本地源文件，"
+                    "请核对 conversion-report.json 中的 keil_build.extra_sources。"
+                )
         self._add_gcc_device_assets()
         self._prepare_freertos_ports(dest)
         slib_layout = self._read_slib_layout()
@@ -8190,13 +8290,23 @@ SECTIONS
             try:
                 gd32_assets = select_assets(*args, self._gcc_stack_heap_sizes())
             except MissingGnuPair:
-                reset = arm_reset(*args)
+                partition = memory_layout.Layout((self.flash_origin, self.flash_length),
+                                                  (self.ram_origin, self.ram_length))
+                reset = arm_reset(*args, layout=partition, build=self._original_build)
                 generated = self._generate_gnu_startup_from_armasm(original, dest, reset)
                 if not generated:
                     raise ValueError("GD32: 无法生成与 ARM 启动代码匹配的向量表")
                 startup_replacements[str(original)] = Path(generated)
-                linker_script = self._generate_fallback_gcc_linker_script(dest, use_scatter=False)
-                self._append_warning_once("GD32 工程缺少配套 GNU 文件，依据 ARM 向量和复位代码生成，仅使用主 Flash 与主 RAM。")
+                linker_script = self._generate_fallback_gcc_linker_script(dest, use_scatter=False, partition=partition)
+                if partition.ram[0] != self.ram_origin:
+                    self._append_warning_once(
+                        f"原始 MAP 与 AXF 确认数据和栈位于第二 RAM 区域 {partition.ram[0]:#010x}。"
+                        "首次使用栈之前需由引导程序完成外部存储初始化和重映射。"
+                        f"请核对应用编译开关，防止从 {partition.flash[0]:#010x} 再次执行引导程序。")
+                elif partition.flash[0] != self.flash_origin:
+                    self._append_warning_once("目标在片内 RAM 执行，需要调试器或引导程序装载。")
+                else:
+                    self._append_warning_once("GD32 工程缺少配套 GNU 文件，依据 ARM 向量和复位代码生成，保留目标分区。")
                 if not reset:
                     self._append_warning_once("原始复位代码未调用 SystemInit，保留原行为，请核对时钟和浮点初始化。")
             else:
@@ -8212,9 +8322,15 @@ SECTIONS
         elif nuvoton:
             linker_script = nuvoton
         else:
+            selected_scatter = self._selected_scatter()
+            use_layout = not slib_layout and not self.linker_script.lower().endswith(".ld") and (
+                self._original_build.fixed or (selected_scatter and memory_layout.needs_layout(
+                    selected_scatter, (self.flash_origin, self.flash_length), (self.ram_origin, self.ram_length)
+                )))
             linker_script = (
-                self._generate_fallback_gcc_linker_script(dest)
-                if slib_layout else self._guess_gcc_linker_script(dest)
+                self._generate_fallback_gcc_linker_script(dest, use_scatter=not slib_layout)
+                if slib_layout or use_layout
+                else self._guess_gcc_linker_script(dest)
             )
         if linker_script is None:
             linker_script = self._generate_fallback_gcc_linker_script(dest)
@@ -8268,6 +8384,8 @@ SECTIONS
         )
         artifact_name = self._artifact_name()
         source_files = self._prepared_gcc_source_files(dest, startup_replacements)
+        if self._layout and self._layout.startup() and not self._layout_startup:
+            raise ValueError("额外 RAM 需要初始化，未找到可配套转换的 ARMASM 复位入口")
         rte_headers = []
         if self._rtos2_selection:
             import cmsis_rtos
@@ -8551,9 +8669,9 @@ endif()
         # GNU Arm ld defaults vary between 4 and 64 KiB. A partially occupied
         # first page can map the ELF headers into the preceding firmware.
         # Bound the page for generated and matched SDK scripts only.
-        if (self.flash_origin and self.flash_origin % 0x10000
-                and not self.linker_script.lower().endswith(".ld")):
-            page_size = min(4096, self.flash_origin & -self.flash_origin)
+        code_origin = self._flash_load_address()
+        if code_origin % 0x10000 and not self.linker_script.lower().endswith(".ld"):
+            page_size = min(4096, code_origin & -code_origin)
             f.write(f"    -Wl,-z,max-page-size={page_size}\n")
         f.write("    -Wl,-Map=${MAP_FILE}\n")
         f.write("    -Wl,--print-memory-usage\n")
@@ -8608,11 +8726,18 @@ endif()
                 f.write(f'    "{escaped}"\n')
         f.write(")\n\n")
 
+        # 不同 Flash 的地址间隔可能超过 2 GiB。HEX 保留完整地址，BIN 按加载区单独生成。
+        images = self._layout.images() if self._layout else []
+        exclude = "".join(f" -R {r.section}" for r in images)
+        image_commands = "".join(
+            f'    COMMAND "${{CMAKE_OBJCOPY}}" -O binary -j {r.section} "$<TARGET_FILE:{cmake_target}>" '
+            f'"{artifact_name}.{r.name}.bin"\n' for r in images
+        )
         f.write(
             f"""add_custom_target({artifacts_target} ALL
     COMMAND "${{CMAKE_OBJCOPY}}" -O ihex "$<TARGET_FILE:{cmake_target}>" "${{HEX_FILE}}"
-    COMMAND "${{CMAKE_OBJCOPY}}" -O binary "$<TARGET_FILE:{cmake_target}>" "${{BIN_FILE}}"
-    COMMAND "${{CMAKE_SIZE}}" --format=berkeley "$<TARGET_FILE:{cmake_target}>"
+    COMMAND "${{CMAKE_OBJCOPY}}" -O binary{exclude} "$<TARGET_FILE:{cmake_target}>" "${{BIN_FILE}}"
+{image_commands}    COMMAND "${{CMAKE_SIZE}}" --format=berkeley "$<TARGET_FILE:{cmake_target}>"
     COMMAND "${{CMAKE_COMMAND}}" -E touch "${{ARTIFACT_STAMP}}"
     COMMAND "${{CMAKE_COMMAND}}"
         "-DINPUT_FILE=${{CMAKE_CURRENT_BINARY_DIR}}/compile_commands.json"
@@ -8854,6 +8979,8 @@ endif()
         artifact_suffixes = (
             [".elf", ".hex", ".bin"] if options.compiler == "gcc" else [".axf"]
         )
+        if options.compiler == "gcc" and self._layout:
+            artifact_suffixes.extend(f".{region.name}.bin" for region in self._layout.images())
         expected_artifacts = [
             (
                 output_path
@@ -8865,6 +8992,14 @@ endif()
         report = validator.validate(
             output_path.resolve(strict=False), options, expected_artifacts
         )
+        if report.status == "success" and options.compiler == "gcc" and self._layout:
+            from firmware_validation import inspect_elf
+            try:
+                if inspect_elf(expected_artifacts[0], self._layout.records())["status"] != "verified":
+                    raise ValueError("未能确认启动向量和生成的内存布局")
+            except (ValueError, OSError) as exc:
+                report.status = "artifact_failed"
+                report.diagnostics.append(BuildDiagnostic("memory_layout", "artifact", str(exc)))
         with open(output_path / "build-validation.json", "w", encoding="utf-8") as f:
             json.dump(asdict(report), f, indent=2, ensure_ascii=False)
         return report

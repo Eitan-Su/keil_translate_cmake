@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from devices import pack_directory
-from firmware_validation import inspect_elf
+from firmware_validation import image_suffixes, inspect_elf
 from sdk_sources import BatchError, Workspace, digest, identity, load_catalog, snapshot
 
 
@@ -54,9 +54,9 @@ def source_inputs(project, target_name):
 
 
 def check_sources(sources, commands, port=None, *, runtime=True, rte_sources=(), rte_root=None):
-    # 只接受已知的启动汇编、CMSIS 和操作系统移植层替换。
+    # 只接受已知的启动汇编、CMSIS、编译器兼容副本和操作系统移植层替换。
     staged = {p.stem + "_" + hashlib.sha1(str(p).encode()).hexdigest()[:12] + ".c": p
-              for p in sources if p.name in ("include_port.c", "stm32f4xx_it.c")}
+              for p in sources if p.name in ("include_port.c", "stm32f4xx_it.c", "malloc.c", "sys.c")}
 
     def key(path):
         name = path.name.lower()
@@ -113,12 +113,17 @@ def check_sources(sources, commands, port=None, *, runtime=True, rte_sources=(),
 def verify(build, row, case, sources):
     commands = json.loads((build / "compile_commands.json").read_bytes())
     rte_root = None
-    if case.get("rte_sources"):
+    if case.get("rte_sources") or case.get("recovered_sources"):
         cache = (build / "CMakeCache.txt").read_text(encoding="utf-8")
         home = re.findall(r"(?m)^CMAKE_HOME_DIRECTORY:INTERNAL=(.+)$", cache)
         if len(home) != 1:
-            raise BatchError("无法确定 RTE 生成目录")
+            raise BatchError("无法确定 CMake 生成目录")
         rte_root = Path(home[0]) / "cmake/sources/RTE"
+        conversion = json.loads((Path(home[0]) / "conversion-report.json").read_bytes())
+        recovered = case.get("recovered_sources", [])
+        if sorted(conversion.get("keil_build", {}).get("extra_sources", [])) != sorted(recovered):
+            raise BatchError("从 Keil 链接记录补充的编译单元与预期不符")
+        sources = sources + [(Path(row["project"]).parent / name).resolve() for name in recovered]
     check_sources(sources, commands, case.get("port"), runtime=case.get("runtime", True),
                   rte_sources=case.get("rte_sources", ()), rte_root=rte_root)
     functions = {"main", *case["functions"]}
@@ -159,8 +164,13 @@ def verify(build, row, case, sources):
              for name, address in r["symbols"].items()}
     if pools != {k: int(v, 0) for k, v in case.get("pools", {}).items()}:
         raise BatchError(f"内存池地址与预期不符: {elf}")
+    fixed = {(r["symbol"], r["section"], r["init"]): (r["origin"], r["length"])
+             for r in report["regions"] if r.get("symbol") and "init" in r}
+    if fixed != {(name, ".kf_AT_" + name, "uninit"): (int(addr, 0), int(size, 0))
+                 for name, (addr, size) in case.get("fixed", {}).items()}:
+        raise BatchError(f"绝对地址对象或大小与预期不符: {elf}")
     images = {}
-    for suffix in (".bin", ".hex"):
+    for suffix in image_suffixes(report["regions"]):
         image = elf.with_suffix(suffix)
         if not image.is_file() or not image.stat().st_size:
             raise BatchError(f"缺少固件: {image}")
@@ -214,6 +224,7 @@ def check_results(out, catalog_path=CATALOG, selected=()):
             raise BatchError(f"器件或源文件数发生变化: {key}")
         record = {"sdk": key[0], "project": key[1], "target": key[2], "version": row["version"],
                   "rte_sources": len(case.get("rte_sources", ())),
+                  "recovered_sources": len(case.get("recovered_sources", ())),
                   "device": case["device"], "sources": len(sources), "modules": case["modules"]}
         for mode, build in (("cli", Path(row["job"]) / "b"), ("desktop", out / app["build"])):
             record[mode] = verify(build, row, case, sources)
@@ -224,12 +235,14 @@ def check_results(out, catalog_path=CATALOG, selected=()):
     report = {"status": "passed", "projects": len({key[:2] for key in expected}),
               "targets": len(records), "sources": sum(r["sources"] for r in records),
               "rte_sources": sum(r["rte_sources"] for r in records),
+              "recovered_sources": sum(r["recovered_sources"] for r in records),
               "tools": {name: info["version"] for name, info in read("context.json")["tools"].items()
                         if "version" in info},
               "hardware_tested": False, "results": records}
     Workspace(ROOT).json(out / "applications.json", report)
     print(f"{report['projects']} 个工程，{report['targets']} 个目标，"
-          f"{report['sources']} 个项目组编译单元，{report['rte_sources']} 个 RTE 编译单元")
+          f"{report['sources']} 个项目组编译单元，{report['rte_sources']} 个 RTE 编译单元，"
+          f"{report['recovered_sources']} 个由原链接记录确认的编译单元")
 
 
 def main():
