@@ -27,7 +27,9 @@ from pathlib import Path, PureWindowsPath
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 import devices
 import keil_build
+import legacy_compat
 import memory_layout
+import project_dependencies
 from get_keil_mdk_info import find_keil_mdk_root, get_keil_mdk_info
 
 
@@ -882,6 +884,7 @@ class KeilProjectToCMake:
         self.include_path_order: List[str] = []
         self.source_compile_settings: Dict[str, SourceCompileSettings] = {}
         self._prepared_source_origins: Dict[str, str] = {}
+        self._uppercase_c_inputs: Set[str] = set()
         self._staged_freertos: Dict[Path, Path] = {}
         self._cmsis_versions: Set[str] = set()
         self._rtos2_selection = {}
@@ -1317,6 +1320,8 @@ class KeilProjectToCMake:
                         ".obj",
                     ]:
                         self.source_files.append(file_path)
+                        if file_type == "1" and Path(file_path).suffix == ".C":
+                            self._uppercase_c_inputs.add(self._source_control_key(file_path))
                         macro_actions = dict(group_settings.macro_actions)
                         macro_actions.update(file_settings.macro_actions)
                         include_paths = self._dedupe_keep_order(
@@ -1489,6 +1494,7 @@ class KeilProjectToCMake:
                 values.append(value)
             current.clear()
 
+        space = False
         for character in defines_text.strip():
             if quote:
                 current.append(character)
@@ -1500,6 +1506,15 @@ class KeilProjectToCMake:
                     quote = ""
                 continue
 
+            if nesting == 0 and character.isspace():
+                space = True
+                continue
+            if space:
+                # Keil accepts both "A = 1 B=2" and "A=1,B=2". Only
+                # whitespace next to the assignment belongs to the value.
+                if current and character != "=" and current[-1] != "=":
+                    flush()
+                space = False
             if character in {'"', "'"}:
                 quote = character
                 current.append(character)
@@ -1509,7 +1524,7 @@ class KeilProjectToCMake:
             elif character in ")]}" and nesting:
                 nesting -= 1
                 current.append(character)
-            elif nesting == 0 and (character in ",;" or character.isspace()):
+            elif nesting == 0 and character in ",;":
                 flush()
             else:
                 current.append(character)
@@ -2593,6 +2608,8 @@ class KeilProjectToCMake:
         )
         if port_dir in self._staged_freertos:
             mapped = self._staged_freertos[port_dir]
+            if path == port_dir and mapped.parts[-2:] == ("7.2.0", "ARM_CM3"):
+                return path
             return mapped / path.name if port_dir != path else mapped
         # Nordic 的移植层另有共享的 CMSIS 实现。只切换同一系列的汇编封装。
         if port_dir.parent.name == "ARM" and port_dir.name in ("nrf51", "nrf52"):
@@ -2680,9 +2697,13 @@ class KeilProjectToCMake:
                 local = freertos_ports.stage_flat(source, cpu, self.include_paths, Path(dest),
                                                   self._patch_freertos_armcc_cm0_port)
                 if not local:
+                    local = legacy_compat.stage_port(source, cpu, self.include_paths, Path(dest),
+                                                     self._patch_freertos_armcc_cm0_port)
+                if not local:
                     continue
                 include, mapped = local
-                self._staged_freertos[include] = mapped
+                if include:
+                    self._staged_freertos[include] = mapped
                 reason = f"已核对工程自带的 FreeRTOS 移植层与头文件，生成 GCC 副本 {mapped}"
             self._staged_freertos[rvds] = mapped
             for name in ("port.c", "portmacro.h"):
@@ -3451,6 +3472,16 @@ class KeilProjectToCMake:
                 content = self._patch_freertos_port_includes(
                     original_content, source_path, staged_dir
                 )
+                if ('#include "mp3play.h"' in content and
+                        project_dependencies.mp3_header(source_path.with_name("mp3play.h"))):
+                    content = content.replace('#include "mp3play.h"', '#include <mp3play.h>')
+                if source_path.name == "ui_menu.c":
+                    consumer = source_path.parent.parent / "core/mini_ui.c"
+                    if (str(consumer) in self.source_files and consumer.is_file() and
+                            legacy_compat.fingerprint(source_path, consumer) ==
+                            "5628085b0a847f0bccc9b4547d597d554d5220c81180800d6f69f684b8c7d067"):
+                        content = content.replace("static const UiMenuItem ui_1={", "const UiMenuItem ui_1={")
+                        self._append_warning_once("Mini_UI 根节点沿用 ui_menu.c 的前置声明及 mini_ui.c 的外部引用。")
                 if self._layout and self._layout.declarations:
                     content = memory_layout.place_fixed(source_path, content, self._layout)
                 normalized_source = source_path.as_posix().lower()
@@ -3510,7 +3541,7 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
                 pass
         if source_path.suffix.lower() in {".cpp", ".cc", ".cxx"}:
             try:
-                content = source_path.read_text(encoding="utf-8", errors="ignore")
+                content = source_path.read_text(encoding="utf-8", errors="surrogateescape")
                 if self._generation_source_analysis is not None:
                     self._analyze_source_file(source_path, content)
                 patched = content.replace(
@@ -3571,6 +3602,10 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
                     self.warnings.append(
                         f"GCC 类型兼容修正: {source_path.name}: system_core_clock"
                     )
+                registers = legacy_compat.register_overload(patched, [source_path.parent, *self._ordered_include_paths()])
+                if registers != patched:
+                    prepared_content = registers
+                    self._append_warning_once("C++ GPIO 寄存器接口补充 32 位 unsigned long 重载，保留 volatile 引用。")
             except OSError:
                 pass
 
@@ -3701,6 +3736,7 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
             return resolved
 
         self._missing_source_cache[cache_key] = None
+        self._append_warning_once(f"当前 Keil 目标启用的文件缺失: {source_path}。请补齐原始文件或对应组件。")
         return source_path
 
     def _prepared_gcc_source_files(
@@ -3754,6 +3790,16 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
                 generated = self._generate_patched_core_cm3_source(source_path, dest)
                 if generated is not None:
                     append_prepared(generated)
+                    continue
+            if source_path.name.endswith("_rvds.s"):
+                converted = legacy_compat.helix_assembly(source_path, self._normalize_gcc_cpu_name(self.cpu))
+                if converted:
+                    output = Path(dest) / "cmake/sources/helix" / source_path.name
+                    self._write_text_file(output, converted)
+                    reason = f"转换 Helix Thumb-2 汇编指令宏与函数导出: {source_path.name}"
+                    self._record_asset("source", output, "generated", "review_required", reason)
+                    self._append_warning_once(reason)
+                    append_prepared(str(output.resolve()))
                     continue
             if (
                 source_path.name.lower().startswith("startup_")
@@ -4349,7 +4395,7 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
 
     @staticmethod
     def _patch_legacy_external_inline_header(content: str) -> tuple[str, int]:
-        pattern = re.compile(r"^(?P<indent>[ \t]*)__INLINE(?=[ \t])", re.MULTILINE)
+        pattern = re.compile(r"^(?P<indent>[ \t]*)__INLINE(?=[ \t])(?![ \t]+static\b)", re.MULTILINE)
         return pattern.subn(r"\g<indent>static __INLINE", content)
 
     @staticmethod
@@ -4582,14 +4628,14 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
         return str(resolved)
 
     def _prepared_gcc_include_paths(self, dest: str) -> List[str]:
-        return self._dedupe_keep_order(
-            [
-                self._stage_gcc_include_directory(
-                    self._gcc_freertos_port(Path(include_path)), dest
-                )
-                for include_path in self._ordered_include_paths()
-            ]
-        )
+        paths = []
+        for include_path in self._ordered_include_paths():
+            directory = Path(include_path)
+            mapped = self._gcc_freertos_port(directory)
+            paths.append(self._stage_gcc_include_directory(mapped, dest))
+            if directory in self._staged_freertos and mapped.parts[-2:] == ("11.1.0", "ARM_CM0"):
+                paths.append(self._stage_gcc_include_directory(directory, dest))
+        return self._dedupe_keep_order(paths)
 
     def _generate_legacy_stdint_compat_headers(self, dest: str) -> List[str]:
         candidates: List[Path] = [
@@ -4632,7 +4678,7 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
             if data.startswith((b"\xff\xfe", b"\xfe\xff")) and not data.startswith(b"\xff\xfe\0\0"):
                 utf16_headers[header_path] = data
                 continue
-            content = data.decode("utf-8", errors="ignore")
+            content = data.decode("utf-8", errors="surrogateescape")
             content = content.replace("\r\n", "\n").replace("\r", "\n")
             references = include_pattern.findall(content)
             includes.update(references)
@@ -4643,7 +4689,8 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
             if header_path.name.lower() in generated_names:
                 continue
 
-            patched, replacement_count = self._patch_legacy_stdint_header(content)
+            compatible = project_dependencies.header_compat(header_path, content, self.include_paths)
+            patched, replacement_count = self._patch_legacy_stdint_header(compatible)
             patched, inline_count = self._patch_legacy_external_inline_header(patched)
             patched, prototype_count = self._patch_legacy_uint32_prototypes(
                 patched, uint32_function_names
@@ -4656,11 +4703,16 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
                 and inline_count == 0
                 and prototype_count == 0
                 and static_prototype_count == 0
+                and compatible == content
             ):
                 continue
 
             compat_header = compat_dir / header_path.name
-            self._write_text_file(compat_header, patched)
+            compat_dir.mkdir(parents=True, exist_ok=True)
+            compat_header.write_bytes(patched.encode("utf-8", errors="surrogateescape"))
+            if compatible != content:
+                self._record_asset("header", compat_header, "generated", "review_required",
+                                   f"GCC include or variadic macro compatibility: {header_path}")
             generated_names.add(header_path.name.lower())
             if replacement_count >= 2 or inline_count:
                 forced_names.add(header_path.name.lower())
@@ -5207,6 +5259,8 @@ __attribute__((weak)) int _read(int fd, char *buf, int length) {
                 break
 
         lines = ["#pragma once"]
+        if any(p.parts[-2:] == ("7.2.0", "ARM_CM3") for p in self._staged_freertos.values()):
+            lines.extend(["#ifndef __clz", "#define __clz(n) __builtin_clz(n)", "#endif"])
         for directory in self._ordered_include_paths():
             header = Path(directory) / "lwip/sockets.h"
             if not header.is_file():
@@ -6400,6 +6454,16 @@ SECTIONS
                 defines.append(value)
 
         defines = self._dedupe_keep_order(defines + self._inferred_device_defines())
+        if compiler == "gcc" and self._clean_device_name().upper().startswith("CH32F20"):
+            from devices.wch import startup_variant
+            explicit = {self._macro_name(d) for d in defines} | self.undefines
+            for settings in self.source_compile_settings.values():
+                explicit.update(settings.macro_actions)
+            variant, note = startup_variant(self._clean_device_name(), self.source_files,
+                                            self._ordered_include_paths(), explicit)
+            if variant:
+                defines.append(variant)
+                self._append_warning_once(note)
         return [
             define
             for define in defines
@@ -7912,14 +7976,26 @@ SECTIONS
             if Path(source_file).suffix.lower() in {".o", ".obj"}:
                 continue
             settings = self._source_compile_settings_for(source_file)
+            if compiler == "gcc" and Path(source_file).suffix == ".C":
+                # CMake treats .C as C++ and silently skips it in C-only targets.
+                key = self._source_control_key(source_file)
+                if self._prepared_source_origins.get(key, key) in self._uppercase_c_inputs:
+                    ref = self._portable_cmake_reference(source_file, dest, "源文件")
+                    f.write(f'set_source_files_properties("{ref}" PROPERTIES LANGUAGE C)\n')
             forced = []
+            lcd = None
+            if (compiler == "gcc" and self._clean_device_name().upper().startswith("CH32F20")
+                    and Path(source_file).suffix.lower() == ".c" and Path(source_file).is_file()
+                    and "lcd.h" in self._analyze_source_file(Path(source_file)).quoted_includes):
+                from devices.wch import lcd_header
+                lcd = lcd_header(Path(source_file))
             if newlib_headers and Path(source_file).suffix.lower() == ".c" and Path(source_file).is_file():
                 includes = self._analyze_source_file(Path(source_file)).quoted_includes
                 for name, header in newlib_headers.items():
                     adjacent = Path(source_file).parent / name
                     if name in includes and (not adjacent.exists() or adjacent == header):
                         forced.append(name)
-            if not settings.macro_actions and not settings.include_paths and not forced:
+            if not settings.macro_actions and not settings.include_paths and not forced and not lcd:
                 continue
             if compiler == "gcc":
                 source_reference = self._portable_cmake_reference(
@@ -7932,6 +8008,14 @@ SECTIONS
                     self._normalize_path(source_file, dest)
                 )
             compile_options: List[Tuple[str, bool]] = []
+            if lcd:
+                target = Path(dest) / "cmake/includes/wch/lcd.h"
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(lcd)
+                reason = "WCH LCD 颜色变量的声明沿用实现中的 volatile 限定。"
+                self._record_asset("header", target, "generated", "review_required", reason)
+                self._append_warning_once(reason)
+                compile_options.extend([("-include", False), ("${CMAKE_CURRENT_LIST_DIR}/cmake/includes/wch/lcd.h", True)])
             for name in forced:
                 compile_options.extend([("-include", False), ("${CMAKE_CURRENT_LIST_DIR}/cmake/newlib/" + name, True)])
             for macro_name, definition in settings.macro_actions.items():
@@ -8144,6 +8228,26 @@ SECTIONS
         for path in map(Path, headers):
             if path.parent in roots:
                 available.setdefault(path.name.lower(), set()).add(path)
+        # Quoted includes also see the source's own directory. Keep this
+        # visibility local instead of appending every directory to -I.
+        adjacent: Dict[Path, Set[str]] = {}
+        for source in map(Path, self.source_files):
+            if source.parent in roots or source.suffix.lower() not in (".c", ".cc", ".cpp", ".cxx"):
+                continue
+            try:
+                wanted = {n.lower() for n in self._analyze_source_file(source).quoted_includes
+                          if n in includes and re.fullmatch(r"[\w.-]+\.[hH]", n, re.ASCII)}
+                if wanted:
+                    adjacent.setdefault(source.parent, set()).update(wanted)
+            except OSError:
+                continue
+        for directory, wanted in adjacent.items():
+            try:
+                for header in directory.iterdir():
+                    if header.name.lower() in wanted and header.is_file():
+                        available.setdefault(header.name.lower(), set()).add(header)
+            except OSError:
+                continue
         aliases = Path(dest).resolve() / "cmake" / "includes" / "case"
         for name in sorted(includes):
             matches = available.get(name.lower(), set())
@@ -8152,7 +8256,14 @@ SECTIONS
             original = next(iter(matches))
             if original.name == name or (original.parent / name).is_file():
                 continue
-            self._write_text_file(aliases / name, f"#include <{original.name}>\n")
+            if original.parent in roots:
+                reference = f"<{original.name}>"
+            else:
+                relative = self._normalize_path(str(original), str(aliases))
+                if any(c in relative for c in '"\r\n'):
+                    continue
+                reference = f'"{relative}"'
+            self._write_text_file(aliases / name, f"#include {reference}\n")
             self._record_asset("header", aliases / name, "generated", "review_required",
                                f"Case-sensitive include alias for {original.name}")
             self._add_include_path(str(aliases))
@@ -8213,7 +8324,7 @@ SECTIONS
         model = self._clean_device_name().upper()
         if not model.startswith(("M2351", "M55M1")):
             return None
-        from devices.nuvoton import m2351_linker, m2351_startup, m55m1_linker
+        from devices.nuvoton import M55_MAIN, m2351_linker, m2351_startup, m55m1_layout
 
         flash = self.flash_origin, self.flash_length
         ram = self.ram_origin, self.ram_length
@@ -8221,8 +8332,18 @@ SECTIONS
         if model.startswith("M55M1") and scatter.suffix.lower() == ".scf":
             if self._bsp_linker_overrides:
                 raise ValueError("M55M1 自定义栈或安全区需要配套的 GNU 链接脚本")
-            linker = m55m1_linker(scatter, flash, ram)
-            self._append_warning_once("采用 M55M1 BSP 配套的链接脚本，保留 ITCM、DTCM 栈和低功耗 SRAM")
+            layout = m55m1_layout(scatter, flash, ram, self._target_xml)
+            linker = layout.linker
+            if (flash, ram) != M55_MAIN:
+                (self.flash_origin, self.flash_length), (self.ram_origin, self.ram_length) = M55_MAIN
+                self._append_warning_once("M55M1 采用显式 SCF 分区，忽略未启用的存储编辑器地址，请核对下载配置。")
+            if layout.flash_vectors and "NVT_VECTOR_ON_FLASH" not in {self._macro_name(d) for d in self.defines}:
+                raise ValueError("M55M1 工程专用分区需要 NVT_VECTOR_ON_FLASH")
+            self._append_warning_once(f"采用 M55M1 配套链接脚本 {linker}，保留 ITCM、DTCM 和原堆栈配置。")
+            if layout.stack:
+                linker = Path(dest) / "cmake/linker/M55M1.ld"
+                self._write_text_file(linker, layout.render())
+                self._append_warning_once(f"按 SCF 保留栈 {layout.stack:#x} 字节、堆 {layout.heap:#x} 字节。")
             return str(linker)
         if not model.startswith("M2351") or self.linker_script:
             return None
@@ -8242,6 +8363,50 @@ SECTIONS
         self._write_text_file(output / "generated_linker.ld", linker_text)
         self._append_warning_once(f"M2351 使用 {gnu} 和 {linker} 的副本，保留 Keil 主区、向量次序与堆栈大小")
         return str(output / "generated_linker.ld")
+
+    def _add_local_components(self, dest: str) -> None:
+        sources = {self._resolved_path(p) for p in self.source_files}
+        includes = list(map(Path, self._ordered_include_paths()))
+        if any(d.name.lower() == "lvgl" for d in includes) and self._target_xml is not None:
+            listed = {self._resolved_path(self.project_dir / f.text.replace("\\", "/"))
+                      for f in self._target_xml.findall("Groups/Group/Files/File/FilePath") if f.text}
+            match = project_dependencies.squareline(sources, includes, listed - sources)
+            if match:
+                directory, files, no_events = match
+                self._add_include_path(str(directory))
+                self._add_include_path(str(directory.parent))
+                reason = f"按 SquareLine 清单、lv_conf.h 和 UI 引用补充 {len(files)} 个源文件。"
+                if no_events:
+                    reason += "清单列有 ui_events.c，导出目录仅含无事件声明的模板头文件，请核对事件配置。"
+                self._append_warning_once(reason)
+                for file in files:
+                    self.source_files.append(str(file))
+                    self._record_asset("source", file, "project", "review_required", reason)
+        if self._cmsis_versions and not self._rtos2_selection:
+            ticks = [p for p in sources if p.name == "os_systick.c"]
+            if len(ticks) != 1:
+                return
+            tick = ticks[0]
+            settings = self._source_compile_settings_for(tick)
+            macros = {self._macro_name(d) for d in self.defines} - self.undefines
+            for name, value in settings.macro_actions.items():
+                if value is None:
+                    macros.discard(name)
+                else:
+                    macros.add(name)
+            if "CMSIS_device_header" in self.undefines or "CMSIS_device_header" in settings.macro_actions:
+                return
+            header = project_dependencies.tick_device_header(
+                self._clean_device_name(), macros, includes + list(map(Path, settings.include_paths)), tick)
+            if header:
+                path = Path(dest).resolve() / "cmake/includes/tick/RTE_Components.h"
+                self._write_text_file(path, f'#pragma once\n#define CMSIS_device_header "{header}"\n')
+                # Other RTE components may use a different RTE_Components.h.
+                self.source_compile_settings[self._source_control_key(tick)] = SourceCompileSettings(
+                    settings.macro_actions, [*settings.include_paths, str(path.parent)])
+                reason = f"按器件宏及工程内的系列头文件，为 CMSIS SysTick 指定 {header}。"
+                self._record_asset("header", path, "generated", "review_required", reason)
+                self._append_warning_once(reason)
 
     def _write_gcc_cmake_content(
         self, f: TextIOWrapper, dest: str, options: GenerationOptions
@@ -8267,6 +8432,7 @@ SECTIONS
                     f"依据同一 Keil 目标的链接清单与依赖记录补入 {len(self._original_build.sources)} 个本地源文件，"
                     "请核对 conversion-report.json 中的 keil_build.extra_sources。"
                 )
+        self._add_local_components(dest)
         self._add_gcc_device_assets()
         self._prepare_freertos_ports(dest)
         slib_layout = self._read_slib_layout()
@@ -8422,6 +8588,17 @@ SECTIONS
         core_headers = self._prepare_cmsis_core(dest)
         if core_headers:
             gcc_include_paths.append(core_headers)
+        elif self._clean_device_name().upper().startswith("LPC17"):
+            import cmsis_core
+            lpc = cmsis_core.lpc_headers(self._clean_device_name(), self._normalize_gcc_cpu_name(self.cpu),
+                                         self.pack_id, self._cmsis_versions, gcc_include_paths,
+                                         list(map(Path, self.source_files)), dest)
+            if lpc:
+                gcc_include_paths.extend(map(str, lpc))
+                reason = f"原工程缺少 LPC17xx.h，使用已校验的 {cmsis_core.LPC_PACK} 和 ARM.CMSIS.5.9.0。"
+                for header in (lpc[0] / "LPC17xx.h", lpc[1] / "core_cm3.h"):
+                    self._record_asset("header", header, "generated", "review_required", reason)
+                self._append_warning_once(reason)
         gcc_include_paths.extend(str(p) for p in rte_headers)
         cpu_options = self._gcc_cpu_options()
         optimization_flag = self._gcc_optimization_flag()
@@ -8468,7 +8645,8 @@ endif()
             f.write(f'set(KEIL_OPTIMIZATION_FLAG "{optimization_flag}")\n')
         f.write(f'set(KEIL_GCC_PROJECT_LTO_DEFAULT "{lto_default}")\n')
         f.write(
-            'if(NOT DEFINED KEIL_GCC_CACHED_PROJECT_LTO_DEFAULT OR '\
+            'if(DEFINED KEIL_GCC_CACHED_PROJECT_LTO_DEFAULT AND '\
+            '"${KEIL_GCC_ENABLE_LTO}" STREQUAL "${KEIL_GCC_CACHED_PROJECT_LTO_DEFAULT}" AND '\
             'NOT "${KEIL_GCC_CACHED_PROJECT_LTO_DEFAULT}" STREQUAL '\
             '"${KEIL_GCC_PROJECT_LTO_DEFAULT}")\n'
         )
@@ -8862,6 +9040,8 @@ endif()
         self.warnings = list(self._parsed_warnings)
         self.asset_records = list(self._parsed_asset_records)
         parsed_source_files = list(self.source_files)
+        parsed_source_settings = self.source_compile_settings
+        parsed_memory = (self.flash_origin, self.flash_length, self.ram_origin, self.ram_length)
         parsed_include_paths = set(self.include_paths)
         parsed_include_path_order = list(self.include_path_order)
         output_path = Path(output_dir) if output_dir else self._default_output_path(options)
@@ -8874,6 +9054,7 @@ endif()
 
         try:
             self._emit_generation_progress(0, "准备输出目录")
+            self.source_compile_settings = parsed_source_settings.copy()
             self._copy_staged_source_mappings = []
             self._prepared_source_origins = {}
             self._lvgl_lazy_new_allocator_cache = None
@@ -8929,6 +9110,8 @@ endif()
             return False
         finally:
             self.source_files = parsed_source_files
+            self.source_compile_settings = parsed_source_settings
+            self.flash_origin, self.flash_length, self.ram_origin, self.ram_length = parsed_memory
             self.include_paths = parsed_include_paths
             self.include_path_order = parsed_include_path_order
             self._generation_progress_callback = previous_callback

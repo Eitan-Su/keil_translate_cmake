@@ -37,7 +37,13 @@ python tools/run_regression.py run --jobs 2 --sdk gd32f30x --sdk gd32e23x --sdk 
 node desktop/tests/sdk.cjs
 ```
 
-第三方应用使用 `python -B tools/check_applications.py`，厂商中间件使用 `python -B tools/check_applications.py --suite middleware --out .cache/middleware`。依赖与验证项目见[批量验证说明](docs/batch_validation.md#第三方应用工程)。在[应用清单](tools/application_projects.json)或[厂商清单](tools/middleware_projects.json)中登记固定提交、归档 SHA-256、原始工程、目标、已启用源码数、预期分区及固件必须保留的函数。每个目标独立登记，RTE 组件源按版本和文件名另列。请将首次失败及复测情况记入[验证清单](docs/verified_keil_projects.md)，仅提交工程来源、测试和通用规则。
+第三方应用使用 `python -B tools/check_applications.py`。厂商 SDK 按 `--suite middleware`、`--suite artery` 和 `--suite boards` 分组。
+各组清单、运行命令和工具依赖见[批量验证说明](docs/batch_validation.md#第三方应用工程)。
+在对应清单中登记固定提交、归档 SHA-256、原始工程、目标、已启用源码数、预期分区及固件必须保留的函数。
+每个目标独立登记，RTE 组件、链接记录和清单补充的源码分开计数。执行 `python -B tools/application_index.py`
+更新[公开目标索引](docs/application_targets.md)。请将首次失败及复测情况记入[验证清单](docs/verified_keil_projects.md)，
+同步维护[回归基线](docs/regression_baseline.md)、[中文版](README.md)和[英文版](README.en.md)的范围及统计。
+仅提交工程来源、文档、测试和通用规则。
 
 ## 器件资料变更
 

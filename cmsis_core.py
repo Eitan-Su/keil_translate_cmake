@@ -9,8 +9,11 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BUNDLE = (ROOT if getattr(sys, "frozen", False) else ROOT / ".cache") / "cmsis-core.zip"
+LPC_PACK = "Keil.LPC1700_DFP.2.7.2"
+LPC_FILES = ("Device/Include/LPC17xx.h", "Device/Include/system_LPC17xx.h", "LICENSE")
 # Version of the ARM.CMSIS Pack, not Cversion of the CORE component.
 COMPONENTS = {
+    LPC_PACK: "3d580b5dd5fd97b847480589891eddeab9342113df41c939d0a82a363abd5602",
     "5.4.0": "7a19ad703eabcf507b6ba2239d4f164d71b125ac353f7c8186ce0c3a9f4b2503",
     "5.7.0": "79eb4763e1df2dfdc73597c7dde42f9357cbebc329dc48b55403908bb3809637",
     "5.8.0": "191c67cc0937d0dbf560b66f6568f291b8a56e50b0b4c4202e14cf7a8d40120c",
@@ -35,9 +38,41 @@ def read_component(archive: zipfile.ZipFile, version: str) -> dict[str, bytes]:
         raise ValueError("CMSIS 资源超过预期大小")
     files = {m.filename.split("/", 1)[1]: archive.read(m) for m in members}
     if len(members) != len(files) or digest(files) != COMPONENTS[version]:
-        label = version if version.startswith("ARM.") else "ARM.CMSIS." + version
+        label = version if version.startswith(("ARM.", "Keil.")) else "ARM.CMSIS." + version
         raise ValueError(f"{label} 组件文件校验失败")
     return files
+
+
+def lpc_headers(device, cpu, pack_id, versions, includes, sources, destination):
+    """只为使用旧 Keil 全局头文件的 LPC175x/6x 提供完整的一组设备与内核声明。"""
+    if (not re.fullmatch(r"LPC17[56]\d(?:[A-Z]\w*)?", device, re.I) or cpu != "cortex-m3"
+            or pack_id not in ("", LPC_PACK) or versions):
+        return []
+    local = {Path(p).resolve() for p in includes} | {p.parent for p in sources}
+    if any((d / h).is_file() for d in local for h in
+           ("LPC17xx.h", "lpc17xx.h", "system_LPC17xx.h", "system_lpc17xx.h", "core_cm3.h")):
+        return []
+    if not any(p.name.lower() == "system_lpc17xx.c" and p.is_file()
+               and re.search(r'(?im)^\s*#\s*include\s*["<]lpc17xx\.h[">]',
+                             p.read_text(encoding="utf-8", errors="ignore")) for p in sources):
+        return []
+    if not BUNDLE.is_file():
+        raise ValueError(f"缺少 {LPC_PACK} 和 ARM.CMSIS.5.9.0，请执行 python tools/prepare_cmsis.py")
+    dest = Path(destination)
+    with zipfile.ZipFile(BUNDLE) as archive:
+        files = read_component(archive, LPC_PACK)
+    core = stage(cpu, {"5.9.0"}, list(local), dest)
+    if not core:
+        raise ValueError("LPC17xx 需要匹配的 CMSIS 内核头文件")
+    output = dest / "cmake" / "sources" / LPC_PACK
+    output.mkdir(parents=True, exist_ok=True)
+    for name, data in files.items():
+        path = output / name
+        path.write_bytes(data)
+        # Windows 下两个拼写指向同一文件。大小写敏感系统保留兼容入口。
+        if name.endswith(".h") and not (output / name.lower()).exists():
+            (output / name.lower()).write_text(f'#include "{name}"\n', encoding="utf-8")
+    return [output.resolve(), core]
 
 
 def requested_versions(root, target: str) -> set[str]:

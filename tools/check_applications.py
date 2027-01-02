@@ -21,10 +21,13 @@ from sdk_sources import BatchError, Workspace, digest, identity, load_catalog, s
 
 CATALOG = ROOT / "tools/application_projects.json"
 MIDDLEWARE = ROOT / "tools/middleware_projects.json"
+SUITES = {"applications": CATALOG, "middleware": MIDDLEWARE,
+          "artery": ROOT / "tools/artery_projects.json", "boards": ROOT / "tools/board_projects.json"}
 MODULES = {
     "FreeRTOS": ("vTaskStartScheduler", "vTaskSwitchContext", "xPortStartScheduler"),
     "RT-Thread": ("entry", "rtthread_startup", "rt_system_scheduler_start", "rt_schedule", "main_thread_entry"),
     "FatFs": ("f_mount", "f_open", "f_read", "f_write"),
+    "FatFs-read": ("f_mount", "f_open", "f_read"),
     "FatFs-write": ("f_mount", "f_open", "f_write", "f_sync"),
     "lwIP": ("lwip_init", "tcpip_init", "tcp_input", "tcp_output", "ethernetif_init"),
     "LVGL": ("lv_init", "lv_timer_handler"),
@@ -55,8 +58,10 @@ def source_inputs(project, target_name):
 
 def check_sources(sources, commands, port=None, *, runtime=True, rte_sources=(), rte_root=None):
     # 只接受已知的启动汇编、CMSIS、编译器兼容副本和操作系统移植层替换。
-    staged = {p.stem + "_" + hashlib.sha1(str(p).encode()).hexdigest()[:12] + ".c": p
-              for p in sources if p.name in ("include_port.c", "stm32f4xx_it.c", "malloc.c", "sys.c")}
+    allowed = {"include_port.c", "stm32f4xx_it.c", "malloc.c", "sys.c", "iap.c", "usb_host_iap.c",
+               "drv_uart1.cpp", "drv_iic1.cpp", "drv_spi.cpp", "lcd.cpp"}
+    staged = {p.stem.lower() + "_" + hashlib.sha1(str(p).encode()).hexdigest()[:12] + p.suffix.lower(): p
+              for p in sources if p.name.lower() in allowed}
 
     def key(path):
         name = path.name.lower()
@@ -68,7 +73,8 @@ def check_sources(sources, commands, port=None, *, runtime=True, rte_sources=(),
             return path.with_name("context_rvds.S").as_posix().casefold()
         if name in ("core_cm3.c", "core_cm3_gcc.c"):
             return "core_cm3.c"
-        if name == "port.c" and ("freertos" in map(str.lower, path.parts) or path.parent.name == "rtos"):
+        if name == "port.c" and ("freertos" in map(str.lower, path.parts)
+                                 or path.parent.name in ("rtos", "RTOS_TaskSwitching")):
             return "FreeRTOS/port.c"
         if name in staged and path.parent.parts[-2:] == ("cmake", "sources"):
             return staged[name].as_posix().casefold()
@@ -100,7 +106,7 @@ def check_sources(sources, commands, port=None, *, runtime=True, rte_sources=(),
         raise BatchError(f"编译清单含预期之外的文件: {list(actual - expected)}")
     ports = [p for p in compiled if key(p) == "FreeRTOS/port.c"]
     ports.extend(p for p in components if p.name == "port.c")
-    for wrapper in (p for p in compiled if p.name in staged and staged[p.name].name == "include_port.c"):
+    for wrapper in (p for p in compiled if p.name.lower() in staged and staged[p.name.lower()].name == "include_port.c"):
         # AT32 AC5 与 AC6 共用一个 include_port.c。生成副本中 GNU 分支必须引用实际文件。
         includes = re.findall(r'(?m)^\s*#include\s+"([^"\n]*/portable/GCC/[^"\n]*/port\.c)"',
                               wrapper.read_text(encoding="utf-8", errors="replace"))
@@ -113,7 +119,7 @@ def check_sources(sources, commands, port=None, *, runtime=True, rte_sources=(),
 def verify(build, row, case, sources):
     commands = json.loads((build / "compile_commands.json").read_bytes())
     rte_root = None
-    if case.get("rte_sources") or case.get("recovered_sources"):
+    if case.get("rte_sources") or case.get("recovered_sources") or case.get("component_sources"):
         cache = (build / "CMakeCache.txt").read_text(encoding="utf-8")
         home = re.findall(r"(?m)^CMAKE_HOME_DIRECTORY:INTERNAL=(.+)$", cache)
         if len(home) != 1:
@@ -124,6 +130,12 @@ def verify(build, row, case, sources):
         if sorted(conversion.get("keil_build", {}).get("extra_sources", [])) != sorted(recovered):
             raise BatchError("从 Keil 链接记录补充的编译单元与预期不符")
         sources = sources + [(Path(row["project"]).parent / name).resolve() for name in recovered]
+        components = [(Path(row["project"]).parent / name).resolve() for name in case.get("component_sources", ())]
+        selected = [Path(a["path"]).resolve() for a in conversion["assets"]
+                    if a["kind"] == "source" and a["source"] == "project"]
+        if Counter(components) != Counter(selected):
+            raise BatchError("本地组件清单与实际补充的编译单元不符")
+        sources += components
     check_sources(sources, commands, case.get("port"), runtime=case.get("runtime", True),
                   rte_sources=case.get("rte_sources", ()), rte_root=rte_root)
     functions = {"main", *case["functions"]}
@@ -136,14 +148,20 @@ def verify(build, row, case, sources):
         # nRF52832 uses RTC1 as its FreeRTOS tick source.
         del handlers[15]
         handlers.update({17: "RADIO_IRQHandler", 33: "RTC1_IRQHandler"})
-    if case["device"] == "MM32F103RCT":
+    if case["device"] in ("MM32F103RCT", "LPC1768") and "FreeRTOS" in case["modules"]:
         handlers = {11: "vPortSVCHandler", 14: "xPortPendSVHandler", 15: "xPortSysTickHandler"}
     if "RT-Thread" in case["modules"]:
         handlers = {14: "PendSV_Handler", 15: "SysTick_Handler"}
         kwargs["assembly_ends"] = {"PendSV_Handler": "rt_hw_context_switch_to"}
-    if case["device"].startswith("M55M1"):
-        handlers[16 + 63] = "EMAC0_IRQHandler"
+    if case["device"].startswith("M55M1") and not case.get("flash_vectors"):
+        if "lwIP" in case["modules"]:
+            handlers[16 + 63] = "EMAC0_IRQHandler"
         kwargs["runtime_vectors"] = "DTCM_VECTOR_TABLE"
+    for slot, name in case.get("interrupts", {}).items():
+        if int(slot) < 16 or handlers.setdefault(int(slot), name) != name:
+            raise BatchError(f"外设中断向量编号冲突: {slot}")
+    if "reservations" in case:
+        kwargs["reservations"] = case["reservations"]
     if "hard_fault_handler_c" in functions:
         handlers[3] = "HardFault_Handler"
     if case.get("icg"):
@@ -225,6 +243,7 @@ def check_results(out, catalog_path=CATALOG, selected=()):
         record = {"sdk": key[0], "project": key[1], "target": key[2], "version": row["version"],
                   "rte_sources": len(case.get("rte_sources", ())),
                   "recovered_sources": len(case.get("recovered_sources", ())),
+                  "component_sources": len(case.get("component_sources", ())),
                   "device": case["device"], "sources": len(sources), "modules": case["modules"]}
         for mode, build in (("cli", Path(row["job"]) / "b"), ("desktop", out / app["build"])):
             record[mode] = verify(build, row, case, sources)
@@ -236,25 +255,27 @@ def check_results(out, catalog_path=CATALOG, selected=()):
               "targets": len(records), "sources": sum(r["sources"] for r in records),
               "rte_sources": sum(r["rte_sources"] for r in records),
               "recovered_sources": sum(r["recovered_sources"] for r in records),
+              "component_sources": sum(r["component_sources"] for r in records),
               "tools": {name: info["version"] for name, info in read("context.json")["tools"].items()
                         if "version" in info},
               "hardware_tested": False, "results": records}
     Workspace(ROOT).json(out / "applications.json", report)
     print(f"{report['projects']} 个工程，{report['targets']} 个目标，"
           f"{report['sources']} 个项目组编译单元，{report['rte_sources']} 个 RTE 编译单元，"
-          f"{report['recovered_sources']} 个由原链接记录确认的编译单元")
+          f"{report['recovered_sources']} 个由原链接记录确认的编译单元，"
+          f"{report['component_sources']} 个由本地组件清单确认的编译单元")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite", choices=("applications", "middleware"), default="applications")
+    parser.add_argument("--suite", choices=SUITES, default="applications")
     parser.add_argument("--sdk", action="append", default=[], help="只检查指定来源，可重复")
     parser.add_argument("--out", default=".cache/applications")
     parser.add_argument("--cache", default=".cache/sdk-cache")
     parser.add_argument("--desktop-out", help="单独存放桌面构建的目录，用于核对不同输出位置的固件")
     parser.add_argument("--verify-only", action="store_true", help="重新核对已有的两个构建目录")
     args = parser.parse_args()
-    catalog = MIDDLEWARE if args.suite == "middleware" else CATALOG
+    catalog = SUITES[args.suite]
     workspace = Workspace(ROOT)
     out = workspace.output(ROOT / args.out)
     if not args.verify_only:

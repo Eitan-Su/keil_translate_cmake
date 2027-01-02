@@ -106,7 +106,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [applications, middleware]
+        suite: [applications, middleware, artery, boards]
     # Ubuntu 24.04 提供 GCC 13。部分原始应用仍使用旧版 C 函数声明。
     runs-on: ubuntu-24.04
     timeout-minutes: 30

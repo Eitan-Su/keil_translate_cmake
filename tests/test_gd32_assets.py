@@ -183,6 +183,21 @@ const char Disk[] __attribute__((section(".flash_data"))) = {1};
             with self.assertRaisesRegex(ValueError, "address mismatch"):
                 self.select(files)
 
+    def test_custom_scatter_reports_both_oversized_regions(self):
+        with TemporaryDirectory() as directory:
+            files = self.fixture(Path(directory))
+            project = files[0]
+            xml = project.read_text().replace("<useFile>0</useFile>",
+                "<useFile>0</useFile><umfTarg>0</umfTarg><ScatterFile>test.sct</ScatterFile>")
+            project.write_text(xml)
+            project.with_name("test.sct").write_text("""
+            LR_ROM 0x08000000 0x100000 {
+              ER_IROM1 0x08000000 0x100000 { *.o (RESET, +First) .ANY (+RO) }
+              RW_IRAM1 0x20000000 0x70000 { .ANY (+RW +ZI) }
+            }""")
+            with self.assertRaisesRegex(ValueError, "IROM.*0x40000.*0x100000.*IRAM.*0x18000.*0x70000"):
+                self.select(files)
+
     def test_custom_scatter_and_multiple_regions_fail_explicitly(self):
         with TemporaryDirectory() as directory:
             files = self.fixture(Path(directory))

@@ -85,14 +85,16 @@ def target_regions(target: ET.Element, project_dir: Path | None = None) -> list[
             if dma:
                 regions.append(dma)
     if project_dir is not None and device.upper().startswith("M55M1"):
-        from devices.nuvoton import M55_EXTRA, m55m1_linker
+        from devices.nuvoton import M55_EXTRA, M55_MAIN, m55m1_layout
 
         scatter = project_dir / target.findtext(".//LDads/ScatterFile", "").strip().replace("\\", "/")
-        if scatter.name == "M55M1.scf":
+        if scatter.suffix.lower() == ".scf":
             def primary(kind):
                 return next(((r["origin"], r["length"]) for r in regions if r["kind"] == kind), ())
-            m55m1_linker(scatter, primary("flash"), primary("ram"))
-            regions.extend(dict(kind=k, origin=o, length=n) for k, o, n in M55_EXTRA)
+            layout = m55m1_layout(scatter, primary("flash"), primary("ram"), target)
+            regions = [dict(kind=k, origin=o, length=n) for k, (o, n) in zip(("flash", "ram"), M55_MAIN)]
+            extra = M55_EXTRA[:2] if layout.flash_vectors else M55_EXTRA
+            regions.extend(dict(kind=k, origin=o, length=n) for k, o, n in extra)
     if (re.fullmatch(r"XMC1100-[A-Z]\d{3}x0064", target.findtext(common + "Device", ""), re.I)
             and target.findtext(common + "PackID", "").startswith("Infineon.XMC1000_DFP.")
             and {"kind": "ram", "origin": 0x20000000, "length": 0x3FFC} in regions):
@@ -127,7 +129,7 @@ def image_suffixes(regions: list[dict]) -> list[str]:
 
 
 def inspect_elf(path: Path, regions: list[dict], *, functions=(), handlers=None,
-                runtime_vectors=None, assembly_ends=None, flash_objects=None) -> dict:
+                runtime_vectors=None, assembly_ends=None, flash_objects=None, reservations=None) -> dict:
     data = path.read_bytes()
 
     def require(condition, reason):
@@ -288,6 +290,17 @@ def inspect_elf(path: Path, regions: list[dict], *, functions=(), handlers=None,
     report = {"entry": header[4], "load_segments": len(loads), "regions": regions,
               "memory_checked": complete, "vector_checked": vector is not None,
               "hardware_tested": False}
+    for section_name, size in (reservations or {}).items():
+        section = named.get(section_name)
+        # In the M55 BSP, .heap can include up to seven leading alignment bytes.
+        symbol = "__StackTop" if section_name == ".stack" else "__HeapLimit"
+        require(section and section_name in (".stack", ".heap") and 0 < size <= section[5] < size + 8
+                and symbols.get("__" + section_name[1:].upper() + "_SIZE") == size
+                and symbols.get(symbol) == section[3] + section[5] and symbols[symbol] % 8 == 0
+                and contains(section[3], section[5], "ram"), f"invalid reservation for {section_name}")
+        if section_name == ".stack":
+            require(symbols.get("__StackLimit") == symbols[symbol] - size, "invalid stack limit")
+        report.setdefault("reservations", {})[section_name] = size
     for name, (address, size) in (flash_objects or {}).items():
         index, info = symbol_metadata.get(name, (0, 0))
         require(0 < index < len(sections) and info == 0x11 and symbols[name] == address
@@ -304,6 +317,8 @@ def inspect_elf(path: Path, regions: list[dict], *, functions=(), handlers=None,
         require(any(s[2] <= vector[3] and vector[3] + vector[5] <= s[2] + s[4]
                     and s[1] + vector[3] - s[2] == vector[4] for s in loads), "vectors are not in the load image")
         stack, reset = read("<II", vector[4])
+        if reservations and ".stack" in reservations:
+            require(stack == symbols["__StackTop"], "stack differs from vector table")
         require(reset == header[4], "vector reset differs from ELF entry")
         require(stack % 8 == 0, "initial stack is not 8-byte aligned")
         if complete:

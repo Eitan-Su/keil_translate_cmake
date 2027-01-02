@@ -1,5 +1,6 @@
 """Independent device expectations and portable CMSIS-Pack fixtures."""
 import csv
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,7 @@ from unittest.mock import patch
 from xml.etree import ElementTree as ET
 
 import devices
+from devices import nuvoton, wch
 from devices.holtek import startup as holtek_startup
 from devices.nuvoton import M55_MAIN, m2351_linker, m2351_startup, m55m1_linker
 from devices.pdsc import profiles
@@ -454,6 +456,9 @@ class ConverterTests(unittest.TestCase):
 
 
 class StartupTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
+
     def test_m2351_requires_matching_vectors_and_keeps_heap_and_stack(self):
         arm = """.equ Stack_Size, 0x1000
 .equ Heap_Size, 0x2800
@@ -479,6 +484,78 @@ Reset_Handler:
             m2351_startup(arm, gnu.replace("Default_Handler", "Wrong_Handler", 1))
         with self.assertRaisesRegex(ValueError, "复位"):
             m2351_startup(arm.replace("SystemInit", "CustomSetup"), gnu)
+
+    def test_wch_variant_needs_unique_startup_and_matching_sdk_guard(self):
+        header = self.root / "ch32f20x.h"
+        start = self.root / "startup_ch32f20x_d8c.s"
+        start.touch()
+        other = self.root / "startup_ch32f20x_D6.s"
+        other.touch()
+
+        def infer(explicit=(), sources=(start,), model="CH32F203C8"):
+            return wch.startup_variant(model, sources, [self.root], set(explicit))
+
+        header.write_text("#define CH32F20x_D6\n")
+        self.assertIsNone(infer()[0])
+        header.write_text("#if " + " && ".join(f"!defined(CH32F20x_{part})"
+                                               for part in ("D6", "D8", "D8C", "D8W")) + "\n#endif\n")
+        self.assertIsNone(infer(explicit=["CH32F20x_D8"])[0])
+        self.assertIsNone(infer(sources=[start, other])[0])
+        self.assertEqual(infer()[0], "CH32F20x_D8C")
+        self.assertIn("CH32F203C8", infer()[1])
+        self.assertNotIn("核对型号", infer(model="CH32F207VC")[1])
+
+    def test_nuvoton_m55_pair_is_bound_to_both_script_contents(self):
+        scatter = self.root / "Keil/M55M1.scf"
+        ld = self.root / "GCC/M55M1.ld"
+        scatter.parent.mkdir()
+        ld.parent.mkdir()
+        scatter.write_bytes(b"flash\r\n")
+        ld.write_bytes(b"paired\r\n")
+        match = {("Keil", sha256(b"flash\n").hexdigest()): sha256(b"paired\n").hexdigest()}
+        with patch.dict(nuvoton.M55_PAIRS, match):
+            layout = nuvoton.m55m1_layout(scatter, *M55_MAIN)
+            self.assertTrue(layout.flash_vectors)
+            self.assertEqual(layout.linker, ld)
+            ld.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "TCM"):
+                nuvoton.m55m1_layout(scatter, *M55_MAIN)
+        scatter.write_bytes(b"#define APROM_ISP_START 0x120000\n#define APROM_ISP_SIZE 0x20000\n")
+        ld.write_bytes(b"FLASH (rx) : ORIGIN = 0x00120000, LENGTH = 0x50000\n")
+        with self.assertRaisesRegex(ValueError, "APROM_ISP.*0x20000.*0x50000"):
+            nuvoton.m55m1_layout(scatter, *M55_MAIN, ET.Element("Target"))
+
+    def test_nuvoton_m55_custom_sizes_need_matching_template_and_selected_startup(self):
+        scf = self.root / "Keil/M55M1.scf"
+        scf.parent.mkdir()
+        startup = self.root / "Source/startup_M55M1.c"
+        ld = self.root / "Source/GCC/M55M1.ld"
+        ld.parent.mkdir(parents=True)
+        startup.touch()
+        ld.write_bytes(b"__STACK_SIZE = STACK_SIZE;\n")
+        xml = ET.fromstring("""<Target><Groups><Group><Files><File>
+            <FilePath>../Source/startup_M55M1.c</FilePath>
+            <FileOption><CommonProperty><IncludeInBuild>1</IncludeInBuild></CommonProperty></FileOption>
+            </File></Files></Group></Groups></Target>""")
+        canonical = "".join(f"#ifndef {name}\n#define {name:<16}0x00000800\n#endif\n"
+                            for name in ("STACK_SIZE", "HEAP_SIZE"))
+        custom = canonical.replace("0x00000800", "0x00002000", 1)
+        with patch.object(nuvoton, "M55_BSP_SCF", sha256(canonical.encode()).hexdigest()), \
+                patch.object(nuvoton, "M55_BSP_GNU", sha256(ld.read_bytes()).hexdigest()):
+            scf.write_bytes(custom.encode())
+            layout = nuvoton.m55m1_layout(scf, *M55_MAIN, xml)
+            self.assertEqual((layout.stack, layout.heap), (8192, 2048))
+            self.assertIn("STACK_SIZE = 0x2000;", layout.render())
+            self.assertEqual(ld.read_bytes(), b"__STACK_SIZE = STACK_SIZE;\n")
+            for bad in (custom + "change\n", custom.replace("0x00002000", "0x2001"),
+                        custom.replace("0x00002000", "0x40000")):
+                scf.write_bytes(bad.encode())
+                with self.assertRaises(ValueError):
+                    nuvoton.m55m1_layout(scf, *M55_MAIN, xml)
+            scf.write_bytes(custom.encode())
+            xml.find(".//IncludeInBuild").text = "0"
+            with self.assertRaisesRegex(ValueError, "SCF"):
+                nuvoton.m55m1_layout(scf, *M55_MAIN, xml)
 
     def test_nuvoton_scripts_reject_unconfirmed_regions(self):
         script = """MEMORY {

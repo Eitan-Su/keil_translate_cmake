@@ -9,7 +9,7 @@ from devices.stm32 import contiguous_sram, ethernet_dma, ethernet_sections
 from firmware_validation import target_regions
 from keil_to_cmake import KeilProjectToCMake
 from sdk_sources import BatchError, load_catalog
-from tools.check_applications import CATALOG, MIDDLEWARE, MODULES, check_sources, expected_targets, source_inputs
+from tools.check_applications import CATALOG, MIDDLEWARE, MODULES, SUITES, check_sources, expected_targets, source_inputs
 
 
 class ApplicationTests(unittest.TestCase):
@@ -70,6 +70,40 @@ class ApplicationTests(unittest.TestCase):
         self.assertGreaterEqual(modules, Counter({"FreeRTOS": 22, "RT-Thread": 1, "FatFs": 7, "lwIP": 9}))
         with self.assertRaisesRegex(BatchError, "重复"):
             expected_targets(catalog * 2)
+
+    def test_public_application_matrix_covers_distinct_pinned_projects(self):
+        minima = {"applications": (31, 35, 3184), "middleware": (22, 30, 1358),
+                  "artery": (93, 110, 2320), "boards": (69, 70, 2400)}
+        pinned = {}
+        projects, non_st = set(), set()
+        slots = components = 0
+        for name, path in SUITES.items():
+            catalog = load_catalog(path, [], {})
+            cases = expected_targets(catalog)
+            for sdk in catalog:
+                source = sdk["source"]
+                self.assertEqual(pinned.setdefault(sdk["id"], source), source)
+                self.assertRegex(source["url"], r"^https://codeload.github.com/[^/]+/[^/]+/zip/[a-f0-9]{40}$")
+                self.assertRegex(source["sha256"], "^[a-f0-9]{64}$")
+                if "include" in sdk:
+                    self.assertCountEqual(sdk["include"], sdk["checks"].keys())
+            group = {(pinned[key[0]]["url"], key[1]) for key in cases}
+            self.assertFalse(group & projects)
+            projects.update(group)
+            for (sdk, project, _), case in cases.items():
+                if not case["device"].startswith("STM32"):
+                    non_st.add((pinned[sdk]["url"], project))
+                self.assertTrue(case["functions"])
+                self.assertTrue(set(case["modules"]) <= MODULES.keys())
+                self.assertTrue(all(int(s) >= 16 for s in case.get("interrupts", {})))
+                slots += len(case.get("interrupts", {}))
+                components += len(case.get("component_sources", []))
+            actual = (len(group), len(cases), sum(c["sources"] for c in cases.values()))
+            self.assertTrue(all(a >= b for a, b in zip(actual, minima[name])), name)
+        self.assertGreaterEqual(len(projects), 215)
+        self.assertGreaterEqual(len(non_st), 203)
+        self.assertGreaterEqual(slots, 292)
+        self.assertGreaterEqual(components, 14)
 
     def test_all_enabled_sources_must_compile_once(self):
         self.project.write_text(r"""<Project><Targets><Target><TargetName>App</TargetName>

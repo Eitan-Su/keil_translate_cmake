@@ -18,6 +18,32 @@ class MissingGnuPair(ValueError):
     """Neither an exact startup nor the matching script is present."""
 
 
+def _check_scatter_bounds(project, target):
+    """Report static conflicts before rejecting a custom GD32 reset layout."""
+    from memory_layout import primary_regions
+
+    name = target.findtext(".//LDads/ScatterFile", "").strip().replace("\\", "/")
+    path = project.parent / name
+    if path.suffix.lower() != ".sct" or not path.is_file():
+        return
+    try:
+        declared = primary_regions(path.read_text(encoding="utf-8-sig", errors="replace"))
+    except ValueError:
+        return  # The caller still rejects non-static regions.
+    conflicts = []
+    for bank, (origin, size) in zip(("IROM", "IRAM"), declared):
+        node = target.find(f".//OnChipMemories/{bank}")
+        if node is None:
+            continue
+        base, limit = (_number(node.findtext(field, "0")) for field in ("StartAddress", "Size"))
+        if limit and (origin < base or origin + size > base + limit):
+            conflicts.append(f"{bank} 起点 {base:#010x}、长度 {limit:#x}，"
+                             f"SCT 起点 {origin:#010x}、长度 {size:#x}")
+    if conflicts:
+        raise ValueError(f"GD32 分区超出工程主区 {path.name}。" + "。".join(conflicts)
+                         + "。请核对芯片型号、外部存储配置和实际烧录范围。")
+
+
 def arm_reset(device: str, project: Path, target_name: str, sources: list[Path],
               startup: Path, entries: list[str], *, layout=None, build=None) -> list[str]:
     """保留 GD32F4/H7 原有复位顺序。非默认分区还需核对器件容量或同一目标的链接记录。"""
@@ -34,6 +60,8 @@ def arm_reset(device: str, project: Path, target_name: str, sources: list[Path],
         raise ValueError(f"GD32: matching SDK GCC startup/linker pair missing for {device}")
     target = next(t for t in ET.parse(project).findall("Targets/Target")
                   if t.findtext("TargetName") == target_name)
+    if target.findtext(".//LDads/umfTarg") == "0":
+        _check_scatter_bounds(project, target)
     misc = target.find(".//ArmAdsMisc")
     secondary = ["Ro1Chk", "Ro2Chk", "Ro3Chk", "Ra1Chk", "Ra2Chk", "Ra3Chk", "NoZi4", "NoZi5"]
     run_ram = (layout is not None and misc is not None and misc.findtext("StupSel") == "16"
@@ -180,7 +208,9 @@ def select_assets(
 
     tree = ET.parse(project)
     target = next(t for t in tree.findall(".//Targets/Target") if t.findtext("TargetName") == target_name)
-    if target.findtext(".//LDads/useFile") == "1":
+    if target.findtext(".//LDads/useFile") == "1" or (target.findtext(".//LDads/umfTarg") == "0"
+                                                       and target.findtext(".//LDads/ScatterFile", "").strip()):
+        _check_scatter_bounds(project, target)
         raise ValueError("GD32: custom scatter layout requires explicit conversion")
     memories = target.find(".//OnChipMemories")
     if memories is None:
