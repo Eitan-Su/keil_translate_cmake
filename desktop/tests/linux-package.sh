@@ -2,7 +2,7 @@
 # 用发布归档内的 Go 核心、生成器和示例验证 Debian 12 的运行库兼容性。
 set -euo pipefail
 if [[ $# -ne 1 || ! -f "$1" ]]; then
-  echo "请指定一个 KeilForge 的 Linux tar.gz 安装包" >&2
+  echo "请指定一个 Keil2CMake 的 Linux tar.gz 安装包" >&2
   exit 2
 fi
 

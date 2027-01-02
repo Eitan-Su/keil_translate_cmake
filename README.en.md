@@ -1,26 +1,30 @@
-# KeilForge · Keil to CMake
+# <img src="assets/keil2cmake.svg" width="42" align="center" alt=""> Keil2CMake · Keil to CMake
 
 [简体中文](./README.md) ｜ **English**
 
 [![CI](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/ci.yml/badge.svg)](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/ci.yml)
-[Desktop builds](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/desktop.yml) · [Verified projects](docs/verified_keil_projects.md) · [Contributing](CONTRIBUTING.md)
+[Download releases](https://github.com/Eitan-Su/keil_translate_cmake/releases) · [Desktop builds](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/desktop.yml) · [Verified projects](docs/verified_keil_projects.md) · [Contributing](CONTRIBUTING.md)
 
-KeilForge converts Keil µVision `.uvprojx` and `.uvproj` projects to CMake. Select a target, build it locally with GNU Arm GCC or Keil MDK ArmClang, and generate VS Code tasks for building, flashing and debugging.
+Keil2CMake converts Keil µVision `.uvprojx` and `.uvproj` projects to CMake. Select a target, build it locally with GNU Arm GCC or Keil MDK ArmClang, and generate VS Code tasks for building, flashing and debugging.
 
-![KeilForge desktop showing project, target and build settings](docs/images/keilforge-desktop.png)
+![Keil2CMake desktop showing project, target and build settings](docs/images/keil2cmake-desktop.png)
 
 ## Get started with the desktop app
 
-1. Open [Desktop packages](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/desktop.yml), choose a recent successful run, and download the **Artifacts** entry for the host platform. GitHub requires sign-in. These test builds are available for 14 days and have no distribution certificate. Extract the archive and check the files against `SHA256SUMS.txt`.
+1. Choose a package for the host platform and architecture on [Releases](https://github.com/Eitan-Su/keil_translate_cmake/releases) and check it against the accompanying `SHA256SUMS.txt`. Before the first release, sign in to GitHub and download **Artifacts** from a successful [Desktop packages](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/desktop.yml) run. Test packages from pull requests and manual builds expire after 14 days. These Windows builds are unsigned and these Mac builds use ad hoc signatures.
 2. Drop a trusted Keil project into the window, choose a target and compiler, and click **开始转换** (Convert). To check the toolchain first, click **体验示例** (Try the sample). The bundled Pulse firmware is for build tests only. **Do not flash it.**
 3. Review the conversion and build results. By default, the output goes into `CMake-<project-name>` next to the project. Converting again refreshes the generated files. Use separate output directories to keep several targets.
 
 | Platform | GitHub artifact | Formats |
 | --- | --- | --- |
-| Windows x64 | `KeilForge-Windows-X64` | Installer, ZIP |
-| Linux x64 | `KeilForge-Linux-X64` | AppImage, tar.gz |
-| macOS Apple Silicon | `KeilForge-macOS-ARM64` | DMG, ZIP |
-| macOS Intel | `KeilForge-macOS-X64` | DMG, ZIP |
+| Windows x64 | `Keil2CMake-Windows-X64` | Installer, ZIP |
+| Linux x64 | `Keil2CMake-Linux-X64` | AppImage, tar.gz |
+| macOS Apple Silicon | `Keil2CMake-macOS-ARM64` | DMG, ZIP |
+| macOS Intel | `Keil2CMake-macOS-X64` | DMG, ZIP |
+
+Click the version in the sidebar or open **偏好设置 → 版本更新** (Preferences → Updates). By default the packaged app checks at launch at most once every 24 hours. Turn this off or check manually at any time. Stable installations offer stable releases only. Preview installations also include beta and RC builds. The check requests public release data from GitHub. Project files, logs and tool details stay on the device. Click **查看新版** (View release) to download in the browser while the app keeps running.
+
+The [tagged release process](docs/desktop_release.md) verifies Windows signatures, macOS Developer ID signatures and Apple notarization. Missing credentials or failed verification stop publication.
 
 The app includes the conversion engine. No separate Python or Qt installation is required. **Build validation runs locally** and requires CMake 3.20 or newer, Ninja or a build tool for the selected generator, and the selected compiler. When exporting for another host OS, generate the files first and build on that host. GitHub Actions builds the repository's test projects and desktop packages.
 
@@ -48,7 +52,7 @@ Substitute the project file, target name and output directory for a real project
 
 ## Inspect the output
 
-KeilForge reads build settings, defines and include directories at the target, group and file levels. It respects `IncludeInBuild=0` exclusions. Generated projects generally reference the original sources. When a compiler needs different syntax, KeilForge creates a compatibility copy in the output directory.
+Keil2CMake reads build settings, defines and include directories at the target, group and file levels. It respects `IncludeInBuild=0` exclusions. Generated projects generally reference the original sources. When a compiler needs different syntax, Keil2CMake creates a compatibility copy in the output directory.
 
 | File | Contents |
 | --- | --- |
@@ -62,9 +66,9 @@ GCC Debug builds default to `-Og -g2 -pipe`. Release builds use the optimization
 
 ### Devices and dependencies
 
-The offline catalog lists **8,461 device and package names from 16 vendors**, covering Cortex-M families such as STM32, GD32, nRF and AT32. KeilForge can supply the primary Flash and RAM regions for 7,314 names. Another 29 STM32H7 names require an explicit core selection, and 1,118 names require a memory layout from the project. The verification records below describe actual build coverage.
+The offline catalog lists **8,461 device and package names from 16 vendors**, covering Cortex-M families such as STM32, GD32, nRF and AT32. Keil2CMake can supply the primary Flash and RAM regions for 7,314 names. Another 29 STM32H7 names require an explicit core selection, and 1,118 names require a memory layout from the project. The verification records below describe actual build coverage.
 
-![Memory regions for the STM32H743 in the device browser](docs/images/keilforge-devices.png)
+![Memory regions for the STM32H743 in the device browser](docs/images/keil2cmake-devices.png)
 
 The original target settings and matching versions of locally installed device packs take priority. Set `CMSIS_PACK_ROOT` to the pack root if needed. The desktop build bundles verified FreeRTOS GCC ports, selected CMSIS components and LPC175x and LPC176x device headers. From a source checkout, prepare the same resources online once for offline conversion.
 
@@ -73,11 +77,11 @@ python -B tools/prepare_freertos.py
 python -B tools/prepare_cmsis.py
 ```
 
-KeilForge cross-checks ports and headers, RTE selections, linker records for the same target and supported local component manifests. For matching SquareLine exports it checks LVGL settings and the fonts and images referenced by the UI. Consult the report for missing application sources, proprietary libraries or board settings. GCC migration checks cover Arm assembly, absolute addresses, C++ constructors, floating-point formatting and newlib heap boundaries.
+Keil2CMake cross-checks ports and headers, RTE selections, linker records for the same target and supported local component manifests. For matching SquareLine exports it checks LVGL settings and the fonts and images referenced by the UI. Consult the report for missing application sources, proprietary libraries or board settings. GCC migration checks cover Arm assembly, absolute addresses, C++ constructors, floating-point formatting and newlib heap boundaries.
 
 ### External SRAM, SDRAM and memory-mapped Flash
 
-Keep the original `.sct` and `.scf` files and any available MAP, AXF and build logs. For supported static layouts, KeilForge preserves initialized data copies, zero initialization and `UNINIT` regions. Restoring an object at a fixed address requires matching source declarations, MAP and AXF data. Targets sharing an output also need a successful build log for the selected target.
+Keep the original `.sct` and `.scf` files and any available MAP, AXF and build logs. For supported static layouts, Keil2CMake preserves initialized data copies, zero initialization and `UNINIT` regions. Restoring an object at a fixed address requires matching source declarations, MAP and AXF data. Targets sharing an output also need a successful build log for the selected target.
 
 Review `memory_regions` and `binary_images` in the report. With multiple Flash regions, the primary BIN covers only the primary load region. Each additional region gets a separate `<output>.<region>.bin`. The HEX file preserves all load addresses. Flash the full HEX or program each BIN at its own address. VS Code tasks that would flash only the primary BIN are omitted.
 

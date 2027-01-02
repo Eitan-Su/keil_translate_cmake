@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="base" x1="0.3" y1="0" x2="0.55" y2="1">
+      <stop offset="0" stop-color="#27436f"/>
+      <stop offset="0.5" stop-color="#101f3f"/>
+      <stop offset="1" stop-color="#080e24"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".16" y2="1">
+      <stop stop-color="#fff" stop-opacity=".28"/>
+      <stop offset=".6" stop-color="#c5fcff" stop-opacity=".06"/>
+      <stop offset="1" stop-color="#879cff" stop-opacity=".34"/>
+    </linearGradient>
+    <path id="tile" d="M64 0C94 0 107 0 117.5 10.5S128 34 128 64 128 107 117.5 117.5 94 128 64 128 21 128 10.5 117.5 0 94 0 64 0 21 10.5 10.5 34 0 64 0Z"/>
+    <linearGradient id="trace" x1="0.1" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#99fff1"/>
+      <stop offset="0.5" stop-color="#26e7d0"/>
+      <stop offset="1" stop-color="#1da4ff"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0" stop-color="#fff5b1"/>
+      <stop offset="1" stop-color="#ff9924"/>
+    </linearGradient>
+    <linearGradient id="core" x1="0" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#f3ffff"/>
+      <stop offset="1" stop-color="#bcdcfe"/>
+    </linearGradient>
+    <path id="pins" d="M57 50V45M70 50V45M57 83V78M70 83V78" stroke="url(#core)" stroke-width="4.5" stroke-linecap="round"/>
+  </defs>
+  <use xlink:href="#tile" fill="url(#base)"/>
+  <use xlink:href="#tile" transform="translate(1.1 1.1) scale(.983)" stroke="url(#rim)" stroke-width="1.5" fill="none"/>
+  <path d="M96 39L88 31Q84 27 77 27H51Q45 27 40 32L31 41Q26 46 26 54V74Q26 81 32 87L40 95Q45 100 52 100H77Q84 100 88 96L96 88" fill="none" stroke="url(#trace)" stroke-width="11.8" stroke-linejoin="round"/>
+  <circle cx="97" cy="39" r="11" fill="url(#glow)"/>
+  <circle cx="97" cy="39" r="4.7" fill="#101f3f"/>
+  <circle cx="97" cy="88" r="11" fill="url(#glow)"/>
+  <circle cx="97" cy="88" r="4.7" fill="#101f3f"/>
+  <g transform="translate(-2 0)">
+    <use xlink:href="#pins" />
+    <use xlink:href="#pins" transform="rotate(90 64 64)"/>
+    <rect x="49" y="49" width="30" height="30" rx="7" fill="url(#core)"/>
+    <circle cx="58" cy="58" r="3" fill="#0c326a"/>
+  </g>
+</svg>

@@ -1,6 +1,7 @@
 """Keep the two GitHub landing pages in sync with each other and CI."""
 
 from collections import Counter
+import json
 from pathlib import Path
 import re
 import unittest
@@ -40,7 +41,10 @@ class ReadmeTests(unittest.TestCase):
         self.assertEqual(INDEX.read_text(encoding="utf-8"), render(), "Run python -B tools/application_index.py")
 
     def test_same_examples_options_packages_and_totals(self):
-        for pattern in (r"```sh\n(.*?)```", r"`(--[\w-]+)`", r"`(KeilForge-[\w-]+)`"):
+        product = json.loads((ROOT / "desktop/package.json").read_text(encoding="utf-8"))["productName"]
+        for text in (self.zh, self.en):
+            self.assertIn(product, text.splitlines()[0])
+        for pattern in (r"```sh\n(.*?)```", r"`(--[\w-]+)`", rf"`({re.escape(product)}-[\w-]+)`"):
             matches = re.findall(pattern, self.zh, re.S)
             self.assertTrue(matches)
             self.assertEqual(matches, re.findall(pattern, self.en, re.S))
@@ -60,6 +64,8 @@ class ReadmeTests(unittest.TestCase):
                 self.assertRegex(text, rf"(?<!\d){number}(?!\d)")
         def stats(text, header):
             section = text.split(header, 1)[1].split("\n##", 1)[0]
+            # 软件名称含数字，两种语言中出现次数可能不同。
+            section = section.replace(product, "")
             return Counter(re.findall(r"\d[\d,]*\d|\d", section))
 
         for start, end in (("## 验证范围", "## Verification scope"), ("### 芯片与依赖", "### Devices and dependencies")):

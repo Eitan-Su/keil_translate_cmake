@@ -6,7 +6,8 @@ const os = require('node:os')
 function childEnvironment(source, engine) {
   const env = { ...source, KEILFORGE_DESKTOP: '1' }
   for (const key of Object.keys(env)) {
-    if (/^(CC_|GH_TOKEN$|GITHUB_TOKEN$|GH_CONFIG_DIR$|ELECTRON_|NODE_OPTIONS$|PYTHONPATH$|PYTHONHOME$)/i.test(key)) {
+    if (/^(CC_|GH_TOKEN$|GITHUB_TOKEN$|GH_CONFIG_DIR$|ELECTRON_|NODE_OPTIONS$|PYTHONPATH$|PYTHONHOME$)/i.test(key)
+      || /^(CSC_|WIN_CSC_|APPLE_|AZURE_CLIENT_SECRET$)/i.test(key)) {
       delete env[key]
     }
   }

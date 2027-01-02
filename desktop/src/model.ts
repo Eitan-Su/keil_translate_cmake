@@ -4,6 +4,7 @@ export type Theme = 'light' | 'dark' | 'system'
 export type Page = 'convert' | 'history' | 'devices' | 'tools' | 'settings'
 export type Phase = 'parse' | 'generate' | 'configure' | 'compile' | 'link' | 'artifact'
 export type Status = 'idle' | 'reading' | 'running' | 'success' | 'failed' | 'cancelled'
+export type UpdateResult = { status: 'available'; tag: string } | { status: 'current' | 'empty' | 'limited' | 'error' }
 
 export interface Target {
   name: string
@@ -99,6 +100,8 @@ export type Reply<T> = { type: 'result'; data: T } | { type: 'error'; message: s
 interface Desktop {
   host: Host
   version(): Promise<string>
+  checkUpdates(automatic: boolean): Promise<UpdateResult | null>
+  openRelease(tag?: string): Promise<void>
   chooseProject(): Promise<string | undefined>
   chooseFolder(): Promise<string | undefined>
   sample(): Promise<string>

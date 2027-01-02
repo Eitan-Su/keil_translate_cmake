@@ -13,9 +13,11 @@ test('child processes do not inherit chat routing or GitHub credentials', () => 
   const env = childEnvironment({
     PATH: process.env.PATH, CC_SESSION_KEY: 'private', CC_PROJECT: 'room', GH_TOKEN: 'fake',
     GITHUB_TOKEN: 'fake', GH_CONFIG_DIR: 'private', ELECTRON_RUN_AS_NODE: '1', KEILFORGE_PYTHON: 'ignored',
+    WIN_CSC_LINK: 'fake', CSC_KEY_PASSWORD: 'fake', APPLE_APP_SPECIFIC_PASSWORD: 'fake', AZURE_CLIENT_SECRET: 'fake',
   }, 'embedded')
   for (const key of ['CC_SESSION_KEY', 'CC_PROJECT', 'GH_TOKEN', 'GITHUB_TOKEN', 'GH_CONFIG_DIR',
-    'ELECTRON_RUN_AS_NODE', 'KEILFORGE_PYTHON']) assert.ok(!(key in env))
+    'ELECTRON_RUN_AS_NODE', 'KEILFORGE_PYTHON', 'WIN_CSC_LINK', 'CSC_KEY_PASSWORD',
+    'APPLE_APP_SPECIFIC_PASSWORD', 'AZURE_CLIENT_SECRET']) assert.ok(!(key in env))
   assert.equal(env.KEILFORGE_ENGINE, 'embedded')
   assert.equal(env.KEILFORGE_DESKTOP, '1')
 })

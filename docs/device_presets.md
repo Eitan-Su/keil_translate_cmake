@@ -17,7 +17,7 @@
 2. 查看内核、浮点单元、各内存区、器件宏、头文件、调试脚本候选及资料版本。可搜索 `STM32H745ZIT6:CM4` 或 `nRF5340:Application`，也可在资料中切换内核。实际编译使用工程选定的处理器。STM32H743 的 Flash 分为两个区，nRF52840 还有外接 QSPI 映射和 RAM 别名。主区容量只表示一个区域。
 3. 生成后打开 `conversion-report.json`。匹配器件时，`device_preset` 中的 `model`、`source`、`version` 和 `match` 记录资料来源。`applied` 记录自动补充的字段，`review` 说明需检查的分区或型号。对照 `effective_defines`、`cpu_options`、`target_memory` 和 `assets` 核对实际选择的参数及链接脚本。最终地址以 ELF、MAP 和板级配置为准。
 
-![nRF52840 的片内存储与外部映射](images/keilforge-devices-dark.png)
+![nRF52840 的片内存储与外部映射](images/keil2cmake-devices-dark.png)
 
 ## 厂商和系列
 

@@ -1,4 +1,4 @@
-// KeilForge 的本地命令。请求和进度事件均使用单行 UTF-8 JSON。
+// Keil2CMake 的本地命令。请求和进度事件均使用单行 UTF-8 JSON。
 package main
 
 import (

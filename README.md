@@ -1,26 +1,30 @@
-# KeilForge · Keil 转 CMake
+# <img src="assets/keil2cmake.svg" width="42" align="center" alt=""> Keil2CMake · Keil 转 CMake
 
 **简体中文** ｜ [English](./README.en.md)
 
 [![CI](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/ci.yml/badge.svg)](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/ci.yml)
-[桌面测试包](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/desktop.yml) · [验证清单](docs/verified_keil_projects.md) · [参与开发](CONTRIBUTING.md)
+[下载发行版](https://github.com/Eitan-Su/keil_translate_cmake/releases) · [桌面测试包](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/desktop.yml) · [验证清单](docs/verified_keil_projects.md) · [参与开发](CONTRIBUTING.md)
 
-KeilForge 将 Keil µVision 的 `.uvprojx` 与 `.uvproj` 工程转换为 CMake 工程。选择构建目标后，可在本机使用 GNU Arm GCC 或 Keil MDK ArmClang 编译，并生成 VS Code 构建、烧录与调试配置。
+Keil2CMake 将 Keil µVision 的 `.uvprojx` 与 `.uvproj` 工程转换为 CMake 工程。选择构建目标后，可在本机使用 GNU Arm GCC 或 Keil MDK ArmClang 编译，并生成 VS Code 构建、烧录与调试配置。
 
-![KeilForge 桌面版的工程、目标与构建设置](docs/images/keilforge-desktop.png)
+![Keil2CMake 桌面版的工程、目标与构建设置](docs/images/keil2cmake-desktop.png)
 
 ## 从桌面版开始
 
-1. 打开 [Desktop packages](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/desktop.yml)，选择最近一次成功运行，在页面底部的 **Artifacts** 下载对应包。下载需要登录 GitHub。测试包保留 14 天，未使用发行证书。解压后核对 `SHA256SUMS.txt`。
+1. 在 [Releases](https://github.com/Eitan-Su/keil_translate_cmake/releases) 选择对应系统和架构的安装包，使用同页的 `SHA256SUMS.txt` 核对文件。首个发行版发布前，可登录 GitHub，在 [Desktop packages](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/desktop.yml) 成功运行页面的 **Artifacts** 中下载测试包。PR 和手动构建的测试包保留 14 天，Windows 未使用发行签名，macOS 仅有临时签名。
 2. 拖入可信的 Keil 工程，选定目标和编译器，点击 **开始转换**。也可用 **体验示例** 检查工具链。内置 Pulse 示例仅用于编译检查，请勿烧录。
 3. 查看转换和编译结果。默认输出在工程旁的 `CMake-工程名` 目录。再次转换会刷新生成文件。需要同时保留多个目标时，为各目标选择独立目录。
 
 | 系统 | GitHub 构件 | 包格式 |
 | --- | --- | --- |
-| Windows x64 | `KeilForge-Windows-X64` | 安装程序、ZIP |
-| Linux x64 | `KeilForge-Linux-X64` | AppImage、tar.gz |
-| macOS Apple Silicon | `KeilForge-macOS-ARM64` | DMG、ZIP |
-| macOS Intel | `KeilForge-macOS-X64` | DMG、ZIP |
+| Windows x64 | `Keil2CMake-Windows-X64` | 安装程序、ZIP |
+| Linux x64 | `Keil2CMake-Linux-X64` | AppImage、tar.gz |
+| macOS Apple Silicon | `Keil2CMake-macOS-ARM64` | DMG、ZIP |
+| macOS Intel | `Keil2CMake-macOS-X64` | DMG、ZIP |
+
+**检查更新**。点击侧栏底部的版本号，或进入 **偏好设置 → 版本更新**。安装版启动时默认每 24 小时最多检查一次，可以关闭或随时手动检查。正式版只提示正式更新，测试版也会提示 Beta 和 RC 版本。检查只查询本仓库的公开 GitHub Releases，工程、日志和工具信息保留在本机。发现新版后点击 **查看新版**，在浏览器中下载，当前应用会继续运行。
+
+版本标签触发的[发行步骤](docs/desktop_release.md)会核验 Windows 签名、macOS Developer ID 签名和 Apple 公证。缺少发行凭据或验签失败时停止发布。
 
 桌面包内置转换引擎，使用时无需另外安装 Python 或 Qt。**编译验证在本机执行**，需要 CMake 3.20 或更新版本、Ninja 或对应构建工具，以及所选编译器。跨系统导出时先生成工程，再到目标系统编译。GitHub Actions 只构建仓库登记的样本和桌面包。
 
@@ -64,7 +68,7 @@ GCC 的 Debug 默认使用 `-Og -g2 -pipe`，Release 沿用由 Keil 选项映射
 
 离线芯片库收录 **16 家厂商、8,461 个器件及封装名称**，覆盖 STM32、GD32、nRF、AT32 等 Cortex-M 系列。7,314 个名称可补齐主 Flash 和 RAM，29 个 STM32H7 型号需先明确内核，1,118 个名称需由工程提供分区。型号检索结果与实际编译验证范围分别统计。
 
-![芯片库中的 STM32H743 内存区域](docs/images/keilforge-devices.png)
+![芯片库中的 STM32H743 内存区域](docs/images/keil2cmake-devices.png)
 
 原始目标和指定版本的本地器件包优先。可设置 `CMSIS_PACK_ROOT` 指向 Pack 根目录。桌面包附带校验过的 FreeRTOS GCC 移植层、指定版本的 CMSIS 组件和 LPC175x、LPC176x 设备头文件。源码模式可联网准备相同资源，后续转换离线执行。
 

@@ -1,4 +1,4 @@
-# KeilForge 桌面版
+# Keil2CMake 桌面版
 
 ## 开发和本机启动
 
@@ -16,7 +16,17 @@ python -m pip install -r requirements-build.txt
 npm run package
 ```
 
-安装包和 `SHA256SUMS.txt` 位于 `desktop/release`。使用主机原生的 Go 与 Python 构建，确保二进制与 Electron 架构相同。Linux 下运行安装包需要图形桌面和 Electron 系统依赖。测试包未做 Windows 发行签名和 macOS 公证，macOS 使用临时签名。
+安装包和 `SHA256SUMS.txt` 位于 `desktop/release`。使用主机原生的 Go 与 Python 构建，确保二进制与 Electron 架构相同。Linux 下运行安装包需要图形桌面和 Electron 系统依赖。测试包未做 Windows 发行签名和 macOS 公证，macOS 使用临时签名。[版本发布](../docs/desktop_release.md)另有签名和验签步骤。
+
+## 版本、名称与图标
+
+应用显示名为 Keil2CMake。为便于升级，保留原应用标识、已有的 KeilForge 配置目录、工程标记和 `KEILFORGE_*` 环境变量。首次使用时配置保存在 Keil2CMake 目录。
+
+侧栏版本号通往 **偏好设置 → 版本更新**。打包版默认在启动时查询本仓库最近 100 条公开发行记录，同一应用版本在 24 小时内复用上次结果。关闭自动检查后仍可手动查询。源码启动及使用 `--disable-background-networking` 启动时只手动查询。检查仅获取版本信息，点击 **查看新版** 后才会打开系统浏览器。
+
+![偏好设置中的版本更新](../docs/images/keil2cmake-updates.png)
+
+[图标源文件](../assets/keil2cmake.svg)供桌面界面、芯片插图和旧版 Qt 共用。只在更新图标时安装 CairoSVG 和 Pillow，在仓库根目录运行 `python desktop/scripts/render_icons.py` 生成 Windows ICO、macOS ICNS 和 Linux PNG。常规打包使用已提交的图标。
 
 Linux x64 测试包在 Ubuntu 22.04 上构建。PyInstaller 会打包构建机的部分动态库，使用较新系统构建的生成器可能要求更高版本的 glibc。GitHub Actions 还会从 `.tar.gz` 归档取出 Go 核心、生成器和 Pulse 示例，在 Debian 12 容器内验证转换。桌面启动和 Arm GCC 编译在 Ubuntu 上验证。
 
@@ -30,7 +40,7 @@ Linux x64 测试包在 Ubuntu 22.04 上构建。PyInstaller 会打包构建机�
 
 ## 芯片库
 
-三平台测试包均内置同一份器件目录。macOS 使用 GitHub 的 `macos-15` 和 `macos-15-intel` 标准运行器分别打包和启动。Apple Silicon 选择 `KeilForge-macOS-ARM64`，Intel Mac 选择 `KeilForge-macOS-X64`。
+三平台测试包均内置同一份器件目录。macOS 使用 GitHub 的 `macos-15` 和 `macos-15-intel` 标准运行器分别打包和启动。Apple Silicon 选择 `Keil2CMake-macOS-ARM64`，Intel Mac 选择 `Keil2CMake-macOS-X64`。
 
 左侧“芯片库”可按中英文厂商名、型号或已收录的封装别名筛选。已识别型号的工程可点击器件名查看预设，选择“返回工程”继续转换。多核芯片的内核按钮用于查阅各核配置，实际目标以工程为准。内存表分列独立区域和映射，主区容量仅指单个区域。
 

@@ -4,15 +4,19 @@ import {
   History, Keyboard, Laptop, Moon, RefreshCw, Search, Sun, Trash2, Wrench,
 } from 'lucide-react'
 import { Modal, Toggle } from './controls'
+import { UpdatePanel, type useUpdates } from './Updates'
 import { api, compilers, fileName, messageOf, shortcut, type RecordItem, type Theme, type Tool } from './model'
 
-export interface Preferences { theme: Theme; history: boolean; validate: boolean; vscode: boolean }
+export interface Preferences { theme: Theme; history: boolean; validate: boolean; vscode: boolean; autoUpdate: boolean }
 
-export function SettingsPage({ preferences, update }: {
+export function SettingsPage({ preferences, update, updates, notify }: {
   preferences: Preferences; update: (prefs: Preferences) => void
+  updates: ReturnType<typeof useUpdates>; notify: (text: string) => void
 }) {
   return (
     <div className="canvas subpage">
+      <UpdatePanel updates={updates} automatic={preferences.autoUpdate} notify={notify}
+        change={autoUpdate => update({ ...preferences, autoUpdate })}/>
       <section className="panel">
         <header className="panel-heading"><h3><Sun/>外观</h3></header>
         <div className="segments themes">

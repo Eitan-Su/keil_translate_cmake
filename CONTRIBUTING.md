@@ -1,4 +1,4 @@
-# 参与 KeilForge 开发
+# 参与 Keil2CMake 开发
 
 ## 开发环境
 
@@ -21,7 +21,7 @@ npm test --prefix desktop
 
 Linux 的完整桌面测试需要 Xvfb、CMake、Ninja、GNU Arm Embedded GCC 和 newlib。测试会创建临时示例、编译固件，并使用模拟命令行程序检查 Agent 交互。Windows 或 macOS 打包完成后可运行 `node desktop/tests/packaged.cjs`。
 
-Linux x64 打包完成后，在仓库根目录执行 `bash desktop/tests/linux-package.sh desktop/release/KeilForge-*-linux-x64.tar.gz`，可用 Docker 验证归档中的生成器能否在 Debian 12 上完成示例转换。首次运行会下载固定版本的 Debian 镜像。运行容器时只读挂载指定的归档，测试在临时目录完成。
+Linux x64 打包完成后，在仓库根目录执行 `bash desktop/tests/linux-package.sh desktop/release/keil2cmake-*-linux-x64.tar.gz`，可用 Docker 验证归档中的生成器能否在 Debian 12 上完成示例转换。首次运行会下载固定版本的 Debian 镜像。运行容器时只读挂载指定的归档，测试在临时目录完成。
 
 ```sh
 xvfb-run -a -s "-screen 0 1440x1000x24" npm run test:e2e --prefix desktop
@@ -65,9 +65,9 @@ node desktop/tests/sdk.cjs
 | 任务 | 内容 |
 | --- | --- |
 | CI | Go 格式、静态检查和竞态测试，React 类型检查，Actionlint，Windows 和 Linux 兼容测试，16 家厂商的 60 个最小工程编译与 ELF 检查、Electron 交互 |
-| CI · applications | PR、主分支推送及手动触发，分别构建 25 个第三方工程与 22 个厂商 SDK 工程，核对 59 个目标的源码、固件结构以及命令行与打包桌面引擎生成的烧录镜像 |
+| CI · applications | PR、主分支推送及手动触发，构建 215 个公开工程，核对 245 个目标的源码、固件结构以及命令行与打包桌面引擎生成的烧录镜像 |
 | Device catalog | 相关 PR 和手动触发，分 8 组编译每个目录型号的全部内核并检查 ELF，保存逐项报告 |
 | Desktop packages | 相关 PR、版本标签或手动触发，在 Windows、Linux、macOS Apple Silicon 和 Intel Mac 上分别原生打包、启动并验证，生成 SHA-256 清单。Linux 还会通过归档中的桌面窗口编译 H743 应用并比较固件 |
 | SDK regression | 相关 PR、每周一及手动触发，分别通过批量工具和桌面核心验证 59 个 GD32、AT32、CH32 目标，保留摘要 |
 
-GitHub Actions 使用只读仓库权限和固定的 Action 提交。测试包保留 14 天。安装包未使用发行证书，生成测试包不会创建 Release。
+GitHub Actions 固定各个 Action 的提交，构建任务仅有只读权限。PR 和手动测试包保留 14 天，使用测试配置。推送版本标签时，需先验证主分支 CI 和应用版本，再执行原生签名、公证及测试。只有汇总发行包的任务具有仓库写入权限。详见[发行配置](docs/desktop_release.md)。

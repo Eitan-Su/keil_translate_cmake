@@ -532,7 +532,7 @@ class MainWindow(QMainWindow):
         self.validation_timer.setInterval(250)
         self.validation_timer.timeout.connect(self._refresh_validation_elapsed)
         self._entrance_animation = None
-        self.setWindowTitle("KeilForge")
+        self.setWindowTitle("Keil2CMake")
         self.setMinimumSize(*self.MINIMUM_WINDOW_SIZE)
         self.resize(*self.DEFAULT_WINDOW_SIZE)
         self._build_ui()
@@ -585,7 +585,7 @@ class MainWindow(QMainWindow):
         brand_layout = QVBoxLayout(self.top_brand)
         brand_layout.setContentsMargins(0, 0, 0, 0)
         brand_layout.setSpacing(0)
-        brand_layout.addWidget(QLabel("KeilForge", objectName="brand"))
+        brand_layout.addWidget(QLabel("Keil2CMake", objectName="brand"))
         brand_layout.addWidget(QLabel("KEIL TO CMAKE", objectName="topEyebrow"))
         self.top_layout.addWidget(self.top_brand, 0, 0)
         self.top_layout.addWidget(self.nav_frame, 0, 1, Qt.AlignmentFlag.AlignCenter)
@@ -1928,7 +1928,7 @@ class MainWindow(QMainWindow):
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
-    app.setWindowIcon(QIcon(str(_resource_path("assets/keilforge-app-icon.svg"))))
+    app.setWindowIcon(QIcon(str(_resource_path("assets/keil2cmake.svg"))))
     app.setStyle("Fusion")
     app.setFont(QFont("Microsoft YaHei UI", 10))
     app.setStyleSheet(APP_STYLE)

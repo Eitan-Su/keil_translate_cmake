@@ -1,10 +1,10 @@
 appId: io.github.eitan-su.keilforge
-productName: KeilForge
-copyright: Copyright KeilForge contributors
+productName: Keil2CMake
+copyright: Copyright Keil2CMake contributors
 directories:
   output: release
   buildResources: icons
-artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+artifactName: keil2cmake-${version}-${os}-${arch}.${ext}
 files:
   - dist/**/*
   - electron/**/*
@@ -21,18 +21,25 @@ extraResources:
   - from: ../LICENSE
     to: LICENSE
 win:
+  icon: icons/icon.ico
+  signExecutable: false
   target: [nsis, zip]
 nsis:
+  installerIcon: icons/icon.ico
+  uninstallerIcon: icons/icon.ico
   oneClick: false
   allowToChangeInstallationDirectory: true
 linux:
+  icon: icons/icon.png
   target: [AppImage, tar.gz]
   category: Development
-  executableName: keilforge
+  executableName: keil2cmake
   syncDesktopName: true
 mac:
+  icon: icons/icon.icns
   target: [dmg, zip]
   category: public.app-category.developer-tools
   identity: "-"
   hardenedRuntime: false
+  notarize: false
 publish: null

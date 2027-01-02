@@ -1,8 +1,19 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, session, Menu } = require('electron')
+const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, session, Menu, net } = require('electron')
 const fs = require('node:fs/promises')
+const { existsSync } = require('node:fs')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { proposedOutput, startCore } = require('./runner.cjs')
+const { repository, checkUpdates, releasePage } = require('./updates.cjs')
+
+// 更名后复用已有配置、示例和历史记录，显式指定的隔离目录优先。
+const previousProfile = path.join(app.getPath('appData'), 'KeilForge')
+if (!app.commandLine.hasSwitch('user-data-dir') && existsSync(previousProfile) &&
+    !existsSync(path.join(app.getPath('userData'), 'Local Storage'))) {
+  app.setPath('userData', previousProfile)
+  app.setPath('sessionData', previousProfile)
+}
+if (process.platform === 'win32') app.setAppUserModelId('io.github.eitan-su.keilforge')
 
 const base = path.resolve(__dirname, '..')
 const resources = app.isPackaged ? process.resourcesPath : base
@@ -13,7 +24,6 @@ const core = {
   cwd: app.isPackaged ? resources : path.dirname(base),
 }
 const index = path.join(base, 'dist/index.html')
-const docs = 'https://github.com/Eitan-Su/keil_translate_cmake'
 const sampleDir = app.isPackaged ? path.join(resources, 'sample') : path.resolve(base, '../tests/samples/pulse')
 const projects = new Set()
 const folders = new Set()
@@ -70,6 +80,24 @@ function stream(action, data) {
 }
 
 register('version', () => app.getVersion())
+// Chromium 默认读取系统代理。在显式设置 HTTPS 代理的环境中使用 Node 的代理支持。
+async function getUpdateList(url, options) {
+  if (!process.env.https_proxy && !process.env.HTTPS_PROXY) return net.fetch(url, options)
+  const reset = require('node:http').setGlobalProxyFromEnv()
+  try {
+    return await fetch(url, options)
+  } finally {
+    reset()
+  }
+}
+let pendingUpdate
+register('checkUpdates', automatic => {
+  if (automatic && (!app.isPackaged || app.commandLine.hasSwitch('disable-background-networking'))) return null
+  pendingUpdate ??= checkUpdates(app.getVersion(), getUpdateList)
+    .finally(() => { pendingUpdate = undefined })
+  return pendingUpdate
+})
+register('openRelease', tag => shell.openExternal(releasePage(tag)))
 register('chooseProject', async () => {
   const response = await dialog.showOpenDialog(mainWindow, {
     title: '选择 Keil 工程', properties: ['openFile'],
@@ -166,7 +194,7 @@ register('assist', (agent, prompt) => {
 register('savePrompt', async text => {
   checkPrompt(text)
   const save = await dialog.showSaveDialog(mainWindow, {
-    title: '保存诊断提示词', defaultPath: 'KeilForge-diagnostics.md',
+    title: '保存诊断提示词', defaultPath: 'Keil2CMake-diagnostics.md',
     filters: [{ name: 'Markdown', extensions: ['md'] }],
   })
   if (save.canceled || !save.filePath) return
@@ -177,11 +205,11 @@ register('savePrompt', async text => {
   return file
 })
 register('copy', text => clipboard.writeText(text))
-register('repository', () => shell.openExternal(docs))
+register('repository', () => shell.openExternal(repository))
 
 function createWindow() {
   const window = new BrowserWindow({
-    title: 'KeilForge', width: 1240, height: 820, minWidth: 940, minHeight: 680,
+    title: 'Keil2CMake', width: 1240, height: 820, minWidth: 940, minHeight: 680,
     backgroundColor: '#f7f8fc', show: false, autoHideMenuBar: true,
     icon: path.join(base, 'icons/icon.png'),
     webPreferences: {

@@ -33,7 +33,7 @@ body:
     id: environment
     attributes:
       label: 环境与选项
-      description: 请填写 KeilForge 版本、操作系统、Target、编译器版本、CMake 版本和生成器。
+      description: 请填写 Keil2CMake 版本、操作系统、Target、编译器版本、CMake 版本和生成器。
     validations:
       required: true
   - type: textarea

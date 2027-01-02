@@ -1,4 +1,4 @@
-"""Offline Cortex-M catalog shared with the KeilForge desktop inspector."""
+"""Offline Cortex-M catalog shared with the Keil2CMake desktop inspector."""
 from dataclasses import dataclass
 from functools import lru_cache
 import json
