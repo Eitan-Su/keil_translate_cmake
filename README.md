@@ -24,7 +24,7 @@ Keil2CMake 将 Keil µVision 的 `.uvprojx` 与 `.uvproj` 工程转换为 CMake 
 
 **检查更新**。点击侧栏底部的版本号，或进入 **偏好设置 → 版本更新**。安装版启动时默认每 24 小时最多检查一次，可以关闭或随时手动检查。正式版只提示正式更新，测试版也会提示 Beta 和 RC 版本。检查只查询本仓库的公开 GitHub Releases，工程、日志和工具信息保留在本机。发现新版后点击 **查看新版**，在浏览器中下载，当前应用会继续运行。
 
-**首次打开**请查看发布页中各平台的[签名状态](docs/desktop_release.md)。Windows 未签名的安装包可能触发 [SmartScreen 提示](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation)。macOS 仅有临时签名、未经 Apple 公证的应用可能被拦截。确认来源可信后，可参考 [Apple 的说明](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)，在 **系统设置 → 隐私与安全性** 中为该应用选择 **仍要打开**。SHA-256 用于核对文件内容，无法证明发布者身份。
+**首次打开前**，请查看发布页中各平台的[签名状态](docs/desktop_release.md)。Windows 未签名的安装包可能触发 [SmartScreen 提示](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation)。macOS 仅有临时签名、未经 Apple 公证的应用可能被拦截。确认来源可信后，可参考 [Apple 的说明](https://support.apple.com/guide/mac-help/mh40616/mac)，在 **系统设置 → 隐私与安全性** 中为该应用选择 **仍要打开**。SHA-256 用于核对文件内容，无法证明发布者身份。
 
 桌面包内置转换引擎，使用时无需另外安装 Python 或 Qt。**编译验证在本机执行**，需要 CMake 3.20 或更新版本、Ninja 或对应构建工具，以及所选编译器。跨系统导出时先生成工程，再到目标系统编译。GitHub Actions 只构建仓库登记的样本和桌面包。
 
