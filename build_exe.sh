@@ -16,6 +16,7 @@ echo "[3/4] Cleaning previous executable and building KeilForge.exe..."
 rm -rf build
 rm -f dist/KeilForge.exe
 
+"$PYTHON_BIN" -B tools/prepare_freertos.py
 "$PYTHON_BIN" -m PyInstaller \
   --noconfirm \
   --clean \
@@ -23,6 +24,7 @@ rm -f dist/KeilForge.exe
   --onefile \
   --add-data "assets;assets" \
   --add-data "devices/catalog.json;devices" \
+  --add-data ".cache/freertos-ports.json;." \
   --icon "assets/keilforge-app-icon.ico" \
   --version-file "assets/keilforge-version.txt" \
   --name KeilForge \

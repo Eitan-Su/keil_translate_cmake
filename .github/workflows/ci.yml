@@ -101,6 +101,51 @@ jobs:
       - name: Run generator and compatibility tests
         run: python -B -m unittest discover -s tests
 
+  applications:
+    needs: lint
+    # Ubuntu 24.04 提供 GCC 13。部分原始应用仍使用旧版 C 函数声明。
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install Arm GNU Toolchain and freeze the desktop engine
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi ninja-build
+          arm-none-eabi-gcc --version
+          python -m pip install -r desktop/requirements-build.txt
+          node desktop/scripts/freeze.cjs
+      - name: Build third-party applications via CLI and desktop and inspect both firmware images
+        run: |
+          export KEILFORGE_ENGINE="$PWD/desktop/bin/keilforge-engine/keilforge-engine"
+          python -B tools/check_applications.py
+      - name: Keep application reports only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: application-checks
+          path: |
+            .cache/applications/summary.json
+            .cache/applications/summary.md
+            .cache/applications/integrity.json
+            .cache/applications/desktop-results.json
+            .cache/applications/applications.json
+          retention-days: 14
+          if-no-files-found: ignore
+
   firmware:
     needs: lint
     runs-on: ubuntu-latest

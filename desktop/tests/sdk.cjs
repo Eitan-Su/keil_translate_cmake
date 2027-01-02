@@ -24,7 +24,8 @@ async function check() {
     const passed = reply.type === 'result' && reply.data.validated && reply.data.target.name === target &&
       reply.data.target.device === device && reply.data.artifacts.length === 3
     console.log(item.sdk, item.relative_project, target, passed ? 'OK' : reply.message || '目标或产物不匹配')
-    rows.push({ sdk: item.sdk, project: item.relative_project, target, device, passed })
+    rows.push({ sdk: item.sdk, project: item.relative_project, target, device, passed,
+      build: path.relative(dir, path.join(output, 'build-gcc')) })
   }
   const passed = rows.filter(row => row.passed).length
   await fs.writeFile(path.join(dir, 'desktop-results.json'), JSON.stringify({ passed, total: rows.length, rows }, null, 2))

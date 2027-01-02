@@ -371,7 +371,7 @@ def tool_facts(workspace: Workspace, output: Path, options: dict) -> dict:
 
 def generator_inputs(root: Path) -> dict:
     paths = [*root.glob("*.py"), *root.glob("devices/*.py"), *root.glob("devices/catalog.json"),
-             root / "tools" / "run_regression.py"]
+             *root.glob(".cache/freertos-ports.json"), root / "tools" / "run_regression.py"]
     return {p.relative_to(root).as_posix(): digest(p) for p in sorted(paths)}
 
 
@@ -456,7 +456,7 @@ def run_batch(args, root: Path) -> int:
             summarize(workspace, output, plan, [])
             return 2
         core = generator_inputs(root)
-        environment = {k: os.environ.get(k, "") for k in ("ARM_GCC_TOOLCHAIN", "KEIL_MDK_ROOT", "UV4_ROOT", "KEIL_ROOT", "CMSIS_PACK_ROOT", "CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "LIBRARY_PATH", "CFLAGS", "CXXFLAGS", "LDFLAGS")}
+        environment = {k: os.environ.get(k, "") for k in ("ARM_GCC_TOOLCHAIN", "KEIL_MDK_ROOT", "UV4_ROOT", "KEIL_ROOT", "CMSIS_PACK_ROOT", "CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "LIBRARY_PATH", "CFLAGS", "CXXFLAGS", "LDFLAGS", "SOURCE_DATE_EPOCH")}
         fingerprint = identity({"core": core, "tools": tools, "options": options, "environment": environment,
                                 "python": sys.version, "executable": sys.executable})
         workspace.json(output / "context.json", {"core": core, "tools": tools, "options": options, "fingerprint": fingerprint})
