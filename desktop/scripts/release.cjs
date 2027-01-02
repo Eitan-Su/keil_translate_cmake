@@ -3,7 +3,7 @@ const { createHash } = require('node:crypto')
 const { createReadStream } = require('node:fs')
 const fs = require('node:fs/promises')
 const path = require('node:path')
-const { parseTag } = require('../electron/updates.cjs')
+const { parseTag, repository } = require('../electron/updates.cjs')
 const { name, productName, version } = require('../package.json')
 
 const targets = {
@@ -20,8 +20,44 @@ function checkVersion(tag) {
   assert.equal(lock.packages[''].version, version)
 }
 
+function checkRelease(env) {
+  const fromMain = env.GITHUB_REF_TYPE === 'branch' && env.GITHUB_REF_NAME === 'main'
+  assert.ok(env.GITHUB_EVENT_NAME === 'push' && (fromMain || env.GITHUB_REF_TYPE === 'tag'),
+    '仅允许主分支推送或版本 Git 标签发布')
+  const tag = fromMain ? env.RELEASE_TAG : env.GITHUB_REF_NAME
+  checkVersion(tag)
+  if (env.RELEASE_TAG) assert.equal(env.RELEASE_TAG, tag)
+  return tag
+}
+
 function packagesFor(target) {
   return targets[target].map(file => name + '-' + version + '-' + file)
+}
+
+function downloadNotes() {
+  const tag = 'v' + version
+  const download = repository + '/releases/download/' + tag + '/'
+  const docs = repository + '/blob/' + tag + '/'
+  const rows = [
+    ['Windows-X64', 'Windows x64', 'EXE', 'ZIP'],
+    ['Linux-X64', 'Linux x64', 'tar.gz', 'AppImage'],
+    ['macOS-ARM64', 'macOS Apple Silicon', 'DMG', 'ZIP'],
+    ['macOS-X64', 'macOS Intel', 'DMG', 'ZIP'],
+  ]
+  return [
+    '将 Keil 工程转换为 CMake 工程。安装包内置转换引擎，编译固件需要本机工具链。  ',
+    'Convert Keil projects to CMake. The converter is bundled. Building firmware requires a local toolchain.',
+    '',
+    '[简体中文](' + docs + 'README.md) · [English](' + docs + 'README.en.md) · [SHA-256](' + download + 'SHA256SUMS.txt)',
+    '',
+    '| 系统 · Platform | 下载 · Downloads |',
+    '| --- | --- |',
+    ...rows.map(([target, label, ...formats]) => {
+      const links = packagesFor(target).map((file, i) => '[' + formats[i] + '](' + download + file + ')')
+      return '| ' + label + ' | ' + links.join(' · ') + ' |'
+    }),
+    '',
+  ].join('\n')
 }
 
 async function checksum(dir, file) {
@@ -80,15 +116,15 @@ async function assemble(input, output) {
     sums += actual
   }
   await fs.writeFile(path.join(output, 'SHA256SUMS.txt'), sums)
-  return notes
+  return downloadNotes() + '\n' + notes
 }
 
 if (require.main === module) {
-  checkVersion(process.env.GITHUB_REF_NAME)
+  checkRelease(process.env)
   if (process.argv[2] === 'assemble') {
     assemble('artifacts', 'distribution')
       .then(notes => fs.writeFile('release-notes.md', notes))
       .catch(error => { console.error(error.message); process.exitCode = 1 })
   }
 }
-module.exports = { checkVersion, packagesFor, checksum, signingNotes, assemble }
+module.exports = { checkVersion, checkRelease, packagesFor, checksum, signingNotes, assemble }

@@ -25,6 +25,7 @@ async function smoke() {
       timeout: 45000,
     })
     assert.equal(await app.evaluate(({ app }) => app.isPackaged), true)
+    assert.equal(await app.evaluate(({ app }) => app.getVersion()), require('../package.json').version)
     const page = await app.firstWindow()
     await page.locator('.brand').filter({ hasText: 'Keil2CMake' }).waitFor()
     assert.equal(await page.title(), 'Keil2CMake')

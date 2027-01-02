@@ -1,6 +1,8 @@
 name: Desktop packages
 
 on:
+  # main 由 CI 在同一提交的所有检查通过后调用。独立运行仍支持预览和显式版本标签。
+  workflow_call:
   pull_request:
     paths:
       - "desktop/**"
@@ -16,6 +18,7 @@ on:
       - "tools/run_regression.py"
       - "tests/samples/pulse/**"
       - ".github/workflows/desktop.yml"
+      - ".github/workflows/ci.yml"
   push:
     tags: ["v*"]
   workflow_dispatch:
@@ -36,6 +39,8 @@ jobs:
     permissions:
       contents: read
       actions: read
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,8 +50,8 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: node --test desktop/tests/updates.test.cjs desktop/tests/release.test.cjs
-      - name: Require the tagged version to have passed CI on main
-        if: github.event_name == 'push'
+      - name: Require a manually pushed tag to have passed CI on main
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -57,9 +62,16 @@ jobs:
             echo "::error::Wait for CI to pass on main for this commit, then re-run this job."
             exit 1
           fi
+      - name: Select a release version for this commit
+        id: plan
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node desktop/scripts/plan-release.cjs
 
   package:
     needs: prepare
+    if: github.event_name != 'push' || needs.prepare.outputs.tag != ''
     name: Build ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -70,6 +82,7 @@ jobs:
         # PyInstaller includes libraries from the build host. Ubuntu 22.04 uses glibc 2.35.
         os: [windows-latest, ubuntu-22.04, macos-15, macos-15-intel]
     env:
+      RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
       PYTHONUTF8: "1"
     steps:
@@ -85,6 +98,14 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: desktop/package-lock.json
+      - &set-version
+        name: Set and verify the release version in this checkout
+        if: github.event_name == 'push'
+        shell: bash
+        working-directory: desktop
+        run: |
+          npm version "${RELEASE_TAG#v}" --no-git-tag-version --allow-same-version --ignore-scripts
+          node scripts/release.cjs
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -99,7 +120,7 @@ jobs:
         run: npm run prepare:package
       - name: Sign Windows distribution when configured
         id: windows
-        if: github.event_name == 'push' && github.ref_type == 'tag' && runner.os == 'Windows'
+        if: github.event_name == 'push' && runner.os == 'Windows'
         working-directory: desktop
         env:
           WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
@@ -114,7 +135,7 @@ jobs:
         run: node scripts/sign-package.cjs
       - name: Sign and notarize macOS distribution when configured
         id: macos
-        if: github.event_name == 'push' && github.ref_type == 'tag' && runner.os == 'macOS'
+        if: github.event_name == 'push' && runner.os == 'macOS'
         working-directory: desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "true"
@@ -129,7 +150,7 @@ jobs:
           github.event_name != 'push' || runner.os == 'Linux' ||
           steps.windows.outputs.mode == 'unsigned' || steps.macos.outputs.mode == 'adhoc'
         working-directory: desktop
-        # 发行凭据仅提供给上方对应平台的标签步骤。macOS 使用临时签名。
+        # 发行凭据仅提供给上方对应平台的签名步骤。macOS 使用临时签名。
         env:
           CSC_FOR_PULL_REQUEST: ${{ runner.os == 'macOS' && 'true' || 'false' }}
         run: npx --no-install electron-builder --publish never
@@ -209,26 +230,27 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
-    needs: package
+    if: github.event_name == 'push' && needs.prepare.outputs.tag != '' && !github.event.deleted
+    needs: [prepare, package]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
     permissions:
       contents: write
     steps:
       - *checkout-release
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - *set-version
       - *download-packages
       - name: Check all eight packages and combine SHA-256 manifests
         run: |
           node desktop/scripts/release.cjs assemble
           (cd distribution && sha256sum --check --strict SHA256SUMS.txt)
-      - name: Publish with generated notes
+      - name: Publish the verified commit and assets
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          args=()
-          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
-            args+=(--prerelease --latest=false)
-          fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --notes-file release-notes.md \
-            --title "Keil2CMake $GITHUB_REF_NAME" "${args[@]}" distribution/*
+        run: node desktop/scripts/publish-release.cjs
