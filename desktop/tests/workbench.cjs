@@ -36,6 +36,7 @@ async function checkApp() {
       env, args, timeout: 30000,
     })
     const page = await app.firstWindow()
+    assert.equal(await app.evaluate(({ app }) => app.getVersion()), require('../package.json').version)
     const errors = []
     page.on('pageerror', err => errors.push(err.message))
     page.setDefaultTimeout(15000)

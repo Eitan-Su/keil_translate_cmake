@@ -53,4 +53,4 @@ async function checkUpdates(version, request) {
   }
 }
 
-module.exports = { repository, parseTag, selectUpdate, releasePage, checkUpdates }
+module.exports = { repository, parseTag, newer, selectUpdate, releasePage, checkUpdates }

@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
   lint:
@@ -203,3 +203,13 @@ jobs:
             desktop/test-results/*.png
           retention-days: 7
           if-no-files-found: ignore
+
+  desktop:
+    name: Release desktop
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted
+    needs: [lint, core, generator, applications, firmware]
+    permissions:
+      contents: write
+      actions: read
+    uses: ./.github/workflows/desktop.yml
+    secrets: inherit

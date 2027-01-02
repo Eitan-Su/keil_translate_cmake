@@ -1,16 +1,16 @@
 # Keil2CMake 桌面版发布
 
-[Desktop packages](../.github/workflows/desktop.yml) 可以在没有发行证书的情况下构建和发布全部八个安装包。日常 PR 和手动构建只产生保留 14 天的 Actions 测试包。推送与应用版本一致的 Git 标签才会启动 GitHub Release 发布。
+向 `main` 推送提交或合并 PR 后，[CI](../.github/workflows/ci.yml) 自动运行代码检查、兼容性测试、桌面测试及固件回归。全部通过后，CI 调用 [Desktop packages](../.github/workflows/desktop.yml) 构建同一提交，自动创建版本标签并发布 [GitHub Release](https://github.com/Eitan-Su/keil_translate_cmake/releases/latest)。日常发布无需手动修改版本号、创建标签或申请发行证书。
 
 | 入口 | 发行证书 | 输出 |
 | --- | --- | --- |
-| 相关 PR、手动运行 | 无，macOS 采用临时签名 | Actions 测试包 |
-| `vX.Y.Z-beta.N`、`vX.Y.Z-rc.N` | 按平台选配 | GitHub Pre-release |
-| `vX.Y.Z` | 按平台选配 | GitHub Release |
+| 推送到 `main` | 按平台选配 | CI 和打包检查全部通过后自动发布 |
+| 相关 PR、手动运行 | 无，macOS 采用临时签名 | 只生成保留 14 天的 Actions 测试包 |
+| 手动推送版本标签 | 按平台选配 | 仅接受版本匹配且通过主分支 CI 的提交，跳过已发布版本 |
 
 ## 默认发布方式
 
-Windows 和 macOS 分别读取各自的签名设置。Windows 的设置全部留空时，安装包和 ZIP 内的应用均无发行签名。macOS 的设置全部留空时，应用采用临时签名，不提交 Apple 公证。Linux 的构建方式保持原样。没有证书时可以跳到[发布步骤](#发布步骤)。
+Windows 和 macOS 分别读取各自的签名设置。Windows 的设置全部留空时，安装包和 ZIP 内的应用均无发行签名。macOS 的设置全部留空时，应用采用临时签名，不提交 Apple 公证。Linux 的构建方式保持原样。没有证书时可以跳到[自动发布与重试](#自动发布与重试)。
 
 PR 和手动构建结束后，**Check release files without publishing** 任务会以只读权限汇总八个安装包，校验 SHA-256，并在 Actions 运行摘要中预览签名说明。
 
@@ -57,11 +57,11 @@ PR 和手动构建结束后，**Check release files without publishing** 任务�
 
 Apple Silicon 和 Intel 分别构建。发行模式启用 Hardened Runtime，使用 Developer ID 签名并公证应用，装订票据后再生成 ZIP 和 DMG。磁盘映像另行签名、公证和装订。使用 `codesign`、`xcrun stapler validate` 和 `spctl` 验证应用、ZIP 中的应用及 DMG。
 
-## 发布步骤
+## 自动发布与重试
 
-1. 同步修改 [package.json](../desktop/package.json) 和 [package-lock.json](../desktop/package-lock.json) 中的版本。合并 PR，等待该提交在 `main` 上的 CI 成功。
-2. 在同一提交推送版本标签。应用版本为 `2.0.0-beta.1` 时，标签为 `v2.0.0-beta.1`。请在准备公开发行时执行这一步。
-3. 检查版本、主分支 CI、签名状态和桌面转换测试的运行结果。Windows 和两种 macOS 构建在原生系统上验证后分别生成 `SIGNING.txt`。任一平台失败都会阻止发布。
-4. 发布任务检查签名记录，确认两种 Mac 的签名状态相同，逐项核对八个安装包，合并并复查 `SHA256SUMS.txt`。发布页在 GitHub 生成的更新说明前列出各平台的签名状态。只有发布任务获得 `contents: write`。预发行版保留原有正式版的 Latest 标记。
+1. [package.json](../desktop/package.json) 和 [package-lock.json](../desktop/package-lock.json) 给出起始版本。首次发布为 `v2.0.0`，后续按已有版本递增为 `v2.0.1`、`v2.0.2` 等。升级主版本或次版本时，同步提高两个文件中的版本。指定 `X.Y.Z-beta.N` 或 `X.Y.Z-rc.N` 时，在该系列内递增序号，发布为预发行版，保留原有正式版的 Latest 标记。
+2. 四个构建环境使用同一个版本号。Actions 只在各自的工作目录更新版本信息，保持主分支提交不变。启动测试核对 Electron 显示的版本。Windows 和两种 Mac 构建分别生成 `SIGNING.txt`。任一平台失败都会阻止发布。
+3. 发布任务确认目标提交仍在主分支顶端，检查两种 Mac 的签名状态一致，复核八个安装包及 `SHA256SUMS.txt`。九个文件先上传到草稿。GitHub 返回的文件名、上传状态和 SHA-256 全部匹配后，才公开该版本。发布页显示各平台下载链接、签名状态和更新说明。
+4. 在 [CI 运行记录](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/ci.yml) 的 **Release desktop** 下查看发布进度。出现临时下载或上传问题时，可以在原运行中重试失败的任务。同一提交的自动草稿可以继续上传。已发布的版本和由更新提交替代的旧版本会跳过，人工草稿会保留。
 
 安装后在 **偏好设置 → 版本更新** 手动检查。测试版接收较新的测试版和正式版，正式版只提示较新的正式版。点击 **查看新版** 在浏览器中打开对应标签的 GitHub 发布页，安装由用户控制。

@@ -67,7 +67,7 @@ node desktop/tests/sdk.cjs
 | CI | Go 格式、静态检查和竞态测试，React 类型检查，Actionlint，Windows 和 Linux 兼容测试，16 家厂商的 60 个最小工程编译与 ELF 检查、Electron 交互 |
 | CI · applications | PR、主分支推送及手动触发，构建 215 个公开工程，核对 245 个目标的源码、固件结构以及命令行与打包桌面引擎生成的烧录镜像 |
 | Device catalog | 相关 PR 和手动触发，分 8 组编译每个目录型号的全部内核并检查 ELF，保存逐项报告 |
-| Desktop packages | 相关 PR、版本标签或手动触发，在 Windows、Linux、macOS Apple Silicon 和 Intel Mac 上分别原生打包、启动并验证，生成 SHA-256 清单。Linux 还会通过归档中的桌面窗口编译 H743 应用并比较固件 |
+| Desktop packages | 主分支通过 CI 后自动调用，也可由相关 PR、版本标签或手动操作触发。在 Windows、Linux、macOS Apple Silicon 和 Intel Mac 上分别原生打包、启动并验证，生成 SHA-256 清单。Linux 还会通过归档中的桌面窗口编译 H743 应用并比较固件 |
 | SDK regression | 相关 PR、每周一及手动触发，分别通过批量工具和桌面核心验证 59 个 GD32、AT32、CH32 目标，保留摘要 |
 
-GitHub Actions 固定各个 Action 的提交，构建任务仅有只读权限。PR 和手动测试包保留 14 天，使用测试配置。推送版本标签时，先验证主分支 CI 和应用版本，再为 Windows 和 macOS 分别检查签名配置。未配置的平台沿用测试包的签名方式。配置缺项、签名、公证或校验失败会阻止发布。只有汇总发行包的任务具有仓库写入权限。详见[发行配置](docs/desktop_release.md)。
+推送到 `main` 后，CI 会在检查通过时自动构建并发布桌面版。日常提交无需修改版本号或创建标签。PR 和手动测试只生成保留 14 天的测试包。Windows 和 macOS 可分别配置签名，配置缺项、签名、公证或校验失败会阻止发布。GitHub Actions 固定各个 Action 的提交，原生构建任务只有读取权限。仅发布任务可以写入仓库。详见[发行配置](docs/desktop_release.md)。

@@ -1,7 +1,7 @@
-// 仅用于通过版本检查的发行标签。编译、试运行和校验和计算均在独立步骤完成。
+// 仅用于通过检查的主分支或发行标签。编译、试运行和校验和计算均在独立步骤完成。
 const fs = require('node:fs')
 const path = require('node:path')
-const { checkVersion } = require('./release.cjs')
+const { checkRelease } = require('./release.cjs')
 
 const mac = ['CSC_LINK', 'CSC_KEY_PASSWORD', 'APPLE_TEAM_ID', 'APPLE_ID', 'APPLE_APP_SPECIFIC_PASSWORD']
 const pfx = ['WIN_CSC_LINK', 'WIN_CSC_KEY_PASSWORD']
@@ -51,15 +51,12 @@ function signingConfig(platform, env) {
 }
 
 async function sign(platform, env) {
-  if (env.GITHUB_EVENT_NAME !== 'push' || env.GITHUB_REF_TYPE !== 'tag') {
-    throw Error('发行签名需要与应用版本一致的 Git 标签')
-  }
-  checkVersion(env.GITHUB_REF_NAME)
+  checkRelease(env)
   const config = signingConfig(platform, env)
   if (!config) {
     // 沿用测试包的构建步骤，确保打包时没有发行凭据。
     const mode = platform === 'darwin' ? 'adhoc' : 'unsigned'
-    console.log('::notice::No publisher credentials configured. Package mode: ' + mode)
+    if (env.GITHUB_STEP_SUMMARY) console.log('::notice::No publisher credentials configured. Package mode: ' + mode)
     fs.appendFileSync(env.GITHUB_OUTPUT, 'mode=' + mode + '\n')
     return
   }

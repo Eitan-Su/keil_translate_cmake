@@ -20,6 +20,8 @@ npm run package
 
 ## 版本、名称与图标
 
+推送到 `main` 后，CI 通过时自动发布。仓库内的 `package.json` 和 `package-lock.json` 记录起始版本。日常发布在打包环境中自动递增补丁号。要从 Git 标签重新打包指定版本，可以先在对应提交的 `desktop` 目录运行 `npm version <版本号> --no-git-tag-version --allow-same-version --ignore-scripts`，再运行 `npm run package`。
+
 应用显示名为 Keil2CMake。为便于升级，保留原应用标识、已有的 KeilForge 配置目录、工程标记和 `KEILFORGE_*` 环境变量。首次使用时配置保存在 Keil2CMake 目录。
 
 侧栏版本号通往 **偏好设置 → 版本更新**。打包版默认在启动时查询本仓库最近 100 条公开发行记录，同一应用版本在 24 小时内复用上次结果。关闭自动检查后仍可手动查询。源码启动及使用 `--disable-background-networking` 启动时只手动查询。检查仅获取版本信息，点击 **查看新版** 后才会打开系统浏览器。

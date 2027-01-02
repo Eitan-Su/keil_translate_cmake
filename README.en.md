@@ -3,7 +3,7 @@
 [简体中文](./README.md) ｜ **English**
 
 [![CI](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/ci.yml/badge.svg)](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/ci.yml)
-[Download releases](https://github.com/Eitan-Su/keil_translate_cmake/releases) · [Desktop builds](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/desktop.yml) · [Verified projects](docs/verified_keil_projects.md) · [Contributing](CONTRIBUTING.md)
+[Download latest release](https://github.com/Eitan-Su/keil_translate_cmake/releases/latest) · [Desktop builds](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/desktop.yml) · [Verified projects](docs/verified_keil_projects.md) · [Contributing](CONTRIBUTING.md)
 
 Keil2CMake converts Keil µVision `.uvprojx` and `.uvproj` projects to CMake. Select a target, build it locally with GNU Arm GCC or Keil MDK ArmClang, and generate VS Code tasks for building, flashing and debugging.
 
@@ -11,20 +11,22 @@ Keil2CMake converts Keil µVision `.uvprojx` and `.uvproj` projects to CMake. Se
 
 ## Get started with the desktop app
 
-1. Choose a package for the host platform and architecture on [Releases](https://github.com/Eitan-Su/keil_translate_cmake/releases) and check it against the accompanying `SHA256SUMS.txt`. Before the first release, sign in to GitHub and download **Artifacts** from a successful [Desktop packages](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/desktop.yml) run. Test packages from pull requests and manual builds expire after 14 days. These Windows builds are unsigned and these Mac builds use ad hoc signatures.
+1. Choose a package for the host platform and architecture from the download table on [Releases](https://github.com/Eitan-Su/keil_translate_cmake/releases) and check it against the accompanying `SHA256SUMS.txt`. Public releases are available without signing in to GitHub.
 2. Drop a trusted Keil project into the window, choose a target and compiler, and click **开始转换** (Convert). To check the toolchain first, click **体验示例** (Try the sample). The bundled Pulse firmware is for build tests only. **Do not flash it.**
 3. Review the conversion and build results. By default, the output goes into `CMake-<project-name>` next to the project. Converting again refreshes the generated files. Use separate output directories to keep several targets.
 
-| Platform | GitHub artifact | Formats |
+| Platform | Actions test artifact | Release formats |
 | --- | --- | --- |
 | Windows x64 | `Keil2CMake-Windows-X64` | Installer, ZIP |
 | Linux x64 | `Keil2CMake-Linux-X64` | AppImage, tar.gz |
 | macOS Apple Silicon | `Keil2CMake-macOS-ARM64` | DMG, ZIP |
 | macOS Intel | `Keil2CMake-macOS-X64` | DMG, ZIP |
 
+After a push to `main` passes CI, packaging and launch tests on all four platforms, GitHub Actions [publishes a release automatically](docs/desktop_release.md). To try a pull request or manual build, sign in to GitHub and download **Artifacts** from [Desktop packages](https://github.com/Eitan-Su/keil_translate_cmake/actions/workflows/desktop.yml). Test builds expire after 14 days.
+
 Click the version in the sidebar or open **偏好设置 → 版本更新** (Preferences → Updates). By default the packaged app checks at launch at most once every 24 hours. Turn this off or check manually at any time. Stable installations offer stable releases only. Preview installations also include beta and RC builds. The check requests public release data from GitHub. Project files, logs and tool details stay on the device. Click **查看新版** (View release) to download in the browser while the app keeps running.
 
-**Before first launch**, check the [signing status](docs/desktop_release.md) for the platform on the release page. Unsigned Windows packages may trigger a [SmartScreen warning](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation). Gatekeeper may block ad hoc signed Mac apps that lack Apple notarization. Only if the source is trusted, follow [Apple’s instructions](https://support.apple.com/guide/mac-help/mh40616/mac) to select **Open Anyway** under **System Settings → Privacy & Security** for this app. SHA-256 checks file integrity but cannot establish the publisher’s identity.
+**Before first launch**, check the signing status for the platform on the release page. Unsigned Windows packages may trigger a [SmartScreen warning](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation). Gatekeeper may block ad hoc signed Mac apps that lack Apple notarization. Only if the source is trusted, follow [Apple’s instructions](https://support.apple.com/guide/mac-help/mh40616/mac) to select **Open Anyway** under **System Settings → Privacy & Security** for this app. SHA-256 checks file integrity but cannot establish the publisher’s identity.
 
 The app includes the conversion engine. No separate Python or Qt installation is required. **Build validation runs locally** and requires CMake 3.20 or newer, Ninja or a build tool for the selected generator, and the selected compiler. When exporting for another host OS, generate the files first and build on that host. GitHub Actions builds the repository's test projects and desktop packages.
 
