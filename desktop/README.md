@@ -16,7 +16,7 @@ python -m pip install -r requirements-build.txt
 npm run package
 ```
 
-安装包和 `SHA256SUMS.txt` 位于 `desktop/release`。使用主机原生的 Go 与 Python 构建，确保二进制与 Electron 架构相同。Linux 下运行安装包需要图形桌面和 Electron 系统依赖。测试包未做 Windows 发行签名和 macOS 公证，macOS 使用临时签名。[版本发布](../docs/desktop_release.md)另有签名和验签步骤。
+安装包和 `SHA256SUMS.txt` 位于 `desktop/release`。使用主机原生的 Go 与 Python 构建，确保二进制与 Electron 架构相同。Linux 下运行安装包需要图形桌面和 Electron 系统依赖。测试包未做 Windows 发行签名和 macOS 公证，macOS 使用临时签名。[版本发布](../docs/desktop_release.md)可为两个平台分别配置发行签名，发布说明列出各平台的验签结果。
 
 ## 版本、名称与图标
 

@@ -1,4 +1,4 @@
-param([switch] $Release)
+param([Parameter(Mandatory)] [ValidateSet('unsigned', 'authenticode')] [string] $Mode)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 Set-Location (Join-Path $PSScriptRoot '..')
@@ -13,21 +13,24 @@ foreach ($file in @($app, $installer, "$prefix.zip")) {
 if ((Get-Item -LiteralPath $app).VersionInfo.ProductName -ne $metadata.productName) {
     throw "Incorrect Windows product name for $app"
 }
-if (!$Release) { return }
-
-function Assert-ReleaseSignature([string] $File) {
+function Assert-PackageSignature([string] $File) {
     $signature = Get-AuthenticodeSignature -LiteralPath $File
+    if ($Mode -eq 'unsigned') {
+        if ($signature.Status -ne 'NotSigned') { throw "Unexpected signature for $File ($($signature.Status))" }
+        return
+    }
     if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate) {
         throw "Invalid or untimestamped Windows signature for $File"
     }
     Write-Host "Verified Authenticode signature and timestamp for $File"
 }
 
-Assert-ReleaseSignature $installer
+Assert-PackageSignature $installer
 $archive = Join-Path $env:RUNNER_TEMP 'windows-archive'
 Expand-Archive -LiteralPath "$prefix.zip" -DestinationPath $archive
 foreach ($base in @($folder, $archive)) {
-    Assert-ReleaseSignature "$base/$($metadata.productName).exe"
-    Assert-ReleaseSignature "$base/resources/bin/keilforge.exe"
-    Assert-ReleaseSignature "$base/resources/bin/keilforge-engine/keilforge-engine.exe"
+    Assert-PackageSignature "$base/$($metadata.productName).exe"
+    Assert-PackageSignature "$base/resources/bin/keilforge.exe"
+    Assert-PackageSignature "$base/resources/bin/keilforge-engine/keilforge-engine.exe"
 }
+Set-Content -LiteralPath 'release/SIGNING.txt' -Value $Mode -Encoding utf8NoBOM
