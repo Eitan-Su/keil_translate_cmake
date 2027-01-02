@@ -16,7 +16,7 @@ import time
 import uuid
 import xml.etree.ElementTree as ET
 
-from firmware_validation import inspect_elf, target_regions
+from firmware_validation import effective_regions, image_suffixes, inspect_elf, target_regions
 from keil_to_cmake import BuildValidator
 from sdk_sources import (BatchError, Workspace, canonical, digest, exclusive_lock, files,
                          identity, load_catalog, member_path, prepare_sdk, snapshot)
@@ -202,7 +202,8 @@ def reusable(workspace: Workspace, previous: dict, fingerprint: str, snapshots: 
             if digest(workspace.output(Path(command["log"]))) != command.get("log_sha256"):
                 return False
         if previous["status"] in {"success", "review_required"}:
-            if set(previous.get("artifacts", {})) != {".elf", ".bin", ".hex"} or not previous.get("firmware"):
+            expected = {".elf", *image_suffixes(previous.get("regions", []))}
+            if set(previous.get("artifacts", {})) != expected or not previous.get("firmware"):
                 return False
             if any(not previous["commands"].get(phase, {}).get("success") for phase in ("conversion", "configure", "build", "size")):
                 return False
@@ -237,6 +238,7 @@ def build_target(workspace: Workspace, output: Path, target: dict, sdk: Path, fi
             "--destination", str(generated), "--target-name", target["target"], "--compiler", "gcc",
             "--generator", options["generator"], "--host-os", "windows" if os.name == "nt" else "linux"])
         report = json.loads((generated / "conversion-report.json").read_text(encoding="utf-8"))
+        result["regions"] = effective_regions(target["regions"], report)
         result["dependencies"] = snapshots.hashes(dependencies(report, sdk, generated))
         result["dependencies_complete"] = True
         result["warnings"] = report.get("warnings", [])
@@ -250,7 +252,7 @@ def build_target(workspace: Workspace, output: Path, target: dict, sdk: Path, fi
         execute("build", [tools["cmake"]["path"], "--build", str(build), "--parallel", str(options["build_jobs"])])
         result["stage"] = "artifact"
         artifacts = {}
-        for suffix in (".elf", ".hex", ".bin"):
+        for suffix in (".elf", *image_suffixes(result["regions"])):
             path = workspace.output(build / (target["output_name"] + suffix))
             if not path.is_file() or path.stat().st_size == 0:
                 raise BatchError(f"Missing firmware artifact: {path}")
@@ -258,7 +260,7 @@ def build_target(workspace: Workspace, output: Path, target: dict, sdk: Path, fi
         result["artifacts"] = artifacts
         execute("size", [tools["size"]["path"], artifacts[".elf"]["file"]])
         result["stage"] = "artifact"
-        result["firmware"] = inspect_elf(Path(artifacts[".elf"]["file"]), target["regions"])
+        result["firmware"] = inspect_elf(Path(artifacts[".elf"]["file"]), result["regions"])
         result["status"] = "success" if result["firmware"]["status"] == "verified" else "review_required"
         result["stage"] = "complete"
     except (OSError, ValueError, KeyError) as exc:

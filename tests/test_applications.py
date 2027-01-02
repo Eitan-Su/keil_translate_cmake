@@ -35,14 +35,18 @@ class ApplicationTests(unittest.TestCase):
             if "FreeRTOS" in case["modules"]:
                 self.assertIn("port", case)
         cases = list(targets.values())
-        self.assertGreaterEqual(len(catalog), 20)
-        self.assertGreaterEqual(len({key[:2] for key in targets}), 24)
-        self.assertGreaterEqual(len(cases), 25)
-        self.assertGreaterEqual(sum(c["sources"] for c in cases), 2191)
+        self.assertGreaterEqual(len(catalog), 21)
+        self.assertGreaterEqual(len({key[:2] for key in targets}), 25)
+        self.assertGreaterEqual(len(cases), 29)
+        self.assertGreaterEqual(sum(c["sources"] for c in cases), 2428)
+        self.assertEqual(len([c for k, c in targets.items() if k[0] == "gd-storage"]), 4)
+        transfer = targets[("transfer", "FreeRTOSTCPServer/USER/FreeRTOS.uvprojx", "Template")]
+        self.assertEqual(len(set(transfer["recovered_sources"])), 12)
+        self.assertEqual(set(transfer["fixed"]), {"mem2base", "mem2mapbase"})
         non_st = {k[:2] for k, case in targets.items() if not case["device"].startswith("STM32")}
         self.assertGreaterEqual(len(non_st), 14)
         counts = Counter(m for c in cases for m in c["modules"])
-        self.assertGreaterEqual(counts, Counter(FreeRTOS=21, FatFs=3, lwIP=5, LVGL=2, NimBLE=3, libmodbus=1,
+        self.assertGreaterEqual(counts, Counter(FreeRTOS=22, FatFs=4, lwIP=6, LVGL=2, NimBLE=3, libmodbus=1,
                                                 FreeModbus=1))
         oxygen = targets[("oxygen", "Project.uvprojx", "Target 1")]
         self.assertIn("FatFs-write", oxygen["modules"])

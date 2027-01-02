@@ -48,17 +48,18 @@ N32G452 工程还需要匹配的 Arm C++ 标准库，Ubuntu 24.04 包名为 `lib
 python -B tools/check_applications.py
 python -B tools/check_applications.py --suite middleware --out .cache/middleware
 python -B tools/check_applications.py --sdk nrf-ble --sdk gd-modbus --out .cache/wireless-modbus
+python -B tools/check_applications.py --sdk transfer --sdk gd-storage --sdk ntp --out .cache/external-memory
 ```
 
-第三方应用包含 24 个工程、25 个目标，厂商中间件包含 22 个工程、30 个目标。
+第三方应用包含 25 个工程、29 个目标，厂商中间件包含 22 个工程、30 个目标。
 可重复指定 `--sdk` 选择来源。首次执行下载固定提交的 ZIP 并校验 SHA-256，
 命令行和桌面核心分别从原始 Keil 工程生成、编译、链接。
 每次执行均重新构建，存放在独立目录。可用 `--cache` 和 `--out` 指定缓存与输出目录。
 默认报告位于 `.cache/applications/applications.json`，以 `status: passed` 表示整批通过。
 保留输入及构建目录时，`python -B tools/check_applications.py --verify-only` 可重新核对已有固件。
 
-脚本自动执行 `python -B tools/prepare_freertos.py`，准备 8 组移植层。
-包含 10.3.1 CM4F，10.4.3 CM0 和 CM4F，10.4.6 CM3 和 CM4F，10.5.1 CM4F，
+脚本自动执行 `python -B tools/prepare_freertos.py`，准备 9 组移植层。
+包含 10.0.0 CM3，10.3.1 CM4F，10.4.3 CM0 和 CM4F，10.4.6 CM3 和 CM4F，10.5.1 CM4F，
 11.1.0 CM3 和 CM7 r0p1。源码版也可单独执行该命令。
 缓存文件为 `.cache/freertos-ports.json`。下载来自 [FreeRTOS-Kernel](https://github.com/FreeRTOS/FreeRTOS-Kernel)，
 固定提交及文件校验值见 [freertos_ports.py](../freertos_ports.py)。生成器优先使用工程自带的 GCC 文件。
@@ -93,6 +94,18 @@ Linux 打包任务还会解压实际的 tar.gz 归档，通过 Electron 窗口�
 按 SHA-256 比较 BIN 和 HEX。ELF 可以保留各自的调试目录。测试时间设置仅传给回归子进程。
 GitHub Actions 使用 Ubuntu 24.04，分别上传 `applications-checks` 和 `middleware-checks` 报告，保留 14 天。
 各工程的编译器警告和实板验证范围见[工程记录](verified_keil_projects.md#2027-01-02-多厂商应用与中间件)。
+
+## 多区内存检查
+
+`python -B -m unittest discover -s tests -p 'test_memory_layout.py'` 检查不同基址、重叠、
+越界、过期输出和编译开关。安装 GNU Arm GCC、CMake、Ninja 后会真实编译多加载区工程。
+Go 用于验证桌面核心返回的分区镜像，QEMU 用于在 Cortex-M3 仿真板上检查复位初始化顺序。
+
+工程保留 Keil 输出时，转换报告的 `keil_build` 记录核对过的文件名、原始栈顶和执行域。
+只有在固定对象、同目标成功日志、缺少的本地头文件和完整的编译清单均可核对时，
+才从 `.lnp`、`.d` 和 MAP 补充工程目录树内已有的 C 源文件。XML 已禁用的文件和分组保持排除。
+应用清单用 `recovered_sources` 逐项指定预期源文件，用 `fixed` 指定符号地址和长度。
+固件检查核对加载段、运行地址、符号和启动边界。每份分区 BIN 都参与内容比较和批量缓存校验。
 
 ## 登记 SDK
 

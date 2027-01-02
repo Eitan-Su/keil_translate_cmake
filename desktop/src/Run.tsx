@@ -103,7 +103,11 @@ export function Run(props: Props) {
           </div>
           {result?.artifacts && <div className="artifacts">{result.artifacts.map(file => {
             const ext = file.name.split('.').pop()
-            return <div key={ext} title={file.name}><b>{ext?.toUpperCase()}</b><small>{formatBytes(file.bytes)}</small></div>
+            return <div key={file.name} title={file.name}>
+              <b>{file.region || ext?.toUpperCase()}</b>
+              <small>{formatBytes(file.bytes)}</small>
+              {file.address && <small>{file.address}</small>}
+            </div>
           })}</div>}
           {error && <div className="diagnostic" title={error}>{error}</div>}
           {warnings.length > 0 && <details className="warnings">

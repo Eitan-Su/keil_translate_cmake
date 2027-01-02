@@ -177,7 +177,9 @@ jobs:
       - name: Install Arm GNU Toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi ninja-build xvfb xauth
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi ninja-build xvfb xauth qemu-system-arm
+      - name: Compile and inspect multi-region firmware
+        run: python -B -m unittest discover -s tests -p 'test_memory_layout.py'
       - name: Compile and check the Pulse firmware
         run: python tools/run_regression.py run --catalog tests/samples/catalog.json --out .cache/pulse
       - name: Compile and inspect device-only projects for all 16 vendors

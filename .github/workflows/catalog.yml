@@ -11,6 +11,8 @@ on:
       - "tools/check_device_matrix.py"
       - "tools/check_device_presets.py"
       - "keil_to_cmake.py"
+      - "keil_build.py"
+      - "memory_layout.py"
       - "firmware_validation.py"
 
 permissions:

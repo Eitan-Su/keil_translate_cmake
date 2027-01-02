@@ -41,7 +41,9 @@ KeilForge 将 Keil µVision 的 `.uvprojx` 和 `.uvproj` 工程转换为 CMake�
 
 2027 年 1 月 2 日的 Linux 验证中，多厂商批次覆盖 16 家厂商、98 个原始 Keil 工程、104 个目标和 47 种器件规格。另有 60 个按独立预期值检查的最小工程，以及 8,695 个按目录型号和内核生成的最小固件。
 
-累计验证了 **300 个独立 Keil 工程、79 种器件规格**，覆盖多个 SDK 版本。每次 PR 的[应用与中间件检查](docs/verified_keil_projects.md#2027-01-02-多厂商应用与中间件)包含 20 个公开仓库的 24 个第三方工程及 22 个厂商 SDK 工程，共 55 个目标。其中 36 个工程来自 9 家非 STM32 厂商。
+[累计验证记录](docs/verified_keil_projects.md#2027-01-02-器件包复测与未通过工程核对)覆盖 **314 个独立 Keil 工程，302 个通过，12 个未通过**。通过工程涉及 79 种器件规格。按同一版本的原始工程文件去重，至少一个选定目标通过即可计入。60 个应用与中间件工程中有 48 个通过，其中 HC32F460PETB 的 FreeRTOS 工程依赖本地器件包。
+
+每次 PR 的[应用与中间件检查](docs/regression_baseline.md)包含 21 个公开仓库的 25 个第三方工程及 22 个厂商 SDK 工程，共 59 个目标。其中 36 个工程来自 9 家非 STM32 厂商。
 
 样本包括 AGV 底盘、无线充电、NimBLE 蓝牙应用、溶氧仪，以及 FreeRTOS、RT-Thread、FatFs、lwIP、LVGL、Modbus 等组合。CI 从命令行和桌面核心分别构建，核对启用的源码、业务函数、中断向量、分区及两份 BIN 和 HEX。实板运行另行验证。
 
@@ -82,7 +84,7 @@ python -B tools/prepare_freertos.py
 python -B tools/prepare_cmsis.py
 ```
 
-转换器优先使用工程及配套的本地 Pack。仅当版本、内核和文件内容可核对时才补充缺件，当前包含 8 组 FreeRTOS GCC 移植层、指定版本的 CMSIS 内核头文件及一种 STM32F4 的 CMSIS-RTOS2 配置。业务源码、板级配置和自定义存储布局仍需工程提供。具体版本见[离线组件与批量检查](docs/batch_validation.md#第三方应用工程)。
+转换器优先使用工程及配套的本地 Pack。仅当版本、内核和文件内容可核对时才补充缺件，当前包含 9 组 FreeRTOS GCC 移植层、指定版本的 CMSIS 内核头文件及一种 STM32F4 的 CMSIS-RTOS2 配置。业务源码、板级配置和自定义存储布局仍需工程提供。具体版本见[离线组件与批量检查](docs/batch_validation.md#第三方应用工程)。
 
 ### 原有 Qt 图形界面
 
@@ -171,6 +173,14 @@ output/
 ```
 
 `conversion-report.json` 始终生成，记录目标信息、警告以及 startup、链接脚本等资产的来源和支持等级。`build-validation.json` 仅在使用 `--validate-build` 时生成，包含 CMake 配置、编译命令、原始输出和分类诊断。
+
+### 外部 SRAM、SDRAM 和映射式 Flash
+
+保留原工程的分散加载文件及已有的 Keil 构建记录，选择目标后照常转换。GCC 生成器读取目标内存参数及静态 `.sct`、`.scf`，对指定输入段分别处理初值复制、清零和 `UNINIT`。只有源码声明、MAP 与 AXF 一致的固定地址未初始化对象才自动恢复。多个目标共用输出时还需同一目标的零错误日志。
+
+在转换报告中查看 `memory_regions` 的运行地址与初始化方式，按 `binary_images` 中的地址使用各个 BIN。多 Flash 工程的主 BIN 只含主加载区，额外分区各有一份 `<输出名>.<分区名>.bin`，HEX 保留全部加载地址。VS Code 对这类工程省略只下载主 BIN 的任务。
+
+外部控制器、地址重映射和下载算法由板级程序与烧录工具提供。多个区域争用同一批输入、覆盖区或复杂复位逻辑需要配套的 GNU 脚本和启动代码。实际案例及限制见[多区内存验证](docs/verified_keil_projects.md#2027-01-02-多区内存验证)。
 
 GCC 模式下，任务配置中通常会包含以下项目：
 

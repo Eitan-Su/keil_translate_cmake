@@ -21,8 +21,13 @@ async function check() {
     const output = path.join(outputs, item.id)
     const data = { target, project, output, validate: true, vscode: true, compiler: 'gcc' }
     const reply = await startCore(core, 'convert', data).done
+    const regions = reply.type === 'result'
+      ? JSON.parse(await fs.readFile(path.join(output, 'conversion-report.json'), 'utf8')).memory_regions || []
+      : []
+    const images = regions.filter(r => r.init === 'flash').map(r => r.section.slice(4))
     const passed = reply.type === 'result' && reply.data.validated && reply.data.target.name === target &&
-      reply.data.target.device === device && reply.data.artifacts.length === 3
+      reply.data.target.device === device && reply.data.artifacts.length === 3 + images.length &&
+      images.every(region => reply.data.artifacts.some(a => a.region === region && a.name.endsWith('.' + region + '.bin')))
     console.log(item.sdk, item.relative_project, target, passed ? 'OK' : reply.message || '目标或产物不匹配')
     rows.push({ sdk: item.sdk, project: item.relative_project, target, device, passed,
       build: path.relative(dir, path.join(output, 'build-gcc')) })

@@ -1,7 +1,10 @@
 # Keil 工程转换验证清单
 
 本文档记录经过实际转换和 GCC 构建验证的 Keil 工程。统计日期为 2027 年 1 月 2 日。
-累计通过 **300 个独立工程、79 种器件规格**。[多厂商应用与中间件批次](#2027-01-02-多厂商应用与中间件)
+按现存清单和失败记录去重，共核对 **314 个独立工程，302 个通过，12 个未通过**。通过项涉及 79 种器件规格。
+[多区内存验证](#2027-01-02-多区内存验证)新增 1 个 STM32F103ZE 工程及已登记 GD32F470 工程的另外 3 个目标。
+[器件包复测](#2027-01-02-器件包复测与未通过工程核对)新增 1 个本地通过项。
+[多厂商应用与中间件批次](#2027-01-02-多厂商应用与中间件)
 新增 38 个工程、47 个目标，其中 36 个工程来自 9 家非 STM32 厂商。器件规格按工程中的名称统计。
 此前的[第三方应用批次](#2027-01-02-第三方应用工程)包含 8 个 STM32 工程。
 此前的[多厂商批次](#2027-01-02-扩展工程验证)覆盖 16 家厂商的 98 个原始工程、
@@ -39,13 +42,13 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 
 | 项目 | 数量 |
 | --- | ---: |
-| 通过验证的独立 Keil 工程 | 300 |
+| 通过验证的独立 Keil 工程 | 302 |
 | 通过验证的器件规格 | 79 |
 | AT32F415 官方 examples，含 2.1.9 的 3 个 GPIO 和 2 个 FatFs 工程 | 123 |
 | GD32 官方例程和模板 | 27 |
 | AT32F402、F405、F423、L021、WB415 的 GPIO 工程与模板 | 23 |
 | 多厂商批次新增的 STM32Cube、NuMicro BSP 与 nRF5 SDK 工程 | 25 |
-| 第三方应用及配套固件，含 20 个公开仓库 | 24 |
+| 第三方应用及配套固件，含 22 个公开仓库 | 26 |
 | 新增 SDK 中间件工程，另有 2 个 AT32F415 FatFs 工程计入首项 examples | 20 |
 | 其余代表工程、utility 工程和模板 | 58 |
 
@@ -72,7 +75,7 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 | GigaDevice | `GD32F307VG` | 1 | ENET Telnet 官方例程 |
 | GigaDevice | `GD32E230C8` | 1 | 官方 MDK5 模板 |
 | GigaDevice | `GD32H759IM` | 1 | FreeRTOS、libmodbus RTU 与串口 DMA |
-| GigaDevice | `GD32F470IK` | 1 | 片内 Flash 引导程序 |
+| GigaDevice | `GD32F470IK` | 1 | 片内 Flash、片内 RAM 执行、SDRAM 重映射和引导分区，4 个目标 |
 | Texas Instruments | `MSP432P401R` | 1 | GPIO LED 代表工程 |
 | Texas Instruments | `TM4C1294NCPDT` | 1 | EK-TM4C1294XL Blinky，含两个目标 |
 | Nationstech | `N32WB031` | 3 | HID、RF Test、WWDG |
@@ -105,7 +108,7 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 | STMicroelectronics | `STM32F103C8` | 2 | PWM LED 工程、分拣机执行端 |
 | STMicroelectronics | `STM32F103CB` | 2 | 工业记录仪引导程序及主应用 |
 | STMicroelectronics | `STM32F103RB` | 1 | Nucleo GPIO IOToggle |
-| STMicroelectronics | `STM32F103ZE` | 2 | USART 工程、示波器 |
+| STMicroelectronics | `STM32F103ZE` | 3 | USART 工程、示波器、以太网文件传输与外部 SRAM |
 | STMicroelectronics | `STM32F401VCTx` | 1 | SPI Receiver |
 | STMicroelectronics | `STM32F401VE` | 1 | RTE 环境检测工程 |
 | STMicroelectronics | `STM32F407VETx` | 1 | Modbus RTU 与 TCP 网关 |
@@ -115,7 +118,7 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 | STMicroelectronics | `STM32F407ZG` | 1 | NTP 服务与外部 SRAM |
 | WCH | `CH32F203C8` | 1 | GPIO Toggle |
 | WCH | `CH32F207VC` | 2 | FreeRTOS、RT-Thread 与 FinSH |
-| HDSC | `HC32F460PETB` | 1 | EmptyMain |
+| HDSC | `HC32F460PETB` | 2 | EmptyMain、FreeRTOS LED 任务 |
 | HDSC | `HC32F460JEUA` | 1 | FreeRTOS、LCD 与命令表 |
 | HDSC | `HC32F072KATA` | 1 | FreeRTOS 与 LED 任务 |
 | MindMotion | `MM32F103RBT` | 1 | GPIO LED |
@@ -134,7 +137,7 @@ ELF 结构检查。重复构建按原工程去重，独立工程及器件总数�
 | Microchip | `ATSAME70Q21` | 1 | getting-started 的 flash 目标 |
 
 同一版本的原始 Keil 工程文件只计一次。GD32F30x 的两个模板各含三种器件，STM32H745 双核工程、
-AT32F415 双型号工程及 AT32F402 与 F405 共用的 FreeRTOS 工程各含两种器件，因此器件表共 307 项。
+AT32F415 双型号工程及 AT32F402 与 F405 共用的 FreeRTOS 工程各含两种器件，因此器件表共 309 项。
 同一器件的多个目标在器件行内去重。器件名省略前导连字符，`GD32F47 0IK` 去除空格。
 `STM32F407ZG` 与 `STM32F407ZGTx` 保留原始命名差异，规格数不能用于推算物理芯片种类。
 
@@ -945,7 +948,7 @@ Go 1.25.14、Node.js 24.24.0 和 PyInstaller 6.22.3。分别通过命令行和�
 
 ### 未纳入的候选工程和运行边界
 
-首轮共检查 14 个候选工程，以下 6 个当时未纳入。NTP 服务器和溶氧仪在[后续批次](#2027-01-02-多厂商应用与中间件)通过复测，原始失败记录保留。
+首轮共检查 14 个候选工程，以下 6 个当时未纳入。NTP 服务器和溶氧仪在[后续批次](#2027-01-02-多厂商应用与中间件)通过复测，以太网文件传输在[多区内存验证](#2027-01-02-多区内存验证)通过复测，原始失败记录保留。
 
 | 公开仓库及版本 | 主要原因 |
 | --- | --- |
@@ -1075,7 +1078,7 @@ SDK 已在旧版内核头及其配套文件中提供 GCC 实现。识别完整�
 
 新选的非 STM32 第三方样本共 21 个工程、25 个目标，纳入 14 个工程、15 个目标。
 另有 GD32F470 的 `10_TT_chip_ram(code+data)`、`20_TT_ext_sdram(code+data)` 和
-`21_TT_bootloader` 需要各自的复位流程和分区依据。下列 7 个工程均未纳入。
+`21_TT_bootloader` 当时缺少各自的复位流程和分区依据，后续[多区内存验证](#2027-01-02-多区内存验证)通过。下列 7 个工程当时均未纳入，HC32F460PETB 在后续器件包复测中通过。
 
 | 仓库与提交 | 主要原因 |
 | --- | --- |
@@ -1085,13 +1088,124 @@ SDK 已在旧版内核头及其配套文件中提供 GCC 实现。识别完整�
 | [canyoukissmehaha-jpg/HC32F460PETB_freeRTOS `71ee1ddd1dfb`](https://github.com/canyoukissmehaha-jpg/HC32F460PETB_freeRTOS/blob/71ee1ddd1dfb67187852cbe672c9cc767335d428/MDK-ARM/HC32F460PETB_freeRTOS.uvprojx) | 缺少配套 DFP 中的 `hc32f460.h` |
 | [MyLoveJayChou/HC32L19x_BASE_PROJECT_BY_FREERTOS `039aa6cd6cfc`](https://github.com/MyLoveJayChou/HC32L19x_BASE_PROJECT_BY_FREERTOS/blob/039aa6cd6cfcde84aaa4feac8597a3b8e2cf5d98/MDK-ARM/HC32L19X.uvprojx) | FreeRTOS 11.1.0 的 CM0 移植层涉及独立汇编、MPU 选项和 SysTick 命名 |
 | [ExploreEmbedded/LPC1768-FreeRTOS `2162e6ffac4d`](https://github.com/ExploreEmbedded/LPC1768-FreeRTOS/blob/2162e6ffac4d25cb1e3b920a4bd4d0dec934313a/RTOS_TaskSwitching/RTOS_01.uvproj) | 缺少 `lpc17xx.h`，还需核对 FreeRTOS 7.2.0 的移植层 |
-| [no744/GD32F407_Template `824a1eed5766`](https://github.com/no744/GD32F407_Template/blob/824a1eed576665658157babde8f793dddfd5f442/Project/GD32F407.uvprojx) | LVGL 示例缺少业务头文件 `ui.h` |
+| [no744/GD32F407_Template `824a1eed5766`](https://github.com/no744/GD32F407_Template/blob/824a1eed576665658157babde8f793dddfd5f442/Project/GD32F407.uvprojx) | `ui.h` 位于 `third_party/squareline`，工程未列入该头文件目录和对应的界面实现文件 |
 
 另检查 25 个厂商 SDK 工程。新唐同版 BSP 中的 `FreeRTOS/Blinky`、`FreeRTOS/TicklessIdle` 和
-`StdDriver/SDH_FATFS` 的工程主区与现有 BSP 脚本有差异，未纳入通过数。
-首轮 STM32 的[六项失败记录](#未纳入的候选工程和运行边界)中仍有四项待处理。工程清单能够记录
+`StdDriver/SDH_FATFS` 均未通过分区和脚本配套检查，具体差异见后续复测。
+首轮 STM32 的[六项失败记录](#未纳入的候选工程和运行边界)中当时仍有四项待处理。工程清单能够记录
 `stack_monitor.c` 的位置，无法恢复缺失的业务实现。IoT 工程还缺少有效的存储和网络入口，
 MP3 工程涉及 Helix 专用汇编，以太网文件传输工程仍需适配旧版 RVDS 和 lwIP 的时间类型。
 
 上述工程为按依赖和公开资料筛选的验证样本。确认范围为转换、完整构建、静态固件检查与镜像一致性。
 实板启动、外部内存、电机与充电控制、射频、网络收发、文件读写和实时调度尚待验证。
+
+## 2027-01-02 器件包复测与未通过工程核对
+
+在 Debian 12 上使用转换器 `42c459f`、Python 3.11.2、CMake 3.25.1、Ninja 1.11.1 和 GNU Arm GCC 12.2.1，
+按原版本重新检查此前未通过的 14 个工程。另复测 NTP 服务器、溶氧仪、新唐 TCP 回显服务端以及 GD32F470 的 4 个目标。
+核对原始归档的 SHA-256，未手工修改工程或生成源码。器件包复测后共有 301 个工程通过，13 个未通过。
+下表包含随后完成的[多区内存验证](#2027-01-02-多区内存验证)，重复构建只保留同一版本原始工程文件的最新验证结果。
+
+| 样本 | 工程数 | 至少一个目标通过 | 未通过 |
+| --- | ---: | ---: | ---: |
+| 早期代表工程和 AT32F415 V2.1.8 | 156 | 156 | 0 |
+| 十六家厂商批次，含 GD32 复测的 27 个工程 | 98 | 98 | 0 |
+| STM32 第三方工程 | 14 | 11 | 3 |
+| 非 STM32 第三方工程 | 21 | 15 | 6 |
+| 厂商 SDK 中间件 | 25 | 22 | 3 |
+| 合计 | 314 | 302 | 12 |
+
+应用与中间件去重后有 60 个工程，48 个通过。GD32F470 的 `rtosTT.uvprojx` 4 个目标均通过。
+首轮 STM32 的 6 个未通过项中，NTP 服务器、溶氧仪和以太网文件传输复测成功。
+以上数字限于现有记录，包含经筛选的 SDK 样本，排除合成最小工程，不能推算任意工程的兼容率。
+
+### HC32F460PETB 复测
+
+[HC32F460PETB_freeRTOS.uvprojx](https://github.com/canyoukissmehaha-jpg/HC32F460PETB_freeRTOS/blob/71ee1ddd1dfb67187852cbe672c9cc767335d428/MDK-ARM/HC32F460PETB_freeRTOS.uvprojx)
+的同名目标在缺少器件包时找不到 `hc32f460.h`。将 `CMSIS_PACK_ROOT` 指向已安装
+[HDSC.HC32F460 1.0.11](https://www.keil.com/pack/HDSC.HC32F460.1.0.11.pack) 的目录后，命令行与桌面核心使用同一版生成器分别完成构建。
+工程组有 27 个编译单元，另核对 RTE 启用的启动汇编和系统源文件，再加 1 个运行时兼容文件，共 30 个。
+两份 ELF 的 FreeRTOS 调度入口、SVC、PendSV、SysTick 和 `APP_LED_Task` 均通过检查。
+向量表地址为 `0x00000000`，初始栈指针为 `0x20027000`，BIN 大小为 10,380 字节。两次生成的 BIN、HEX 分别相同。
+构建有未使用参数和宽字符 ABI 警告。该项依赖本地器件包，未计入 GitHub Actions 的 47 个应用与中间件工程，尚未验证实板。
+
+### 其余 12 项与原版 Keil 证据
+
+7 个工程在 GCC 编译时失败，1 个在 CMake 配置时缺少业务源码，1 个因 GD32 自定义内存布局在转换时停止。
+另有 3 个新唐工程在工程发现阶段停止。Blinky 和 TicklessIdle 使用各自的 `Keil/M55M1.scf`，
+主区起点和长度与 BSP 一致，但所用脚本与当前支持的配套文件不同。SDH_FATFS 在工程内另设
+Flash 和 RAM 起点 `0x10000000` 和 `0x30000000`，与已验证的 BSP 主区不同。
+
+3 个工程在固定提交中保留了相应目标的 Keil 零错误日志和 AXF。核对了日志中的目标、输出名和 MAP 与 AXF 的入口地址。
+
+| 工程 | 原版历史日志 | 工具 | 警告 |
+| --- | --- | --- | ---: |
+| AT32F413 LVGL | [完整重建](https://github.com/fkrnmb/AT32-LVGL/blob/b4c99292b05b16488c5c02e3a7603de78e9d2eb6/Objects/AT32.build_log.htm) | ArmClang 6.22 | 10 |
+| LPC1768 任务切换 | [完整重建](https://github.com/ExploreEmbedded/LPC1768-FreeRTOS/blob/2162e6ffac4d25cb1e3b920a4bd4d0dec934313a/RTOS_TaskSwitching/RTOS_01.build_log.htm) | ArmCC 5.06 update 1 | 0 |
+| HC32L196 FreeRTOS | [增量构建](https://github.com/MyLoveJayChou/HC32L19x_BASE_PROJECT_BY_FREERTOS/blob/039aa6cd6cfcde84aaa4feac8597a3b8e2cf5d98/MDK-ARM/output/release/HC32L19X.build_log.htm) | ArmCC 5.06 update 7 | 0 |
+
+其余 9 个工程缺少同等证据。其中工业记录仪的 `stack_monitor.c` 在快照中缺失，GD32F407 模板缺少 SquareLine 引用配置。
+本次环境没有 µVision、ArmCC 或 ArmClang，12 个原版工程均未在 Keil 中重新编译。历史日志无法证明当前提交能在全新环境中重建。
+
+## 2027-01-02 多区内存验证
+
+新增通过 1 个工程、4 个目标。累计 302 个独立工程，79 种器件规格。专项回归包含
+3 个原始工程的 6 个目标。归档 SHA-256、原始工程名、目标及检查项见[应用清单](../tools/application_projects.json)。
+本机 Debian 12 x86-64，Python 3.11.2、GNU Arm GCC 12.2.1、GNU Binutils 2.40、CMake 3.25.1、
+Ninja 1.11.1、Go 1.25.14、Node.js 24.24.0、PyInstaller 6.22.3。未手工修改原始工程或生成后的源码。
+
+| 原始仓库与固定提交 | 工程 | 目标 | 结果 |
+| --- | --- | --- | --- |
+| [xaowang96/Transfer-files-by-Ethernet](https://github.com/xaowang96/Transfer-files-by-Ethernet/blob/41bb9dad4fc68583cce3adaf95c3a42a397ac9d0/FreeRTOSTCPServer/USER/FreeRTOS.uvprojx) | `FreeRTOSTCPServer/USER/FreeRTOS.uvprojx` | `Template` | STM32F103ZE 新增通过 |
+| [NJ-SunJiawei/gd32f4xx-freertos](https://github.com/NJ-SunJiawei/gd32f4xx-freertos/blob/0076d528ab904a49bb5f5340f137cf89ac44f724/Project/rtosTT.uvprojx) | `Project/rtosTT.uvprojx` | 见下表 | GD32F470IK 新增 3 个目标，复测 1 个目标 |
+| [Dan12elion/Embedded-NTP-Server](https://github.com/Dan12elion/Embedded-NTP-Server/blob/fce03462a56e1d6345c1b7570896d9c0fc6bdfbd/Projects/MDK-ARM/atk_f407.uvprojx) | `Projects/MDK-ARM/atk_f407.uvprojx` | `lwIP` | STM32F407ZG 原 CCM 与外部 SRAM 分配通过复测 |
+
+命令行与调用独立打包生成器的桌面核心分别从相同输入生成工程，完成 CMake 配置、全部编译、
+最终链接、向量表与 ELF 装载段检查，逐对核对 BIN 与 HEX 内容。每轮按目标累计 387 个文件组编译单元，
+另有 12 个由 Keil 链接记录补充的本地源文件。原始输入前后哈希一致。另在本机从
+[十六家厂商样本](#2027-01-02-扩展工程验证)重新构建 98 个独立工程的 104 个目标，全部通过。
+本机复测摘要保存在 `.cache/memory-layout-20270102/`。
+
+### STM32F103ZE 以太网文件传输
+
+[Keil 增量构建日志](https://github.com/xaowang96/Transfer-files-by-Ethernet/blob/41bb9dad4fc68583cce3adaf95c3a42a397ac9d0/FreeRTOSTCPServer/OBJ/Template.build_log.htm)
+记录 ArmCC 5.05 update 1 零错误、零警告。原始 XML 启用 75 个编译单元，链接命令使用 87 个目标文件。
+通过 MAP 的源文件记录与每份 `.d` 核对 12 个本地源文件，涉及 FatFs、SDIO、SPI、W25QXX、任务初始化等。
+旧版 RVDS 移植层匹配上游 FreeRTOS 10.0.0 的 Cortex-M3 版本，旧 lwIP 使用 newlib 的 `timeval`。
+
+原 `Template.sct` 只声明片内主区。将内存池放入普通 BSS 时，主 RAM 超出 1,036,456 字节。
+源文件 `MALLOC/malloc.c`、MAP 与 AXF 对应的未初始化段给出以下位置。
+初始栈顶仍在片内 `0x20010000`，外部两个装载段的文件长度均为零。
+转换器保留板级 `FSMC_SRAM_Init` 和 `my_mem_init`，复位时跳过这两段。
+Debug、Release 均完成构建和固件检查，验证调度、网络、存储、中断及业务入口。
+
+| 对象 | 运行起点 | 字节数 |
+| --- | --- | ---: |
+| `mem2base` | `0x68000000` | 983,040 |
+| `mem2mapbase` | `0x680F0000` | 61,440 |
+
+### GD32F470IK 目标分区
+
+| 目标 | 向量表 | 代码区容量 | GNU 初始栈顶 |
+| --- | --- | --- | --- |
+| `00_TT_chip_flash(code)+chip_ram(data)` | `0x08000000` | `0x300000` | `0x20030000` |
+| `10_TT_chip_ram(code+data)` | `0x20000000` | `0x20000` | `0x20030000` |
+| `20_TT_ext_sdram(code+data)` | `0x08004000` | `0x2FC000` | `0x000A0000` |
+| `21_TT_bootloader` | `0x08000000` | `0x4000` | `0x20030000` |
+
+4 个目标共用输出名，原始构建日志仅对应目标 20。该目标的 SCT 和 MAP 确认第一数据区用量为零，
+第二数据区为 `0x00040000` 至 `0x000A0000`，上界为区尾后一字节。AXF 初始栈顶为 `0x000441F8`，
+GNU 脚本使用同一分区的顶端。代码保留在 Flash。首次访问栈之前要求引导程序完成 SDRAM 初始化及
+从 `0xC0000000` 到零地址的重映射。目标 10 则需要调试器或引导程序装载至片内 RAM。
+
+原 `App/main.c` 固定定义 `bootloader_flag`，4 个目标都保留了 `bootloader_run`。
+目标 20 自身位于引导程序读取的 `0x08004000`，存在重复跳转的可能。复位代码原本未调用
+`SystemInit`。转换器保留原行为，检查了引导、重映射和 SDRAM 初始化函数，未据此认定 FreeRTOS 任务运行。
+
+### 分区固件与仿真
+
+[专项测试](../tests/test_memory_layout.py)使用不同 RAM 和 Flash 起点，覆盖次级 Flash 位于主区之前或之后、
+仅有 SCT 给出容量、未初始化段、复制段、清零段及过期证据。核对主 BIN 大小、独立 BIN 内容和
+Intel HEX 加载地址。QEMU 7.2.22 在 `lm3s6965evb` 的片内空间划分多个区域，验证复位后且在主函数之前
+构造函数读到正确数据。合成样本独立统计。外部 Flash 下载算法、总线时序、真实重映射、实板启动、
+文件读写和网络传输均待硬件验证。
