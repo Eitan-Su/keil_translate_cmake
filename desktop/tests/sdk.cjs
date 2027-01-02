@@ -13,7 +13,7 @@ async function check() {
   const dir = path.resolve(process.argv[2] || path.join(cwd, '.cache/sdk-regression'))
   const plan = JSON.parse(await fs.readFile(path.join(dir, 'plan.json'), 'utf8'))
   assert.ok(plan.targets.length, '回归计划缺少目标')
-  const outputs = await fs.mkdtemp(path.join(dir, 'desktop-'))
+  const outputs = await fs.mkdtemp(path.join(path.resolve(process.argv[3] || dir), 'desktop-'))
   const rows = []
   for (const item of plan.targets) {
     assert.match(item.id, /^[0-9a-f]+$/)

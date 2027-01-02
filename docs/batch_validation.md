@@ -58,8 +58,13 @@ SDK，因此需要同时提供 AT32 本地输入。版本字段是来源登记�
 ```sh
 python -m pip install -r desktop/requirements-build.txt
 node desktop/scripts/freeze.cjs
-KEILFORGE_ENGINE="$PWD/desktop/bin/keilforge-engine/keilforge-engine" python -B tools/check_applications.py
+KEILFORGE_ENGINE="$PWD/desktop/bin/keilforge-engine/keilforge-engine" python -B tools/check_applications.py --desktop-out .cache/ui-applications
 ```
+
+`--desktop-out` 指定独立桌面构建目录，省略时使用批量输出目录的子目录。
+上述命令将两个输出目录按名称分别安排在 `sdk-cache` 前后，以检查输出目录变化是否影响固件链接顺序。
+Linux 打包任务还会解压实际的 tar.gz 归档，通过 Electron 窗口选择 H743 原始工程并编译，
+比较桌面版与命令行版的 BIN 和 HEX。
 
 每个目标均核对原始 XML 的编译开关和编译数据库。最终 ELF 需保留清单指定的全局函数，
 FreeRTOS 工程还需核对异常向量的实际指向。两次构建使用同一工具链及固定的 `SOURCE_DATE_EPOCH`，

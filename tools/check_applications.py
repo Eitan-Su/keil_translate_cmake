@@ -150,11 +150,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default=".cache/applications")
     parser.add_argument("--cache", default=".cache/sdk-cache")
+    parser.add_argument("--desktop-out", help="单独存放桌面构建的目录，用于核对不同输出位置的固件")
     parser.add_argument("--verify-only", action="store_true", help="重新核对已有的两个构建目录")
     args = parser.parse_args()
     workspace = Workspace(ROOT)
     out = workspace.output(ROOT / args.out)
     if not args.verify_only:
+        desktop = workspace.output(ROOT / args.desktop_out) if args.desktop_out else out
+        if desktop != out:
+            for base in (out, workspace.output(ROOT / args.cache)):
+                if desktop.is_relative_to(base) or base.is_relative_to(desktop):
+                    raise BatchError("独立桌面构建目录与批量输出或缓存目录重叠")
+            workspace.claim(desktop, "desktop")
         workspace.claim(out, "results")
         workspace.json(out / "applications.json", {"status": "incomplete"})
         # 只有回归子进程固定时间，避免应用内的 __DATE__ 和 __TIME__ 使两份固件产生差异。
@@ -164,7 +171,7 @@ def main():
             [sys.executable, "-B", "tools/run_regression.py", "run", "--catalog", str(CATALOG),
              "--out", str(out), "--cache", args.cache, "--force"],
             ["node", "desktop/scripts/build-core.cjs"],
-            ["node", "desktop/tests/sdk.cjs", str(out)],
+            ["node", "desktop/tests/sdk.cjs", str(out), str(desktop)],
         ):
             subprocess.run(command, cwd=ROOT, env=env, check=True)
     check_results(out)

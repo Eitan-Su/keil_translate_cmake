@@ -86,6 +86,19 @@ class PortTests(unittest.TestCase):
             prepare_freertos.prepare()
         self.assertEqual(json.loads(self.bundle.read_bytes()), {self.port.name: self.files})
 
+    def test_port_keeps_original_link_order_across_output_directories(self):
+        self.bundle.write_text(json.dumps({self.port.name: self.files}))
+        first, last = self.root / "Board.c", self.root / "Tasks.c"
+        first.touch()
+        last.touch()
+        self.parser.source_files.extend([str(last), str(first)])
+        for directory in ("A-export", "Z-export"):
+            with self.subTest(directory=directory):
+                out = self.root / directory
+                self.parser._prepare_freertos_ports(str(out))
+                port = out / "cmake/sources/FreeRTOS" / self.port.name / "port.c"
+                self.assertEqual(self.parser._gcc_source_files(), [str(first), str(port), str(last)])
+
     def test_conflicting_cm7_source_requires_matching_cm4_include(self):
         base = self.kernel / "portable"
         rvds = base / "RVDS/ARM_CM7/r0p1"
